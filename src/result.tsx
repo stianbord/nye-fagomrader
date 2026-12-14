@@ -1,6 +1,13 @@
 // --- generert kode ---
-import { Fragment, useEffect, useRef, useState } from "react";
-import { Button, Link, Badge, Search, Selectfield } from "@bi-digital/react";
+import { Fragment, createContext, useContext, useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import biLogoWhite from "./assets/bi-logo-hvit.png";
+import biAccreditationWhite from "./assets/bi-akkreditering-hvit.png";
+import sketchMasterImage from "./assets/skisse-masternivaa.png";
+import sketchFinansImage from "./assets/skisse-finans.png";
+import manualListsImage from "./assets/bachelor-heltid-manuelle-lister.png";
+import ungroupedListImage from "./assets/bachelor-heltid-uten-grupper.png";
+import { Button, Dialog, DialogCloseButton, DialogContent, DialogHeader, Dropdown, DropdownButton, DropdownItem, DropdownList, Link, Badge, Search } from "@bi-digital/react";
 import { CheckThickIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, CrossThickIcon, RedoIcon } from "@bi-digital/icons";
 import { AreaIcon, AreaIconInSvg } from "./areaIcons";
 import { placementReasons } from "./placementReasons";
@@ -616,42 +623,6 @@ function TreeNumbers({ main, extra, bold = false }: { main: number; extra: numbe
   );
 }
 
-function TreeBar({
-  main,
-  extra,
-  height,
-  mainColor,
-  extraColor,
-}: {
-  main: number;
-  extra: number;
-  height: number;
-  mainColor: string;
-  extraColor: string;
-}) {
-  const segment = (value: number, color: string, first: boolean, last: boolean) =>
-    value > 0 && (
-      <div
-        style={{
-          width: `${(value / largestArea) * 100}%`,
-          minWidth: 4,
-          height,
-          background: color,
-          boxShadow: hairline(color),
-          boxSizing: "border-box",
-          borderRight: !last ? "2px solid var(--bi-basic-white)" : undefined,
-          borderRadius: `${first ? height / 2 : 0}px ${last ? height / 2 : 0}px ${last ? height / 2 : 0}px ${first ? height / 2 : 0}px`,
-        }}
-      />
-    );
-  return (
-    <div style={{ flex: 1, maxWidth: 260, display: "flex" }}>
-      {segment(main, mainColor, true, extra === 0)}
-      {segment(extra, extraColor, main === 0, true)}
-    </div>
-  );
-}
-
 const statusOrder: Status[] = [
   "Flyttet til nytt fagområde",
   "Manglet fagområde",
@@ -683,11 +654,11 @@ function StatusOverview({ rows: list }: { rows: Row[] }) {
   // Statuser som hører sammen vises i samme søyle, med en boks per status til venstre. Statusene i en søyle overlapper ikke,
   // så søylen og resten til høyre utgjør alle studiene og kursene
   const groups: { statuses: Status[]; rest: string }[] = [
-    { statuses: ["Uendret", "Endret navn på fagområde"], rest: "har ikke beholdt hovedfagområdet" },
-    { statuses: ["1 fagområde prioritert"], rest: "har ikke valgt hovedfagområde blant flere" },
-    { statuses: ["Manglet fagområde", "Lagt til ekstra fagområde"], rest: "hadde fagområde før og har ikke fått ekstra fagområde" },
-    { statuses: ["Flyttet til nytt fagområde"], rest: "er ikke flyttet til nytt fagområde" },
-    { statuses: ["Fagområde fjernet"], rest: "har ikke fått fjernet fagområde" },
+    { statuses: ["Uendret", "Endret navn på fagområde"], rest: "beholder ikke hovedfagområdet" },
+    { statuses: ["1 fagområde prioritert"], rest: "velger ikke hovedfagområde blant flere" },
+    { statuses: ["Manglet fagområde", "Lagt til ekstra fagområde"], rest: "hadde fagområde før og får ikke ekstra fagområde" },
+    { statuses: ["Flyttet til nytt fagområde"], rest: "flyttes ikke til nytt fagområde" },
+    { statuses: ["Fagområde fjernet"], rest: "får ikke fjernet fagområde" },
   ];
   const countOf = (status: Status) => list.filter((row) => row[1].includes(status)).length;
   // Avrunder så prosentene alltid summerer til 100
@@ -799,8 +770,6 @@ const summaryRows = rows.filter((row) => !(row[3] === "Master" && masterInBusine
 
 const areaCount = (area: string) => summaryRows.filter(([a]) => a === area).length;
 
-const subcategoryCount = new Set(summaryRows.flatMap((row) => row[6].split("; "))).size;
-
 type TreeCount = { main: number; extra: number };
 
 const buildTree = (list: Row[]) =>
@@ -904,23 +873,6 @@ const fullTimeStudies = new Set([
 
 const isFullTime = ([, , title, level]: Row) => fullTimeStudies.has(`${level}|${title}`);
 
-/** Studier som bi.no oppgir som deltid (eller som siden beskriver som deltid når studieform mangler i søket). */
-const partTimeStudies = new Set([
-  "Bachelor|Bachelor in Management",
-  "Bachelor|Grunnkurs i ledelse og kvalitet i helse- og omsorgstjenesten",
-  "Bachelor|Motivasjon og selvledelse",
-  "Bachelor|Personvern og GDPR",
-  "Master|Executive MBA",
-  "Master|Executive Master of Management in Energy",
-  "Master|Kunstig intelligent organisasjonspsykologi",
-  "Master|Master of Management",
-  "Master|Master of Management med spesialisering i skatte- og avgiftsrett",
-  "Master|Merverdiavgift II",
-  "Master|Sikkerhetsledelse",
-]);
-
-const isPartTime = ([, , title, level]: Row) => partTimeStudies.has(`${level}|${title}`);
-
 /** Foreslåtte nye titler for studier og kurs der tittelen ikke viser hvorfor de ligger i fagområdet. Nøkkel: «nivå|tittel». */
 const suggestedTitles: Record<string, string> = {
   "Masterkurs|Juss for ledere": "Juss for ledere i skole og barnehage",
@@ -957,50 +909,18 @@ function SuggestedTitle({ row }: { row: Row }) {
   );
 }
 
-type LevelSplit = { key: string; label: string; color: string; match: (row: Row) => boolean };
-
-const levelSplits: Record<string, LevelSplit[]> = {
-  Bachelorkurs: [
-    { key: "Kurs", label: "Bachelorkurs", color: "#0b4db4", match: (row) => row[3] === "Bachelorkurs" },
-    { key: "Deltid", label: "Bachelorstudier, deltid", color: "#9ec0f1", match: (row) => row[3] === "Bachelor" },
-  ],
-  Masterkurs: [
-    { key: "Kurs", label: "Masterkurs", color: "#0b4db4", match: (row) => row[3] === "Masterkurs" },
-    { key: "Deltid", label: "Masterstudier, deltid", color: "#9ec0f1", match: (row) => row[3] === "Master" },
-  ],
-  Heltid: [
-    { key: "Bachelor", label: "Bachelorstudier", color: "#0b4db4", match: (row) => row[3] === "Bachelor" },
-    { key: "Master", label: "Masterstudier", color: "#9ec0f1", match: (row) => row[3] === "Master" },
-  ],
-  Deltid: [
-    { key: "Bachelorkurs", label: "Bachelorkurs", color: "#0b4db4", match: (row) => row[3] === "Bachelorkurs" },
-    { key: "Masterkurs", label: "Masterkurs", color: "#9ec0f1", match: (row) => row[3] === "Masterkurs" },
-  ],
-  NettAlle: [
-    { key: "Bachelor", label: "Bachelorstudier", color: "#042f5b", match: (row) => row[3] === "Bachelor" },
-    { key: "Arsenhet", label: "Årsenhet", color: "#0a64ff", match: (row) => /årsenhet/i.test(row[3]) },
-    { key: "Bachelorkurs", label: "Bachelorkurs", color: "#6196f4", match: (row) => row[3] === "Bachelorkurs" },
-    {
-      key: "Andre",
-      label: "Masterkurs og kurs uten studiepoeng",
-      color: "#c8d1db",
-      match: (row) => row[3] === "Masterkurs" || row[3] === "Kurs uten studiepoeng",
-    },
-  ],
-};
-
 const levelGroups = [
   { key: "Bachelor", label: "Bachelorstudier, heltid", filter: (row: Row) => row[3] === "Bachelor" && isFullTime(row) },
   { key: "Master", label: "Masterstudier, heltid", filter: (row: Row) => row[3] === "Master" && isFullTime(row) },
   {
     key: "Bachelorkurs",
-    label: "Bachelorkurs og bachelorstudier, deltid",
-    filter: (row: Row) => row[3] === "Bachelorkurs" || (row[3] === "Bachelor" && isPartTime(row)),
+    label: "Bachelorkurs",
+    filter: (row: Row) => row[3] === "Bachelorkurs",
   },
   {
     key: "Masterkurs",
-    label: "Masterkurs og masterstudier, deltid",
-    filter: (row: Row) => row[3] === "Masterkurs" || (row[3] === "Master" && isPartTime(row)),
+    label: "Masterkurs",
+    filter: (row: Row) => row[3] === "Masterkurs",
   },
   { key: "Heltid", label: "Heltid", filter: (row: Row) => (row[3] === "Bachelor" || row[3] === "Master") && isFullTime(row) },
   { key: "Deltid", label: "Deltid", filter: (row: Row) => row[3] === "Bachelorkurs" || row[3] === "Masterkurs" },
@@ -1012,23 +932,6 @@ const levelTrees = levelGroups.map(({ key, label, filter }) => {
   return { key, label, list, count: list.length, tree: buildTree(list) };
 });
 
-
-/** Fordeler fagområdeblokkene på to kolonner slik at kolonnene blir omtrent like høye, og beholder rekkefølgen innenfor hver kolonne. */
-const treeColumns = (() => {
-  const weights = areaTree.map(({ subs }) => subs.length + 1);
-  const total = weights.reduce((sum, weight) => sum + weight, 0);
-  let bestMask = 0;
-  let bestDifference = Infinity;
-  for (let mask = 0; mask < 1 << areaTree.length; mask++) {
-    const left = weights.reduce((sum, weight, index) => sum + (mask & (1 << index) ? weight : 0), 0);
-    const difference = Math.abs(total - 2 * left);
-    if (difference < bestDifference) {
-      bestDifference = difference;
-      bestMask = mask;
-    }
-  }
-  return [areaTree.filter((_, index) => bestMask & (1 << index)), areaTree.filter((_, index) => !(bestMask & (1 << index)))];
-})();
 
 const overlapOrder = [
   "Helse, skole og barnehage",
@@ -1068,35 +971,6 @@ const wrapLabel = (text: string, max = 24): string[] => {
   if (line) lines.push(line);
   return lines;
 };
-
-/** Koblinger der et studie eller kurs har ett fagområde som hoved og et annet som ekstra. */
-const overlap = (() => {
-  const areaCounts = new Map<string, number>();
-  const subCounts = new Map<string, number>();
-  const mainSubCounts = new Map<string, number>();
-  for (const row of summaryRows) {
-    const entries = row[6].split("; ");
-    const main = entries[0];
-    mainSubCounts.set(main, (mainSubCounts.get(main) ?? 0) + 1);
-    for (const extra of entries.slice(1)) {
-      const areaKey = `${main.split(" › ")[0]}|${extra.split(" › ")[0]}`;
-      const subKey = `${main}|${extra}`;
-      areaCounts.set(areaKey, (areaCounts.get(areaKey) ?? 0) + 1);
-      subCounts.set(subKey, (subCounts.get(subKey) ?? 0) + 1);
-    }
-  }
-  const areaLinks = [...areaCounts].map(([key, count]) => {
-    const [from, to] = key.split("|");
-    return { from, to, count };
-  });
-  const subLinks = [...subCounts]
-    .map(([key, count]) => {
-      const [from, to] = key.split("|");
-      return { from, to, count, share: count / (mainSubCounts.get(from) ?? count) };
-    })
-    .sort((a, b) => b.count - a.count || b.share - a.share);
-  return { areaLinks, subLinks };
-})();
 
 const oldAreaCatalog: Record<string, { kind: PillKind; to?: string; note: string }> = {
   "Finans, økonomi og styring": { kind: "old", to: "Finans, økonomi og regnskap", note: "Nytt navn" },
@@ -1161,8 +1035,6 @@ const beforeAfter = (() => {
   return { before, after, extras, subs, withSeveral, withoutArea, pairCount };
 })();
 
-const largestArea = Math.max(...areaTree.map(({ main, extra }) => main + extra));
-
 const treeColors = {
   mainArea: "#0b4db4",
   extraArea: "#9ec0f1",
@@ -1181,9 +1053,9 @@ const areaAnchor = (area: string) => `fagomrade-${area.toLowerCase().replace(/[^
 const summaryToc: TocItem[] = [
   { id: "soketest", label: "Fagområdequiz" },
   { id: "tilbakemelding", label: "Tilbakemelding" },
-  { id: "utfordringer", label: "Utfordringer med nåværende løsning", section: "Forklaring" },
-  { id: "hva-gjores", label: "Hva gjøres?" },
-  { id: "hvorfor", label: "Hvorfor gjøres dette?" },
+  { id: "utfordringer", label: "Utfordringer", section: "Innsikt" },
+  { id: "hva-gjores", label: "Hva bør gjøres?" },
+  { id: "hvorfor", label: "Hvorfor bør dette gjøres?" },
   { id: "oversikt-endringer", label: "Hvordan ser dette ut?" },
   ...tocAreas.map((area, index) => ({ id: areaAnchor(area), label: area, area, section: index === 0 ? "Forslag til nye fagområder" : undefined })),
 ];
@@ -1271,6 +1143,419 @@ const summaryPartHeading = {
 } as const;
 type Slide = { title: string; content: React.ReactNode };
 
+/** Karuseller i Innsikt melder inn slidene sine her, så PPT-visningen kan vise alle som lysbilder i rekkefølgen under. */
+const insightDecks = new Map<string, { title: string; slides: Slide[] }>();
+const insightListeners = new Set<() => void>();
+const insightOrder = ["utfordringer", "hva-gjores", "hvorfor", "oversikt-endringer"];
+
+/** Hvor mye innholdet er skalert i PPT-visningen. Verktøytips og målinger må dele på denne for å havne riktig. */
+const StageScaleContext = createContext(1);
+/** Sant når innholdet tegnes som lysbilde, så det kan velge et oppsett uten knapper. */
+const PresentationContext = createContext(false);
+
+/** BIs PowerPoint-mal (16:9, 1920 × 1080): lysbildene tegnes i denne størrelsen og skaleres til skjermen. */
+const slideStage = { width: 1920, height: 1080 };
+const slideGradient = (stops: string) => `linear-gradient(340deg, ${stops})`;
+const slideBackground = {
+  cover: slideGradient("#002341 7%, #032D59 43%, #063671 72%, #0B49A1 100%"),
+  section: slideGradient("#002341 8%, #032D59 43%, #063671 66%, #0B49A1 100%"),
+};
+const shapeTone = {
+  dark: "linear-gradient(135deg, #02264b, #05326a)",
+  mid: "linear-gradient(135deg, #03294f, #0a3f86)",
+  light: "linear-gradient(135deg, #052f64, #08408a)",
+  vertical: "linear-gradient(180deg, #02264b, #0b49a1)",
+  horizontal: "linear-gradient(90deg, #02264b, #0b49a1)",
+  circle: "rgba(2, 30, 62, 0.55)",
+};
+const shape = (left: number, top: number, width: number, height: number, background: string, extra?: React.CSSProperties): React.ReactElement => (
+  <div aria-hidden="true" style={{ position: "absolute", left, top, width, height, background, ...extra }} />
+);
+/** Formene fra PowerPoint-malen, tegnet bak innholdet (mål i 1920 × 1080). */
+const coverShapes = (
+  <>
+    {shape(108, 0, 844, 733, shapeTone.mid, { borderBottomRightRadius: 415 })}
+    {shape(108, 895, 844, 185, shapeTone.horizontal)}
+  </>
+);
+const sectionShapes = (
+  <>
+    {shape(551, 0, 336, 299, shapeTone.dark)}
+    {shape(970, 0, 333, 299, shapeTone.mid, { borderBottomRightRadius: 190 })}
+    {shape(1387, 0, 334, 299, shapeTone.light)}
+    {shape(1430, 8, 248, 248, shapeTone.circle, { borderRadius: "50%" })}
+    {shape(970, 388, 333, 504, shapeTone.light)}
+    {shape(1011, 602, 250, 250, shapeTone.circle, { borderRadius: "50%" })}
+    {shape(1387, 388, 334, 692, shapeTone.vertical)}
+    {shape(1807, 388, 113, 504, shapeTone.light)}
+    {shape(970, 981, 320, 99, shapeTone.light, { borderTopRightRadius: 99 })}
+  </>
+);
+const slideContentWidth = 1200;
+const slideContentRegion = { left: 111, top: 247, width: 1698, height: 753 };
+const slideContentBottom = slideContentRegion.top + slideContentRegion.height;
+/** Fast skala for innholdet, så teksten alltid er lesbar. Er innholdet for høyt, deles lysbildet i flere sider i stedet for å skaleres ned. */
+const pptScale = slideContentRegion.width / slideContentWidth;
+const pptPageHeight = slideContentRegion.height / pptScale;
+
+type PageRange = { start: number; end: number };
+
+/** CSS for innholdet i lysbildene: litt bredere tekstkolonner enn på siden, men tokolonners oppsett holdes samlet i stedet for å strekkes. */
+const pptContentCss = `
+.ppt-content { font-size: 1.25rem; }
+.ppt-content [style*="max-width: 820px"], .ppt-content [style*="max-width: 980px"] { max-width: none !important; }
+.ppt-content p { max-width: 1000px; }
+.ppt-content [style*="max-width: 520px"] { max-width: 560px !important; }
+.ppt-content [style*="flex: 1 1 340px"] { flex: 0 0 560px !important; }
+.ppt-content [data-pair-row] { grid-template-columns: minmax(0, 0.55fr) 44px minmax(0, 1.45fr) !important; }
+.ppt-content [data-pair-row] > span:first-child { justify-self: end !important; }
+.ppt-content [style*="font-size: 0.6875rem"] { font-size: 0.8125rem !important; }
+.ppt-content [style*="font-size: 0.75rem"] { font-size: 1rem !important; }
+.ppt-content [style*="font-size: 0.8125rem"] { font-size: 1.0625rem !important; }
+.ppt-content [style*="font-size: 0.875rem"] { font-size: 1.125rem !important; }
+.ppt-content [style*="font-size: 0.9375rem"] { font-size: 1.25rem !important; }
+.ppt-content [style*="font-size: 1rem"] { font-size: 1.25rem !important; }
+.ppt-content [style*="font-size: 1.0625rem"] { font-size: 1.375rem !important; }
+.ppt-content [style*="font-size: 1.125rem"] { font-size: 1.4375rem !important; }
+.ppt-content [style*="color: var(--bi-color-neutral-text-secondary)"][style*="font-size: 0.9375rem"] { font-size: 1.25rem !important; line-height: 1.5 !important; color: var(--bi-color-neutral-text) !important; }
+`;
+
+/** Kontrollene i PPT-visningen: fader inn og sklir fra høyre mot venstre ved start, og knappene får en hvit 20 % bakgrunn ved hover. */
+const pptControlsCss = `
+@keyframes ppt-controls-in { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(0); } }
+.ppt-controls { animation: ppt-controls-in 350ms ease-out both; }
+.ppt-control { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: #fff; font: inherit; font-size: 1rem; cursor: pointer; transition: background 150ms ease; }
+.ppt-control[data-icon] { width: 36px; padding: 0; font-size: 1.25rem; }
+.ppt-control:hover:not(:disabled) { background: rgba(255, 255, 255, 0.2); }
+.ppt-control:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+.ppt-control:disabled { opacity: 0.4; cursor: default; }
+`;
+
+/** Finner hvor et høyt lysbilde kan deles: går ned i elementer som er stablet loddrett, og deler mellom dem. Sidene fordeles jevnt. */
+function paginateSlide(root: HTMLElement): PageRange[] {
+  const origin = root.getBoundingClientRect().top;
+  const total = root.getBoundingClientRect().height;
+  const atoms: { top: number; bottom: number }[] = [];
+  const rect = (element: Element) => {
+    const box = element.getBoundingClientRect();
+    return { top: box.top - origin, bottom: box.bottom - origin };
+  };
+  const visibleKids = (element: Element) =>
+    [...element.children].filter((kid) => kid.tagName !== "STYLE" && kid.getBoundingClientRect().height > 0 && getComputedStyle(kid).position !== "absolute");
+  const collect = (element: Element) => {
+    const kids = visibleKids(element);
+    const own = rect(element);
+    if (kids.length === 1 && own.bottom - own.top > pptPageHeight) {
+      collect(kids[0]);
+      return;
+    }
+    const stacked = kids.length >= 2 && kids.every((kid, index) => index === 0 || kid.getBoundingClientRect().top >= kids[index - 1].getBoundingClientRect().bottom - 2);
+    if (stacked) {
+      for (const kid of kids) {
+        const box = rect(kid);
+        if (box.bottom - box.top > pptPageHeight) collect(kid);
+        else atoms.push(box);
+      }
+      return;
+    }
+    atoms.push(own);
+  };
+  collect(root);
+  atoms.sort((a, b) => a.top - b.top);
+  if (total <= pptPageHeight + 8 || atoms.length < 2) return [{ start: 0, end: total }];
+  const group = (limit: number) => {
+    const pages: { from: number; to: number }[] = [];
+    let from = 0;
+    atoms.forEach((atom, index) => {
+      if (index > from && atom.bottom - atoms[from].top > limit) {
+        pages.push({ from, to: index - 1 });
+        from = index;
+      }
+    });
+    pages.push({ from, to: atoms.length - 1 });
+    return pages;
+  };
+  const needed = group(pptPageHeight).length;
+  let pages = group(pptPageHeight);
+  for (let limit = Math.max(total / needed, 1); limit < pptPageHeight; limit += 6) {
+    const candidate = group(limit);
+    if (candidate.length <= needed) {
+      pages = candidate;
+      break;
+    }
+  }
+  return pages.map((page, index) => ({
+    start: index === 0 ? 0 : atoms[page.from].top,
+    end: index === pages.length - 1 ? total : atoms[page.to].bottom,
+  }));
+}
+
+/** Skjult måling av alle lysbildene i samme bredde som visningen, så vi vet hvor mange sider hvert lysbilde trenger. */
+function SlideMeasurer({ slides, onMeasured }: { slides: { content: React.ReactNode }[]; onMeasured: (pages: PageRange[][]) => void }) {
+  const refs = useRef<(HTMLDivElement | null)[]>([]);
+  const last = useRef("");
+  useEffect(() => {
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const pages = refs.current.slice(0, slides.length).map((element) => (element ? paginateSlide(element) : [{ start: 0, end: 0 }]));
+      const key = JSON.stringify(pages.map((list) => list.map((page) => [Math.round(page.start), Math.round(page.end)])));
+      if (key !== last.current) {
+        last.current = key;
+        onMeasured(pages);
+      }
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(measure);
+    };
+    const observer = new ResizeObserver(schedule);
+    refs.current.slice(0, slides.length).forEach((element) => element && observer.observe(element));
+    document.fonts?.ready.then(schedule);
+    schedule();
+    return () => {
+      observer.disconnect();
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [slides.length, onMeasured]);
+  return (
+    <StageScaleContext.Provider value={1}>
+      <PresentationContext.Provider value={true}>
+      <style>{pptContentCss}</style>
+      <div aria-hidden="true" inert style={{ position: "fixed", left: 0, top: 0, width: slideContentWidth, height: 0, overflow: "hidden", visibility: "hidden", pointerEvents: "none" }}>
+        {slides.map((slide, index) => (
+          <div
+            key={index}
+            className="ppt-content"
+            ref={(element) => {
+              refs.current[index] = element;
+            }}
+            style={{ position: "absolute", left: 0, top: 0, width: slideContentWidth }}
+          >
+            {slide.content}
+          </div>
+        ))}
+      </div>
+      </PresentationContext.Provider>
+    </StageScaleContext.Provider>
+  );
+}
+
+/** Viser én side av et lysbilde i malens innholdsfelt, med fast skala. */
+function FitSlideContent({ stageScale, range, top, children }: { stageScale: number; range?: PageRange; top: number; children: React.ReactNode }) {
+  const innerRef = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    const element = innerRef.current;
+    if (!element) return;
+    const observer = new ResizeObserver(() => setHeight(element.offsetHeight));
+    observer.observe(element);
+    setHeight(element.offsetHeight);
+    return () => observer.disconnect();
+  }, []);
+  const visible = range ? range.end - range.start : height;
+  const regionHeight = slideContentBottom - top;
+  const scale = range && visible > pptPageHeight ? Math.max(0.7, regionHeight / visible) : pptScale;
+  return (
+    <StageScaleContext.Provider value={stageScale * scale}>
+      <PresentationContext.Provider value={true}>
+      <style>{pptContentCss}</style>
+      <div className="ppt-content" style={{ position: "absolute", left: slideContentRegion.left, top, width: slideContentRegion.width, height: regionHeight, overflowY: "auto", overflowX: "hidden", display: "flex", flexDirection: "column" }}>
+        <div style={{ width: slideContentRegion.width, height: visible * scale, flexShrink: 0, margin: "auto 0", overflow: range ? "hidden" : undefined }}>
+          <div ref={innerRef} style={{ width: slideContentWidth, transform: `scale(${scale}) translateY(${range ? -range.start : 0}px)`, transformOrigin: "top left" }}>
+            {children}
+          </div>
+        </div>
+      </div>
+      </PresentationContext.Provider>
+    </StageScaleContext.Provider>
+  );
+}
+
+type SlideFrame =
+  | { kind: "cover" }
+  | { kind: "section"; number: string; title: string }
+  | { kind: "slide"; section: string; title: string; content: React.ReactNode; range?: PageRange; page: number; pages: number };
+
+/** Fullskjermvisning av alle slidene i Innsikt, ett lysbilde om gangen. */
+function InsightPresentation() {
+  const [open, setOpen] = useState(false);
+  const [titleHeight, setTitleHeight] = useState(0);
+  const [index, setIndex] = useState(0);
+  const [, refresh] = useState(0);
+  const [pageMap, setPageMap] = useState<PageRange[][]>([]);
+  const overlayRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const listener = () => refresh((value) => value + 1);
+    insightListeners.add(listener);
+    return () => {
+      insightListeners.delete(listener);
+    };
+  }, []);
+  const allSlides = insightOrder.flatMap((id) => insightDecks.get(id)?.slides ?? []);
+  let slideCounter = 0;
+  const frames: SlideFrame[] = [
+    { kind: "cover" },
+    ...insightOrder.flatMap((id, deckIndex): SlideFrame[] => {
+      const deck = insightDecks.get(id);
+      if (!deck) return [];
+      return [
+        { kind: "section", number: String(deckIndex + 1).padStart(2, "0"), title: deck.title },
+        ...deck.slides.flatMap((slide): SlideFrame[] => {
+          const ranges = pageMap[slideCounter++];
+          if (!ranges || ranges.length === 0) return [{ kind: "slide", section: deck.title, title: slide.title, content: slide.content, page: 0, pages: 1 }];
+          return ranges.map((range, page) => ({ kind: "slide", section: deck.title, title: slide.title, content: slide.content, range, page, pages: ranges.length }));
+        }),
+      ];
+    }),
+  ];
+  const count = frames.length;
+  const current = Math.min(index, Math.max(count - 1, 0));
+  const go = (next: number) => setIndex(Math.min(count - 1, Math.max(0, next)));
+  const [viewport, setViewport] = useState({ width: window.innerWidth, height: window.innerHeight });
+  useEffect(() => {
+    if (!open) return;
+    const update = () => setViewport({ width: window.innerWidth, height: window.innerHeight });
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, [open]);
+  const stageScale = Math.min(viewport.width / slideStage.width, viewport.height / slideStage.height);
+  useEffect(() => {
+    if (!open) return;
+    const overlay = overlayRef.current;
+    /** Fokus må ut av knappen som åpnet visningen, ellers aktiverer Enter og mellomrom knappen på nytt og starter visningen fra begynnelsen. */
+    (document.activeElement as HTMLElement | null)?.blur();
+    overlay?.focus();
+    let entered = false;
+    overlay?.requestFullscreen?.().then(() => {
+      entered = true;
+    }).catch(() => undefined);
+    const onFullscreenChange = () => {
+      if (entered && !document.fullscreenElement) setOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+      else if (["ArrowRight", "ArrowDown", "PageDown", " ", "Enter"].includes(event.key)) {
+        event.preventDefault();
+        setIndex((value) => Math.min(count - 1, value + 1));
+      } else if (["ArrowLeft", "ArrowUp", "PageUp", "Backspace"].includes(event.key)) {
+        event.preventDefault();
+        setIndex((value) => Math.max(0, value - 1));
+      }
+    };
+    document.addEventListener("fullscreenchange", onFullscreenChange);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("fullscreenchange", onFullscreenChange);
+      window.removeEventListener("keydown", onKeyDown);
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => undefined);
+    };
+  }, [open, count]);
+  const frame = frames[current];
+  /** Logoen i malen er beskåret til firkanten og «BI» (venstre 44,5 % av bildet). */
+  const logoAt = (left: number) => (
+    <div style={{ position: "absolute", left, top: 42, width: 139, height: 142, overflow: "hidden" }}>
+      <img src={biLogoWhite} alt="BI Norwegian Business School" style={{ display: "block", width: 312 }} />
+    </div>
+  );
+  const frameTitleStyle = { margin: 0, fontFamily: "var(--bi-font-family-brand)", fontWeight: 500, fontSize: 64, lineHeight: 0.9 } as const;
+  return (
+    <>
+      <Button
+        size="medium"
+        variant="outlined"
+        onClick={() => {
+          setIndex(0);
+          setOpen(true);
+        }}
+      >
+        PPT-visning av innsikt
+      </Button>
+      {open &&
+        frame &&
+        createPortal(
+          <div ref={overlayRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="PPT-visning av innsikt" style={{ position: "fixed", inset: 0, zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", background: "#001932", outline: "none" }}>
+            <SlideMeasurer slides={allSlides} onMeasured={setPageMap} />
+            <div style={{ position: "relative", width: slideStage.width * stageScale, height: slideStage.height * stageScale, overflow: "hidden" }}>
+              <div
+                key={current}
+                style={{
+                  position: "absolute",
+                  left: 0,
+                  top: 0,
+                  width: slideStage.width,
+                  height: slideStage.height,
+                  transform: `scale(${stageScale})`,
+                  transformOrigin: "top left",
+                  overflow: "hidden",
+                  background: frame.kind === "slide" ? "#EBF3FF" : frame.kind === "cover" ? slideBackground.cover : slideBackground.section,
+                  color: "#093F82",
+                }}
+              >
+                {frame.kind === "cover" && (
+                  <>
+                    {coverShapes}
+                    {logoAt(989)}
+                    <div style={{ position: "absolute", left: 1013, top: 504, width: 795, height: 231, display: "flex", alignItems: "flex-end" }}>
+                      <h1 style={{ ...frameTitleStyle, color: "#FFFFFF" }}>Forslag til nye fagområder</h1>
+                    </div>
+                    <img src={biAccreditationWhite} alt="" style={{ position: "absolute", left: 1013, top: 979, width: 265, height: 51 }} />
+                  </>
+                )}
+                {frame.kind === "section" && (
+                  <>
+                    {sectionShapes}
+                    {logoAt(68)}
+                    <div style={{ position: "absolute", left: 91, top: 304, width: 795, height: 431, display: "flex", flexDirection: "column", justifyContent: "flex-end", gap: 24 }}>
+                      <div style={{ fontFamily: "var(--bi-font-family-brand)", fontSize: 160, lineHeight: 1, color: "#0A64FF" }}>{frame.number}</div>
+                      <h1 style={{ ...frameTitleStyle, color: "#FFFFFF" }}>{frame.title}</h1>
+                    </div>
+                  </>
+                )}
+                {frame.kind === "slide" && (
+                  <>
+                    <div style={{ position: "absolute", left: 110, top: 56, width: 1700, fontSize: 32, fontWeight: 700, lineHeight: 1, color: "#0A64FF" }}>{frame.section}</div>
+                    <div style={{ position: "absolute", left: 110, top: 108, width: 1700, boxSizing: "border-box" }}>
+                      <h1 ref={(element) => {
+                        if (element) setTitleHeight(element.offsetHeight);
+                      }} style={{ ...frameTitleStyle, color: "#093F82" }}>{frame.pages > 1 ? `${frame.title} (${frame.page + 1}/${frame.pages})` : frame.title}</h1>
+                    </div>
+                    <FitSlideContent stageScale={stageScale} range={frame.range} top={titleHeight ? Math.min(slideContentRegion.top, 108 + titleHeight + 24) : slideContentRegion.top}>{frame.content}</FitSlideContent>
+                    <div style={{ position: "absolute", left: 111, top: 1033, fontSize: 16, color: "#597693" }}>{current + 1}</div>
+                    <div style={{ position: "absolute", left: 172, top: 1034, fontSize: 16, color: "#597693" }}>Innsikt · {frame.section}</div>
+                  </>
+                )}
+              </div>
+            </div>
+            <div style={{ position: "absolute", top: 12, right: 24, display: "flex", alignItems: "center", gap: 12 }}>
+              <style>{pptControlsCss}</style>
+              <div className="ppt-controls" style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "var(--bi-scale-2x)", padding: "4px 10px", borderRadius: 999, background: "rgba(0, 25, 50, 0.7)" }}>
+                <button type="button" className="ppt-control" data-icon aria-label="Forrige lysbilde" disabled={current === 0} onClick={() => go(current - 1)}>
+                  <ChevronLeftIcon aria-hidden="true" />
+                </button>
+                <span style={{ color: "#FFFFFF", fontSize: "1rem", minWidth: 64, textAlign: "center" }}>
+                  {current + 1} / {count}
+                </span>
+                <button type="button" className="ppt-control" data-icon aria-label="Neste lysbilde" disabled={current === count - 1} onClick={() => go(current + 1)}>
+                  <ChevronRightIcon aria-hidden="true" />
+                </button>
+              </div>
+              <div style={{ padding: "4px 10px", borderRadius: 999, background: "rgba(0, 25, 50, 0.7)" }}>
+                <button type="button" className="ppt-control" onClick={() => setOpen(false)}>
+                  Avslutt fullskjerm
+                  <CrossThickIcon aria-hidden="true" />
+                </button>
+              </div>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
+    </>
+  );
+}
+
 const roundButtonStyle = (disabled: boolean) =>
   ({
     borderRadius: "50%",
@@ -1279,12 +1564,25 @@ const roundButtonStyle = (disabled: boolean) =>
     opacity: disabled ? 0.45 : 1,
   }) as React.CSSProperties;
 
-function Carousel({ slides, heading }: { slides: Slide[]; heading: React.ReactNode }) {
+function Carousel({ slides, heading, deck }: { slides: Slide[]; heading: React.ReactNode; deck?: { id: string; title: string } }) {
   const [rawIndex, setIndex] = useState(0);
   const [heights, setHeights] = useState<number[]>([]);
   const slideRefs = useRef<(HTMLDivElement | null)[]>([]);
   const count = slides.length;
   const index = Math.min(rawIndex, count - 1);
+  useEffect(() => {
+    if (!deck) return;
+    insightDecks.set(deck.id, { title: deck.title, slides });
+    insightListeners.forEach((listener) => listener());
+  });
+  useEffect(() => {
+    if (!deck) return;
+    const { id } = deck;
+    return () => {
+      insightDecks.delete(id);
+      insightListeners.forEach((listener) => listener());
+    };
+  }, [deck?.id]);
   useEffect(() => {
     const observer = new ResizeObserver(() => setHeights(slideRefs.current.slice(0, count).map((element) => element?.offsetHeight ?? 0)));
     slideRefs.current.slice(0, count).forEach((element) => element && observer.observe(element));
@@ -1442,286 +1740,8 @@ const blueShades = [
   "var(--bi-primary-70)",
 ];
 
-type OverlapFocus = { from: string; to?: string } | null;
 const entryArea = (entry: string) => entry.split(" › ")[0];
 const entrySub = (entry: string) => entry.split(" › ")[1];
-const isSubEntry = (entry: string) => entry.includes(" › ");
-
-/** Om en kobling mellom to underkategorier passer med valget, enten valget er et fagområde eller en underkategori. */
-const linkMatchesFocus = (link: { from: string; to: string }, focus: OverlapFocus) => {
-  if (!focus) return true;
-  if (isSubEntry(focus.from)) {
-    return focus.to ? link.from === focus.from && link.to === focus.to : link.from === focus.from || link.to === focus.from;
-  }
-  const fromArea = entryArea(focus.from);
-  if (focus.to) return entryArea(link.from) === fromArea && entryArea(link.to) === entryArea(focus.to);
-  return entryArea(link.from) === fromArea || entryArea(link.to) === fromArea;
-};
-
-const chordPoint = (angle: number, r: number) => `${(Math.cos(angle) * r).toFixed(2)} ${(Math.sin(angle) * r).toFixed(2)}`;
-
-function AreaChord({ focus, setFocus }: { focus: OverlapFocus; setFocus: (focus: OverlapFocus) => void }) {
-  const radius = 170;
-  const ring = 14;
-  const gap = 0.06;
-  const order = overlapOrder.filter((area) => areaTree.some((node) => node.area === area));
-  const links = overlap.areaLinks;
-  const point = chordPoint;
-  const focusArea = focus ? entryArea(focus.from) : null;
-  const focusOther = focus?.to ? entryArea(focus.to) : null;
-
-  const incident = (area: string) =>
-    links
-      .map((link, index) => ({ link, index }))
-      .filter(({ link }) => link.from === area || link.to === area)
-      .map(({ link, index }) => ({ index, partner: link.from === area ? link.to : link.from, weight: link.count }));
-  const weights = order.map((area) => incident(area).reduce((sum, { weight }) => sum + weight, 0));
-  const scale = (2 * Math.PI - gap * order.length) / weights.reduce((sum, weight) => sum + weight, 0);
-
-  const arcs = new Map<string, { start: number; end: number }>();
-  const segments = new Map<string, { start: number; end: number }>();
-  let cursor = -Math.PI / 2;
-  order.forEach((area, areaIndex) => {
-    const start = cursor;
-    let position = start;
-    const ordered = incident(area).sort(
-      (a, b) => ((order.indexOf(b.partner) - areaIndex + order.length) % order.length) - ((order.indexOf(a.partner) - areaIndex + order.length) % order.length),
-    );
-    for (const { index, weight } of ordered) {
-      segments.set(`${index}|${area}`, { start: position, end: position + weight * scale });
-      position += weight * scale;
-    }
-    arcs.set(area, { start, end: position });
-    cursor = position + gap;
-  });
-
-  const isActive = (link: { from: string; to: string }) =>
-    !focusArea || (focusOther ? link.from === focusArea && link.to === focusOther : link.from === focusArea || link.to === focusArea);
-  const isConnected = (area: string) => !focusArea || area === focusArea || links.some((link) => isActive(link) && (link.from === area || link.to === area));
-  const outgoing = (area: string) => links.filter((link) => link.from === area).reduce((sum, link) => sum + link.count, 0);
-  const incoming = (area: string) => links.filter((link) => link.to === area).reduce((sum, link) => sum + link.count, 0);
-
-  return (
-    <svg viewBox="-400 -270 800 540" role="img" aria-label="Koblinger mellom fagområder" style={{ width: "100%", height: "auto" }} onMouseLeave={() => setFocus(null)}>
-      {links.map((link, index) => {
-        const from = segments.get(`${index}|${link.from}`);
-        const to = segments.get(`${index}|${link.to}`);
-        if (!from || !to) return null;
-        const path = `M ${point(from.start, radius)} A ${radius} ${radius} 0 0 1 ${point(from.end, radius)} Q 0 0 ${point(to.start, radius)} A ${radius} ${radius} 0 0 1 ${point(to.end, radius)} Q 0 0 ${point(from.start, radius)} Z`;
-        return (
-          <path
-            key={index}
-            d={path}
-            fill={areaColor(link.from)}
-            fillOpacity={isActive(link) ? (focus ? 0.85 : 0.55) : 0.06}
-            stroke="#fff"
-            strokeWidth={0.5}
-            onMouseEnter={() => setFocus({ from: link.from, to: link.to })}
-          >
-            <title>{`${areaShortName[link.from]} (hovedfagområde) → ${areaShortName[link.to]} (ekstra fagområde): ${link.count}`}</title>
-          </path>
-        );
-      })}
-      {order.map((area) => {
-        const arc = arcs.get(area);
-        if (!arc) return null;
-        const middle = (arc.start + arc.end) / 2;
-        const cos = Math.cos(middle);
-        const anchor = cos > 0.15 ? "start" : cos < -0.15 ? "end" : "middle";
-        const [labelX, labelY] = point(middle, radius + ring + 16).split(" ").map(Number);
-        const countOffset = Math.sin(middle) < -0.3 ? -15 : 15;
-        return (
-          <g key={area} onMouseEnter={() => setFocus({ from: area })} style={{ cursor: "default" }} opacity={isConnected(area) ? 1 : 0.3}>
-            <path
-              d={`M ${point(arc.start, radius + ring / 2 + 1)} A ${radius + ring / 2 + 1} ${radius + ring / 2 + 1} 0 ${arc.end - arc.start > Math.PI ? 1 : 0} 1 ${point(arc.end, radius + ring / 2 + 1)}`}
-              fill="none"
-              stroke={areaColor(area)}
-              strokeWidth={ring}
-            />
-            {(() => {
-              const lines = wrapLabel(areaShortName[area], 22);
-              const top = labelY + (countOffset < 0 ? -(lines.length - 1) * 15 : 0);
-              return (
-                <>
-                  <text x={labelX} y={top} textAnchor={anchor} dominantBaseline="middle" fontSize="13" fontWeight={focusArea === area ? 700 : 600} fill="#222d38">
-                    {lines.map((line, lineIndex) => (
-                      <tspan key={line} x={labelX} dy={lineIndex === 0 ? 0 : 15}>
-                        {line}
-                      </tspan>
-                    ))}
-                  </text>
-                  <text x={labelX} y={top + (lines.length - 1) * 15 + 15} textAnchor={anchor} dominantBaseline="middle" fontSize="11" fill="#475e75">
-                    {`${outgoing(area)} ut, ${incoming(area)} inn`}
-                  </text>
-                </>
-              );
-            })()}
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
-
-function SubChord({ focus, setFocus }: { focus: OverlapFocus; setFocus: (focus: OverlapFocus) => void }) {
-  const radius = 215;
-  const ring = 12;
-  const links = overlap.subLinks;
-  const point = chordPoint;
-  const areaOf = entryArea;
-  const subOf = entrySub;
-
-  const nodes = [...new Set(links.flatMap(({ from, to }) => [from, to]))].sort(
-    (a, b) => overlapOrder.indexOf(areaOf(a)) - overlapOrder.indexOf(areaOf(b)) || subOf(a).localeCompare(subOf(b), "nb"),
-  );
-  const incident = (node: string) =>
-    links
-      .map((link, index) => ({ link, index }))
-      .filter(({ link }) => link.from === node || link.to === node)
-      .map(({ link, index }) => ({ index, partner: link.from === node ? link.to : link.from, weight: link.count }));
-  const weights = nodes.map((node) => incident(node).reduce((sum, { weight }) => sum + weight, 0));
-  const nodeGap = 0.008;
-  const areaGap = 0.05;
-  const gapTotal = nodes.reduce((sum, node, index) => sum + (areaOf(node) !== areaOf(nodes[(index + 1) % nodes.length]) ? areaGap : nodeGap), 0);
-  const scale = (2 * Math.PI - gapTotal) / weights.reduce((sum, weight) => sum + weight, 0);
-
-  const arcs = new Map<string, { start: number; end: number }>();
-  const segments = new Map<string, { start: number; end: number }>();
-  let cursor = -Math.PI / 2;
-  nodes.forEach((node, nodeIndex) => {
-    const start = cursor;
-    let position = start;
-    const ordered = incident(node).sort(
-      (a, b) =>
-        ((nodes.indexOf(b.partner) - nodeIndex + nodes.length) % nodes.length) - ((nodes.indexOf(a.partner) - nodeIndex + nodes.length) % nodes.length),
-    );
-    for (const { index, weight } of ordered) {
-      segments.set(`${index}|${node}`, { start: position, end: position + weight * scale });
-      position += weight * scale;
-    }
-    arcs.set(node, { start, end: position });
-    cursor = position + (areaOf(node) !== areaOf(nodes[(nodeIndex + 1) % nodes.length]) ? areaGap : nodeGap);
-  });
-
-  const isActive = (link: { from: string; to: string }) => linkMatchesFocus(link, focus);
-  const isConnected = (node: string) => !focus || links.some((link) => isActive(link) && (link.from === node || link.to === node));
-  const label = (node: string) => `${areaShortName[areaOf(node)] ?? areaOf(node)} › ${subOf(node)}`;
-
-  return (
-    <svg viewBox="-520 -450 1040 900" role="img" aria-label="Koblinger mellom underkategorier" style={{ width: "100%", height: "auto" }} onMouseLeave={() => setFocus(null)}>
-      {links.map((link, index) => {
-        const from = segments.get(`${index}|${link.from}`);
-        const to = segments.get(`${index}|${link.to}`);
-        if (!from || !to) return null;
-        const path = `M ${point(from.start, radius)} A ${radius} ${radius} 0 0 1 ${point(from.end, radius)} Q 0 0 ${point(to.start, radius)} A ${radius} ${radius} 0 0 1 ${point(to.end, radius)} Q 0 0 ${point(from.start, radius)} Z`;
-        return (
-          <path
-            key={index}
-            d={path}
-            fill={areaColor(areaOf(link.from))}
-            fillOpacity={isActive(link) ? (focus ? 0.85 : 0.5) : 0.05}
-            stroke="#fff"
-            strokeWidth={0.4}
-            onMouseEnter={() => setFocus({ from: link.from, to: link.to })}
-          >
-            <title>{`${label(link.from)} (hovedfagområde) → ${label(link.to)} (ekstra fagområde): ${link.count}`}</title>
-          </path>
-        );
-      })}
-      {nodes.map((node) => {
-        const arc = arcs.get(node);
-        if (!arc) return null;
-        const middle = (arc.start + arc.end) / 2;
-        const flip = Math.cos(middle) < 0;
-        const degrees = (middle * 180) / Math.PI;
-        const r = radius + ring / 2 + 1;
-        const focused = focus && (focus.from === node || focus.to === node);
-        return (
-          <g key={node} onMouseEnter={() => setFocus({ from: node })} opacity={isConnected(node) ? 1 : 0.3} style={{ cursor: "default" }}>
-            <path
-              d={`M ${point(arc.start, r)} A ${r} ${r} 0 ${arc.end - arc.start > Math.PI ? 1 : 0} 1 ${point(arc.end, r)}`}
-              fill="none"
-              stroke={areaColor(areaOf(node))}
-              strokeWidth={ring}
-            />
-            <g transform={`rotate(${degrees.toFixed(2)}) translate(${radius + ring + 8} 0)`}>
-              <text transform={flip ? "rotate(180)" : undefined} textAnchor={flip ? "end" : "start"} dominantBaseline="middle" fontSize="13" fontWeight={focused ? 700 : 400} fill="#222d38">
-                {subOf(node)}
-              </text>
-            </g>
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
-
-function OverlapSection() {
-  const [areaFocus, setAreaFocus] = useState<OverlapFocus>(null);
-  const [subFocus, setSubFocus] = useState<OverlapFocus>(null);
-  const label = (entry: string) => `${areaShortName[entryArea(entry)] ?? entryArea(entry)} › ${entrySub(entry)}`;
-  const strongest = overlap.subLinks.slice(0, 10);
-  const name = (entry: string) => (isSubEntry(entry) ? label(entry) : (areaShortName[entry] ?? entry));
-  const areaTotal = (area: string) => summaryRows.filter((row) => row[0] === area).length;
-  const rowsWithExtra = (area: string) => summaryRows.filter((row) => row[0] === area && row[6].split("; ").some((entry) => entryArea(entry) !== area)).length;
-  const mainCount = (entry: string) => summaryRows.filter((row) => row[6].split("; ")[0] === entry).length;
-  const percent = (part: number, total: number) => `${Math.round((part / Math.max(total, 1)) * 100)} %`;
-  const describe = (focus: OverlapFocus, hint: string) => {
-    if (!focus) return hint;
-    if (focus.to) {
-      const count = overlap.subLinks.filter((link) => linkMatchesFocus(link, focus)).reduce((sum, link) => sum + link.count, 0);
-      const total = isSubEntry(focus.from) ? mainCount(focus.from) : areaTotal(focus.from);
-      return `${name(focus.from)} → ${name(focus.to)}: ${count} av ${total} studier og kurs (${percent(count, total)}) med ${name(focus.from)} som hovedplassering har ${name(focus.to)} som ekstra.`;
-    }
-    if (isSubEntry(focus.from)) {
-      const main = mainCount(focus.from);
-      const out = overlap.subLinks.filter((link) => link.from === focus.from).reduce((sum, link) => sum + link.count, 0);
-      const inn = overlap.subLinks.filter((link) => link.to === focus.from).reduce((sum, link) => sum + link.count, 0);
-      return `${name(focus.from)}: ${main} studier og kurs har denne som hovedplassering${main > 0 ? `, og ${out} av dem (${percent(out, main)}) har også en annen underkategori som ekstra` : ""}. ${inn} studier og kurs fra andre underkategorier har den som ekstra.`;
-    }
-    const total = areaTotal(focus.from);
-    const withExtra = rowsWithExtra(focus.from);
-    const inn = overlap.areaLinks.filter((link) => link.to === focus.from).reduce((sum, link) => sum + link.count, 0);
-    return `${name(focus.from)}: ${withExtra} av ${total} studier og kurs (${percent(withExtra, total)}) har et ekstra fagområde et annet sted. ${inn} studier og kurs fra andre fagområder har ${name(focus.from)} som ekstra.`;
-  };
-
-  return (
-    <div>
-      <div style={{ fontWeight: 700, color: "var(--bi-color-primary-text-accent)" }}>Sterkeste koblinger mellom underkategorier</div>
-      <div style={{ display: "grid", gridTemplateColumns: "24px max-content 72px max-content max-content", columnGap: 12, rowGap: 8, alignItems: "center", margin: "8px 0 20px", fontSize: "0.875rem" }}>
-        {strongest.map(({ from, to, count, share }) => (
-          <Fragment key={`${from}|${to}`}>
-            <span style={{ textAlign: "right", fontWeight: 700 }}>{count}</span>
-            <span style={{ justifySelf: "start", padding: "2px 8px", borderRadius: 4, background: "var(--bi-basic-white)", borderLeft: `4px solid ${areaColor(entryArea(from))}` }}>{label(from)}</span>
-            <span style={{ justifySelf: "center", width: 44 }}>
-              <ChangeArrow />
-            </span>
-            <span style={{ justifySelf: "start", padding: "2px 8px", borderRadius: 4, background: "var(--bi-basic-white)", borderLeft: `4px solid ${areaColor(entryArea(to))}` }}>{label(to)}</span>
-            <span style={{ color: share === 1 ? "var(--bi-success-80)" : "var(--bi-color-neutral-text-secondary)", fontSize: "0.8125rem" }}>
-              {share === 1 ? "alle hovedkursene" : `${Math.round(share * 100)} % av hovedkursene`}
-            </span>
-          </Fragment>
-        ))}
-      </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "0 24px", alignItems: "center" }}>
-        <div style={{ alignSelf: "start", height: 100 }}>
-          <div style={{ fontWeight: 700, color: "var(--bi-color-neutral-text-secondary)" }}>Fagområder</div>
-          <p style={{ margin: "2px 0 0", color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.8125rem" }}>
-            {describe(areaFocus, "Hold musepekeren over et fagområde eller en strek.")}
-          </p>
-        </div>
-        <div style={{ alignSelf: "start", height: 100 }}>
-          <div style={{ fontWeight: 700, color: "var(--bi-color-neutral-text-secondary)" }}>Underkategorier</div>
-          <p style={{ margin: "2px 0 0", color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.8125rem" }}>
-            {describe(subFocus, "Hold musepekeren over en underkategori eller en strek.")}
-          </p>
-        </div>
-        <AreaChord focus={areaFocus} setFocus={setAreaFocus} />
-        <SubChord focus={subFocus} setFocus={setSubFocus} />
-      </div>
-    </div>
-  );
-}
 
 const shortOldName = (name: string) => name;
 
@@ -1752,7 +1772,8 @@ const sankeyRight = [
 
 function BeforeAfterSankey() {
   const [focus, setFocus] = useState<{ side: "old" | "new"; name: string } | null>(null);
-  const width = 640;
+  const inPresentation = useContext(PresentationContext);
+  const width = inPresentation ? 780 : 640;
   const nodeWidth = 14;
   const gap = 9;
   const flows = new Map<string, number>();
@@ -1772,7 +1793,7 @@ function BeforeAfterSankey() {
   }
   // Skalaen gir et høyere diagram enn før, og høyden vokser med antall ekstra plasseringer
   const gaps = gap * (sankeyLeft.length - 1);
-  const scale = (720 - gaps) / summaryRows.length;
+  const scale = ((inPresentation ? 620 : 720) - gaps) / summaryRows.length;
   const height = totalFlow * scale + gaps;
   const leftTotals = new Map(sankeyLeft.map((name) => [name, sankeyRight.reduce((sum, to) => sum + (flows.get(`${name}|${to}`) ?? 0), 0)]));
   const rightTotals = new Map(sankeyRight.map((name) => [name, sankeyLeft.reduce((sum, from) => sum + (flows.get(`${from}|${name}`) ?? 0), 0)]));
@@ -1817,10 +1838,10 @@ function BeforeAfterSankey() {
   const newCount = (name: string) => rightCounts.get(name) ?? 0;
 
   // Tredje nivå (kun hoved og ekstra samlet): fra totalen i hvert nye fagområde videre til bare dem som har det som hovedfagområde
-  const kindGap = 380;
+  const kindGap = inPresentation ? 476 : 380;
   const kindX = width + kindGap;
   const viewWidth = 330 + kindX + nodeWidth + 520;
-  const fontSize = (12 * viewWidth) / (width + 640);
+  const fontSize = (12 * 1884) / 1280;
   const mainCount = (name: string) => beforeAfter.after.get(name)?.count ?? 0;
   // Båndet starter like høyt som hele fagområdet og smalner gradvis inn til de som har det som hovedfagområde. Hovedfagområdet står midt for fagområdet.
   const kindBands = sankeyRight
@@ -1938,15 +1959,16 @@ function BeforeAfterSankey() {
 /** Som BeforeAfterSankey, men fra gamle fagområder til de nye underkategoriene (hoved + ekstra) og videre til bare hovedplasseringene. */
 function SubcategoryMigrationSankey() {
   const [focus, setFocus] = useState<{ side: "old" | "new"; name: string } | null>(null);
-  const width = 640;
+  const inPresentation = useContext(PresentationContext);
+  const width = inPresentation ? 1320 : 640;
   const nodeWidth = 14;
   const gap = 5;
   const areaGap = 14;
   const scale = 3;
-  const kindGap = 380;
+  const kindGap = inPresentation ? 740 : 380;
   const kindX = width + kindGap;
   const viewWidth = 330 + kindX + nodeWidth + 520;
-  const fontSize = (12 * viewWidth) / (width + 640);
+  const fontSize = (12 * 1884) / 1280;
   const minNode = fontSize * 1.25;
 
   const flows = new Map<string, number>();
@@ -2113,6 +2135,8 @@ function SubcategoryMigrationSankey() {
 function PublicSectorSankey() {
   const targets = ["Helse, skole og barnehage", "Sikkerhet og beredskap", "Juss, skatt og eiendom"];
   const publicSector = "Offentlig sektor";
+  /** Bare kurs som kom fra Offentlig sektor vises. Andre opprinnelser hører ikke hjemme i oversikten over skjulte fagområder. */
+  const hiddenOrigins = new Set(["Eiendom, varehandel og forretningsjus", "Finans, økonomi og styring", "Strategi, innovasjon og bærekraft", noOldArea]);
   const width = 400;
   const nodeWidth = 14;
   const gap = 9;
@@ -2122,7 +2146,7 @@ function PublicSectorSankey() {
     if (!previous.length) return [noOldArea];
     return [previous.includes(publicSector) ? publicSector : previous[0]];
   };
-  const targetRows = summaryRows.filter((row) => targets.includes(row[0]));
+  const targetRows = summaryRows.filter((row) => targets.includes(row[0]) && !originsOf(row).some((origin) => hiddenOrigins.has(origin)));
   const nodeOf = (key: string) => key;
   const flows = new Map<string, number>();
   const counts = new Map<string, number>();
@@ -2209,11 +2233,10 @@ function PublicSectorSankey() {
         return (
           <g key={name}>
             <rect x={0} y={y} width={nodeWidth} height={h} fill={leftColor(name)} />
-            <text x={-8} y={y + h / 2} textAnchor="end" dominantBaseline="middle" fontSize="12" fill="#222d38" textDecoration={name === publicSector ? "line-through" : undefined}>
+            <text x={-8} y={y + h / 2} textAnchor="end" dominantBaseline="middle" fontSize="12" fill="#222d38">
               {wrapLabel(shortOldName(name), 30).map((line, lineIndex, all) => (
                 <tspan key={line} x={-8} dy={lineIndex === 0 ? `${-(all.length - 1) * 0.6}em` : "1.2em"}>
                   {line}
-                  {lineIndex === all.length - 1 && <tspan fontWeight="700"> {counts.get(name) ?? 0}</tspan>}
                 </tspan>
               ))}
             </text>
@@ -2230,7 +2253,6 @@ function PublicSectorSankey() {
               {wrapLabel(areaShortName[name] ?? name, 30).map((line, lineIndex, all) => (
                 <tspan key={line} x={width + 8} dy={lineIndex === 0 ? `${-(all.length - 1) * 0.6}em` : "1.2em"}>
                   {line}
-                  {lineIndex === all.length - 1 && <tspan fontWeight="700"> {beforeAfter.after.get(name)?.count ?? 0}</tspan>}
                 </tspan>
               ))}
             </text>
@@ -2414,313 +2436,386 @@ function beforeAfterScale() {
   return { total, extraTotal, maxCount, percent };
 }
 
-/** Fagområdene som liggende søyler etter størrelse, delt opp i underkategorier. Navnet på underkategorien vises når man holder musepekeren over segmentet. */
-function AreaSizeBars() {
-  const areas = areaTree
-    .map(({ area, subs }) => {
-      const items = subs
-        .map(([name, { main, extra }]) => ({ name, value: main + extra }))
-        .filter((item) => item.value > 0)
-        .sort((x, y) => y.value - x.value || x.name.localeCompare(y.name, "nb"));
-      return { area, items, total: items.reduce((sum, item) => sum + item.value, 0) };
-    })
-    .sort((x, y) => y.total - x.total);
-  const nameWidth = 300;
-  const barHeight = 34;
-  const tooltipSpace = 34;
-  const blockGap = 22;
-  const scale = 10;
-  const charWidth = 6.8;
-  const [hovered, setHovered] = useState<string | null>(null);
-  const largest = areas[0]?.total ?? 1;
-  const chartWidth = nameWidth + largest * scale + 40;
-  let blockTop = tooltipSpace;
-  const blocks = areas.map(({ area, items, total }) => {
-    const barY = blockTop;
-    blockTop = barY + barHeight + blockGap;
-    const segments = items.map((item, index) => ({
-      ...item,
-      index,
-      key: `${area}|${item.name}`,
-      x: nameWidth + items.slice(0, index).reduce((sum, previous) => sum + previous.value * scale, 0),
-      width: item.value * scale,
-      label: `${item.name} (${item.value})`,
-    }));
-    return { area, total, barY, segments };
-  });
-  const height = blockTop - blockGap;
+/** Fordeling av hovedfagområder per studienivå som matrise: fagområdene som rader og nivågruppene som kolonner, med fargeintensitet etter andel av gruppen. */
+function LevelDistribution() {
+  const [view, setView] = useState<"count" | "percent">("count");
+  const rowsByArea = [...areaTree].sort((x, y) => y.main - x.main || x.area.localeCompare(y.area, "nb"));
+  const shareOf = (area: string, group: (typeof levelTrees)[number]) => (group.tree.find((item) => item.area === area)?.main ?? 0) / Math.max(group.count, 1);
+  const maxShare = Math.max(...rowsByArea.flatMap(({ area }) => levelTrees.map((group) => shareOf(area, group))), 1e-9);
+  const columns = `minmax(190px, 1.5fr) repeat(${levelTrees.length}, minmax(0, 1fr))`;
+  const cellBase = { display: "flex", alignItems: "center", justifyContent: "center", minHeight: 34, borderRadius: 6, fontSize: "0.875rem", fontVariantNumeric: "tabular-nums" } as const;
   return (
-    <svg viewBox={`0 -4 ${chartWidth} ${height + 8}`} role="img" aria-label="Fagområdene etter størrelse, delt opp i underkategorier. Hold musepekeren over et segment for å se navnet" style={{ width: "100%", height: "auto" }}>
-      {blocks.map(({ area, total, barY, segments }) => {
-        const nameLines = wrapWords(area, 26);
-        const active = segments.find((segment) => segment.key === hovered);
-        const tooltipWidth = active ? active.label.length * charWidth + 18 : 0;
-        return (
-          <g key={area}>
-            <AreaIconInSvg area={area} centerX={20} top={barY + (barHeight - 26) / 2} height={26} color="#597694" />
-            <text x={48} y={barY + barHeight / 2 - ((nameLines.length - 1) * 17) / 2 + 5} fontSize="15" fontWeight="700" fill="#0b49a1">
-              {nameLines.map((line, lineIndex) => (
-                <tspan key={line} x={48} dy={lineIndex === 0 ? 0 : 17}>
-                  {line}
-                  {lineIndex === nameLines.length - 1 && <tspan fontWeight="400" fill="#475e75">{` (${total})`}</tspan>}
-                </tspan>
-              ))}
-            </text>
-            {segments.map((segment) => (
-              <rect
-                key={segment.name}
-                x={segment.x}
-                y={barY}
-                width={segment.width}
-                height={barHeight}
-                fill={blueShades[segment.index % blueShades.length]}
-                fillOpacity={active && active.key !== segment.key ? 0.55 : 1}
-                stroke="var(--bi-basic-white)"
-                strokeWidth={1.5}
-                onMouseEnter={() => setHovered(segment.key)}
-                onMouseLeave={() => setHovered(null)}
-                style={{ cursor: "default" }}
-              >
-                <title>{segment.label}</title>
-              </rect>
-            ))}
-            {active && (
-              <g pointerEvents="none">
-                <rect x={Math.min(active.x, chartWidth - tooltipWidth - 4)} y={barY - 29} width={tooltipWidth} height={24} rx={4} fill="var(--bi-basic-white)" stroke="#9fb0c2" />
-                <text x={Math.min(active.x, chartWidth - tooltipWidth - 4) + 9} y={barY - 12.5} fontSize="12.5" fontWeight="600" fill="#222d38">
-                  {active.label}
-                </text>
-              </g>
-            )}
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
-
-/** Fagområdene som liggende søyler etter størrelse, delt i studier og kurs som har fagområdet som hovedplassering og som ekstra. */
-function AreaMainExtraBars() {
-  const areas = [...areaTree].map(({ area, main, extra }) => ({ area, main, extra, total: main + extra })).sort((x, y) => y.total - x.total);
-  const nameWidth = 300;
-  const barHeight = 34;
-  const blockGap = 22;
-  const scale = 10;
-  const largest = areas[0]?.total ?? 1;
-  const chartWidth = nameWidth + largest * scale + 220;
-  const rowStep = barHeight + blockGap;
-  return (
-    <svg viewBox={`0 -4 ${chartWidth} ${areas.length * rowStep - blockGap + 8}`} role="img" aria-label="Fagområdene etter størrelse, delt i hovedplassering og ekstra" style={{ width: "100%", height: "auto" }}>
-      {areas.map(({ area, main, extra, total }, index) => {
-        const barY = index * rowStep;
-        const nameLines = wrapWords(area, 26);
-        const mainWidth = main * scale;
-        const extraWidth = extra * scale;
-        return (
-          <g key={area}>
-            <AreaIconInSvg area={area} centerX={20} top={barY + (barHeight - 26) / 2} height={26} color="#597694" />
-            <text x={48} y={barY + barHeight / 2 - ((nameLines.length - 1) * 17) / 2 + 5} fontSize="15" fontWeight="700" fill="#0b49a1">
-              {nameLines.map((line, lineIndex) => (
-                <tspan key={line} x={48} dy={lineIndex === 0 ? 0 : 17}>
-                  {line}
-                  {lineIndex === nameLines.length - 1 && <tspan fontWeight="400" fill="#475e75">{` (${total})`}</tspan>}
-                </tspan>
-              ))}
-            </text>
-            <rect x={nameWidth} y={barY} width={mainWidth} height={barHeight} fill={treeColors.mainArea} stroke="var(--bi-basic-white)" strokeWidth={1.5}>
-              <title>{`${main} med ${area} som hovedfagområde`}</title>
-            </rect>
-            <rect x={nameWidth + mainWidth} y={barY} width={extraWidth} height={barHeight} fill={treeColors.extraArea} stroke="var(--bi-basic-white)" strokeWidth={1.5}>
-              <title>{`${extra} med ${area} som ekstra fagområde`}</title>
-            </rect>
-            {mainWidth >= 28 && (
-              <text x={nameWidth + mainWidth / 2} y={barY + barHeight / 2 + 5} textAnchor="middle" fontSize="13" fontWeight="700" fill="#ffffff">
-                {main}
-              </text>
-            )}
-            {extraWidth >= 28 && (
-              <text x={nameWidth + mainWidth + extraWidth / 2} y={barY + barHeight / 2 + 5} textAnchor="middle" fontSize="13" fontWeight="700" fill={treeColors.extraText}>
-                {extra}
-              </text>
-            )}
-            <text x={nameWidth + total * scale + 12} y={barY + barHeight / 2 + 5} fontSize="13" fill="#475e75">
-              <tspan fontWeight="700" fill={treeColors.mainArea}>{`${main} hoved`}</tspan>
-              {" + "}
-              <tspan fontWeight="700" fill={treeColors.extraText}>{`${extra} ekstra`}</tspan>
-            </text>
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
-
-function BeforeAfterOverview() {
-  const { before, after, subs, withSeveral, withoutArea } = beforeAfter;
-  const { total, extraTotal, maxCount, percent } = beforeAfterScale();
-  const bar = (segments: { key: string; value: number; color: string }[], count: number) => (
-    <div style={{ display: "flex", width: `${(count / maxCount) * 100}%`, height: 14, borderRadius: 7, overflow: "hidden", background: "var(--bi-color-neutral-stroke-subtle)" }}>
-      {segments
-        .filter(({ value }) => value > 0)
-        .map(({ key, value, color }, index, visible) => (
-          <div key={key} style={{ flex: value, background: color, boxShadow: hairline(color), borderRight: index < visible.length - 1 ? "2px solid var(--bi-basic-white)" : undefined }} />
-        ))}
-    </div>
-  );
-  const breakdown = (items: { name: string; value: number; color: string }[], prefix: string) => (
-    <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 16px", color: "var(--bi-color-neutral-text)", fontSize: "0.8125rem" }}>
-      <span style={{ color: "var(--bi-color-neutral-text-secondary)" }}>{prefix}</span>
-      {items
-        .filter(({ value }) => value > 0)
-        .sort((a, b) => b.value - a.value)
-        .map(({ name, value, color }) => (
-          <span key={name} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-            <span style={{ width: 9, height: 9, borderRadius: 2, background: color, boxShadow: hairline(color) }} />
-            {name} <strong>{value}</strong>
-          </span>
-        ))}
-    </div>
-  );
-  const shortOld = shortOldName;
-  const shortNew = (name: string) => areaShortName[name] ?? name;
-
-  const lineage: { olds: string[]; news: string[] }[] = [
-    { olds: ["Finans, økonomi og styring"], news: ["Finans, økonomi og regnskap"] },
-    { olds: ["Ledelse"], news: ["Ledelse og strategi"] },
-    { olds: ["Organisasjonsutvikling og Human Resource Management"], news: ["HR og organisasjonsutvikling"] },
-    { olds: ["Strategi, innovasjon og bærekraft"], news: ["Innovasjon, bærekraft og logistikk"] },
-    { olds: ["Markedsføring, kommunikasjon og kultur"], news: ["Markedsføring, kommunikasjon og kultur"] },
-    { olds: ["Digitalisering og Analytics"], news: ["KI, digitalisering og analytics"] },
-    { olds: ["Eiendom, varehandel og forretningsjus"], news: ["Juss, skatt og eiendom"] },
-    { olds: ["Offentlig sektor"], news: ["Helse, skole og barnehage", "Sikkerhet og beredskap"] },
-    { olds: ["Internasjonal Business", "Prosjektledelse"], news: [] },
-    { olds: [noOldArea], news: [] },
-  ];
-
-  const oldCell = (name: string) => {
-    const entry = before.get(name);
-    if (!entry) return null;
-    const info = oldAreaCatalog[name];
-    const destinations = [...entry.destinations].map(([area, value]) => ({ name: shortNew(area), value, color: areaColor(area) }));
-    return (
-      <div key={name} style={{ display: "grid", gap: 4 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-          <AreaPill label={name} kind={info?.kind ?? "added"} />
-          <strong>{entry.count}</strong>
-          <span style={{ color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.8125rem" }}>studier og kurs{info?.note ? ` · ${info.note}` : ""}</span>
+    <div style={{ display: "grid", gap: 12 }}>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 16 }}>
+        <div style={{ display: "flex", gap: 8 }}>
+          <Button size="medium" variant={view === "count" ? "filled" : "outlined"} aria-pressed={view === "count"} onClick={() => setView("count")}>
+            Antall
+          </Button>
+          <Button size="medium" variant={view === "percent" ? "filled" : "outlined"} aria-pressed={view === "percent"} onClick={() => setView("percent")}>
+            Prosent
+          </Button>
         </div>
-        {bar(destinations.map((d) => ({ key: d.name, value: d.value, color: d.color })), entry.count)}
-        {breakdown(destinations, "Nå i:")}
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 8, color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.8125rem" }}>
+          Andel av gruppen
+          <span style={{ width: 90, height: 10, borderRadius: 5, background: "linear-gradient(90deg, rgba(11, 77, 180, 0.08), rgba(11, 77, 180, 1))", border: "1px solid var(--bi-color-neutral-stroke-subtle)" }} />
+          mer
+        </span>
       </div>
-    );
-  };
-  const newCell = (area: string) => {
-    const entry = after.get(area);
-    if (!entry) return null;
-    const origins = [...entry.origins]
-      .sort((x, y) => y[1].count - x[1].count)
-      .slice(0, 4)
-      .map(([name, { count }]) => `${shortOld(name)} ${count}`)
-      .join(", ");
-    const extraCount = extraTotal(area);
-    const color = areaColor(area);
-    const subEntries = [...(subs.get(area) ?? [])].sort((x, y) => y[1].main + y[1].extra - (x[1].main + x[1].extra) || x[0].localeCompare(y[0], "nb"));
-    const twoToneBar = (main: number, extra: number, height: number) => (
-      <div style={{ display: "flex", width: `${((main + extra) / maxCount) * 100}%`, height, borderRadius: height / 2, overflow: "hidden", background: "var(--bi-color-neutral-stroke-subtle)" }}>
-        {main > 0 && <div title={`Hovedfagområde: ${main}`} style={{ flex: main, background: color, boxShadow: hairline(color), borderRight: extra > 0 ? "2px solid var(--bi-basic-white)" : undefined }} />}
-        {extra > 0 && <div title={`Ekstra fagområde: ${extra}`} style={{ flex: extra, background: color, boxShadow: hairline(color), opacity: 0.45 }} />}
-      </div>
-    );
-    const rowGrid = { display: "grid", gridTemplateColumns: "minmax(120px, 210px) minmax(0, 1fr) 118px", gap: 8, alignItems: "center", fontSize: "0.8125rem" } as const;
-    return (
-      <div key={area} style={{ display: "grid", gap: 6 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-          <span style={{ padding: "4px 10px", border: "1px solid var(--bi-primary-20)", borderRadius: 4, background: "var(--bi-primary-5)", color: "var(--bi-color-primary-text-accent)" }}>{area}</span>
-          <span style={{ color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.8125rem" }}>Hovedkursene kom fra: {origins}</span>
-        </div>
-        <div style={{ display: "grid", gap: 3 }}>
-          <div style={rowGrid}>
-            <strong>Hele fagområdet</strong>
-            <div style={{ display: "flex" }}>{twoToneBar(entry.count, extraCount, 14)}</div>
-            <span style={{ whiteSpace: "nowrap" }}>
-              <strong>{entry.count}</strong>
-              {extraCount > 0 && ` + ${extraCount}`}
-              {extraCount > 0 && <strong> = {entry.count + extraCount}</strong>}
-            </span>
+      <div role="table" aria-label="Fordeling av hovedfagområder per nivå" style={{ display: "grid", gridTemplateColumns: columns, gap: 3, alignItems: "stretch" }}>
+        <div />
+        {levelTrees.map(({ key, label, count }) => (
+          <div key={key} style={{ padding: "0 4px 6px", textAlign: "center", fontSize: "0.8125rem", lineHeight: 1.25, color: "var(--bi-color-neutral-text)" }}>
+            <div style={{ fontWeight: 700, color: "var(--bi-color-primary-text-accent)" }}>{label}</div>
+            <div style={{ color: "var(--bi-color-neutral-text-secondary)" }}>{count}</div>
           </div>
-          {subEntries.map(([name, { main, extra }]) => (
-            <div key={name} style={rowGrid}>
-              <span style={{ color: "var(--bi-color-neutral-text)" }}>{name}</span>
-              <div style={{ display: "flex" }}>{twoToneBar(main, extra, 8)}</div>
-              <span style={{ color: "var(--bi-color-neutral-text-secondary)", whiteSpace: "nowrap" }}>
-                {main > 0 && <strong style={{ color: "var(--bi-color-neutral-text)" }}>{main}</strong>}
-                {extra > 0 && ` ${main > 0 ? "+ " : ""}${extra}`}
-              </span>
+        ))}
+        {rowsByArea.map(({ area }) => (
+          <Fragment key={area}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: "0.875rem", minWidth: 0 }}>
+              <AreaIcon area={area} height="0.95em" />
+              <span>{area}</span>
             </div>
+            {levelTrees.map((group) => {
+              const main = group.tree.find((item) => item.area === area)?.main ?? 0;
+              const share = shareOf(area, group);
+              const alpha = main === 0 ? 0 : 0.08 + 0.92 * (share / maxShare);
+              const percent = `${Math.round(share * 100)} %`;
+              return (
+                <div
+                  key={group.key}
+                  title={`${area}, ${group.label}: ${main} av ${group.count} (${percent})`}
+                  style={{ ...cellBase, background: main === 0 ? "var(--bi-color-neutral-surface)" : `rgba(11, 77, 180, ${alpha.toFixed(2)})`, color: alpha > 0.5 ? "var(--bi-basic-white)" : main === 0 ? "var(--bi-color-neutral-text-secondary)" : "var(--bi-color-neutral-text)", fontWeight: alpha > 0.5 ? 700 : 500 }}
+                >
+                  {main === 0 ? "–" : view === "count" ? main : percent}
+                </div>
+              );
+            })}
+          </Fragment>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Studier og kurs som retter seg mot en bestemt bransje. Hver bransje er en akkordeon som viser fagområdene og listen over studier og kurs når den åpnes. */
+function IndustryDistribution() {
+  const [open, setOpen] = useState<Set<string>>(() => new Set());
+  const toggle = (industry: string) =>
+    setOpen((current) => {
+      const next = new Set(current);
+      if (!next.delete(industry)) next.add(industry);
+      return next;
+    });
+  const largest = industryGroups[0]?.list.length ?? 1;
+  const rootRef = useRef<HTMLDivElement>(null);
+  const stageScale = useContext(StageScaleContext);
+  const [tip, setTip] = useState<{ text: string; x: number; y: number } | null>(null);
+  const showTip = (text: string) => (event: React.MouseEvent) => {
+    const root = rootRef.current?.getBoundingClientRect();
+    if (!root) return;
+    setTip({ text, x: (event.clientX - root.left) / stageScale, y: (event.clientY - root.top) / stageScale });
+  };
+  return (
+    <div ref={rootRef} style={{ position: "relative" }}>
+      <style>{`
+        .area-accordion-panel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 260ms ease; }
+        .area-accordion-panel[data-open="true"] { grid-template-rows: 1fr; }
+        @media (prefers-reduced-motion: reduce) { .area-accordion-panel { transition: none; } }
+      `}</style>
+      <p style={{ margin: "0 0 16px", color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.9375rem" }}>
+        Studier og kurs som retter seg mot en bestemt bransje. Bransjen er avledet av nettadressen (bransjeprogram og målgruppeprogram
+        på bi.no), tittelen og beskrivelsen, ikke fra et eget bransjefelt hos BI. Studier uten tydelig bransje er ikke med. Åpne en bransje for å se studiene og kursene.
+      </p>
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 6, padding: "0 8px" }}>
+        {industryGroups.map(({ industry, list }) => {
+          const isOpen = open.has(industry);
+          const byArea = [...new Set(list.map((row) => row[0]))]
+            .map((area) => ({ area, rows: list.filter((row) => row[0] === area).sort((a, b) => a[2].localeCompare(b[2], "nb")) }))
+            .sort((a, b) => b.rows.length - a.rows.length || a.area.localeCompare(b.area, "nb"));
+          return (
+            <div key={industry} style={{ display: "grid", gap: 6 }}>
+              <button
+                type="button"
+                aria-expanded={isOpen}
+                onClick={() => toggle(industry)}
+                style={{ ...optionStyle("idle", isOpen), ...(isOpen ? { padding: "6px 13px" } : {}), width: "100%", boxSizing: "border-box", fontSize: "1rem", gap: 12 }}
+              >
+                <span style={{ flex: "0 0 320px", minWidth: 0, fontWeight: 600 }}>{industry}</span>
+                <span style={{ flex: "0 0 70px", display: "flex", fontWeight: 700 }}>
+                  <span style={{ flex: "0 0 24px", textAlign: "right" }}>{list.length}</span>
+                </span>
+                <div style={{ flex: "1 1 0", minWidth: 0 }}>
+                  <div style={{ display: "flex", width: `${(list.length / largest) * 100}%`, height: 18, borderRadius: 9, overflow: "hidden" }}>
+                    {byArea.map(({ area, rows: areaList }, index) => (
+                      <div
+                        key={area}
+                        onMouseEnter={showTip(`${area}: ${areaList.length}`)}
+                        onMouseMove={showTip(`${area}: ${areaList.length}`)}
+                        onMouseLeave={() => setTip(null)}
+                        style={{ flex: `${areaList.length} 1 0`, minWidth: 3, background: overlapColor(area), boxShadow: hairline(overlapColor(area)), borderRight: index < byArea.length - 1 ? "2px solid var(--bi-basic-white)" : undefined }}
+                      />
+                    ))}
+                  </div>
+                </div>
+                <span style={{ display: "flex", transform: isOpen ? "rotate(90deg)" : undefined, transition: "transform 100ms ease" }}>
+                  <ChevronRightIcon aria-hidden="true" />
+                </span>
+              </button>
+              <div className="area-accordion-panel" data-open={isOpen} inert={!isOpen} aria-hidden={!isOpen}>
+                <div style={{ overflow: "hidden", minHeight: 0 }}>
+                  <div style={{ display: "grid", gap: 14, padding: "8px 0 12px 20px" }}>
+                    {byArea.map(({ area, rows: areaList }) => (
+                      <div key={area} style={{ borderLeft: `4px solid ${overlapColor(area)}`, paddingLeft: 12 }}>
+                        <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 6 }}>
+                          <strong>{area}</strong>
+                          <span style={{ color: "var(--bi-color-neutral-text-secondary)" }}>{areaList.length}</span>
+                        </div>
+                        <ul style={{ margin: 0, paddingLeft: 18, color: "var(--bi-color-neutral-text)" }}>
+                          {areaList.map((row) => (
+                            <li key={`${row[2]}-${row[3]}`}>
+                              {row[2]} <span style={{ color: "var(--bi-color-neutral-text-secondary)" }}>({row[3]})</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      {tip && (
+        <div
+          role="tooltip"
+          style={{
+            position: "absolute",
+            left: tip.x,
+            top: tip.y - 12,
+            transform: "translate(-50%, -100%)",
+            padding: "4px 10px",
+            borderRadius: 6,
+            background: "var(--bi-neutral-90)",
+            color: "var(--bi-basic-white)",
+            fontSize: "0.8125rem",
+            fontWeight: 600,
+            lineHeight: 1.3,
+            whiteSpace: "nowrap",
+            pointerEvents: "none",
+            zIndex: 5,
+          }}
+        >
+          {tip.text}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Gjennomsnittet vises med ett desimal og norsk komma. */
+const formatAverage = (value: number) => value.toLocaleString("nb-NO", { maximumFractionDigits: 1 });
+
+/** Fordeling av fagområdene eller underkategoriene: enten hvor mye over eller under gjennomsnittet hver ligger, eller totalt antall studier og kurs (hoved og ekstra). */
+function DistributionSlide({ level }: { level: "areas" | "subs" }) {
+  const [view, setView] = useState<"average" | "total">("total");
+  const rootRef = useRef<HTMLDivElement>(null);
+  const stageScale = useContext(StageScaleContext);
+  const [tip, setTip] = useState<{ text: string; x: number; y: number } | null>(null);
+  const showTip = (text: string) => (event: React.MouseEvent) => {
+    const root = rootRef.current?.getBoundingClientRect();
+    if (!root) return;
+    setTip({ text, x: (event.clientX - root.left) / stageScale, y: (event.clientY - root.top) / stageScale });
+  };
+  type DeviationItem = { key: string; label: string; area: string; value: number; extra: number };
+  const areaItems: DeviationItem[] = areaTree.map(({ area, main, extra }) => ({ key: area, label: area, area, value: main, extra }));
+  const subItems: DeviationItem[] = areaTree.flatMap(({ area, subs }) =>
+    subs.map(([name, count]) => ({ key: `${area}|${name}`, label: name, area, value: count.main, extra: count.extra })).filter((sub) => sub.value + sub.extra > 0),
+  );
+  const average = (items: DeviationItem[]) => items.reduce((sum, item) => sum + item.value, 0) / items.length;
+  /** Samme rekkefølge som i «Fordeling totalt»: størst totalt (hoved og ekstra) først. */
+  const byDeviation = (items: DeviationItem[]) => [...items].sort((x, y) => y.value + y.extra - (x.value + x.extra) || x.label.localeCompare(y.label, "nb"));
+  const signed = (diff: number) => (Math.round(diff) === 0 ? "0" : `${diff > 0 ? "+" : "−"}${Math.abs(Math.round(diff))}`);
+
+  const zeroShare = 0.3;
+  /** Andel av sporet per studie eller kurs. Verdiene i gjennomsnittsdelen avgjør skalaen. Nullinjen står likt for fagområder og underkategorier, men hvert nivå har egen skala. */
+  const unitShare = (items: DeviationItem[], avg: number) => {
+    const reach = (item: DeviationItem) => Math.abs(item.value - avg);
+    const positive = Math.max(...items.filter((item) => item.value >= avg).map(reach), 1e-9);
+    const negative = Math.max(...items.filter((item) => item.value < avg).map(reach), 1e-9);
+    return Math.min(zeroShare / negative, (1 - zeroShare) / positive);
+  };
+  const subRowStyle = { display: "flex", alignItems: "center", gap: 12, width: "100%", boxSizing: "border-box", minHeight: 28, padding: "2px 12px 2px 8px", fontSize: "0.9375rem", color: "var(--bi-color-neutral-text)" } as const;
+  const extraColor = treeColors.extraArea;
+
+  /** Tallene først: avvik fra snittet for hovedplasseringene, eller antall hoved og ekstra totalt. Samme plass og bredde i begge visninger. */
+  const numbers = (item: DeviationItem, avg: number, bold: boolean) =>
+    view === "total" ? (
+      <TreeNumbers main={item.value} extra={item.extra} bold={bold} />
+    ) : (
+      <span style={{ flex: "0 0 70px", display: "flex", gap: 6, fontWeight: bold ? 700 : 400 }}>
+        <span style={{ flex: "0 0 30px", textAlign: "right" }}>{signed(item.value - avg)}</span>
+      </span>
+    );
+
+  /** Totalt: hoved og ekstra etter hverandre fra venstre, med felles skala for alle rader. */
+  const totalBar = (item: DeviationItem, scaleMax: number, height: number) => {
+    const segments = [
+      { key: "main", value: item.value, color: treeColors.mainArea, title: `${item.label}: ${item.value} som hovedplassering` },
+      { key: "extra", value: item.extra, color: extraColor, title: `${item.label}: ${item.extra} som ekstra plassering` },
+    ].filter((segment) => segment.value > 0);
+    const total = item.value + item.extra;
+    return (
+      <div style={{ position: "relative", flex: "1 1 0", minWidth: 0, height }}>
+        <div style={{ display: "flex", width: `${(total / scaleMax) * 100}%`, height: "100%", borderRadius: height / 2, overflow: "hidden" }}>
+          {segments.map((segment, index) => (
+            <div
+              key={segment.key}
+              onMouseEnter={showTip(segment.title)}
+              onMouseMove={showTip(segment.title)}
+              onMouseLeave={() => setTip(null)}
+              style={{ flex: `${segment.value} 1 0`, minWidth: 3, background: segment.color, boxShadow: hairline(segment.color), boxSizing: "border-box", borderRight: index < segments.length - 1 ? "2px solid var(--bi-basic-white)" : undefined }}
+            />
           ))}
         </div>
       </div>
     );
   };
 
-
+  /** Liggende søyle med nullinje: mot høyre er over snittet, mot venstre under snittet. Verdien er hovedplasseringer for fagområdene og hoved og ekstra samlet for underkategoriene. Bare den ytre enden er buet. */
+  const bar = (item: DeviationItem, avg: number, share: number, height: number) => {
+    const diff = item.value - avg;
+    const size = Math.abs(diff) * share * 100;
+    const title = `${item.label}: ${item.value} ${areaLevel ? "som hovedplassering" : "som hoved og ekstra"}, ${formatAverage(Math.abs(diff))} ${diff >= 0 ? "over" : "under"} snittet (${formatAverage(avg)})`;
+    return (
+      <div data-deviation-track="" style={{ position: "relative", flex: "1 1 0", minWidth: 0, height }}>
+        {size > 0 && (
+          <div
+            onMouseEnter={showTip(title)}
+            onMouseMove={showTip(title)}
+            onMouseLeave={() => setTip(null)}
+            style={{
+              position: "absolute",
+              left: `${diff >= 0 ? zeroShare * 100 : zeroShare * 100 - size}%`,
+              width: `${size}%`,
+              minWidth: 3,
+              top: 0,
+              bottom: 0,
+              background: treeColors.mainArea,
+              boxShadow: hairline(treeColors.mainArea),
+              borderRadius: diff >= 0 ? `0 ${height / 2}px ${height / 2}px 0` : `${height / 2}px 0 0 ${height / 2}px`,
+            }}
+          />
+        )}
+      </div>
+    );
+  };
+  const areaLevel = level === "areas";
+  const items = areaLevel ? areaItems : subItems;
+  /** Gjennomsnittsdelen teller bare hovedplasseringer for fagområdene, men hoved og ekstra samlet for underkategoriene. */
+  const metric = (item: DeviationItem): DeviationItem => (areaLevel ? item : { ...item, value: item.value + item.extra, extra: 0 });
+  const levelAverage = average(items.map(metric));
+  const share = unitShare(items.map(metric), levelAverage);
+  const scaleMax = Math.max(...items.map((item) => item.value + item.extra));
+  /** Én felles gjennomsnittslinje på tvers av alle radene, plassert etter første søylespor (alle spor står likt). */
+  const listRef = useRef<HTMLDivElement>(null);
+  const [zeroX, setZeroX] = useState<number | null>(null);
+  useEffect(() => {
+    const list = listRef.current;
+    if (view !== "average" || !list) {
+      setZeroX(null);
+      return;
+    }
+    const measure = () => {
+      const track = list.querySelector("[data-deviation-track]")?.getBoundingClientRect();
+      if (track) setZeroX((track.left - list.getBoundingClientRect().left + track.width * zeroShare) / stageScale);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [view, level, stageScale]);
+  /** Størst først. Underkategoriene står gruppert under sitt fagområde, med fagområdene størst først. */
+  const groups = areaLevel
+    ? [{ area: "", items: byDeviation(areaItems) }]
+    : byDeviation(areaItems).map((area) => ({ area: area.label, items: byDeviation(subItems.filter((sub) => sub.area === area.label)) }));
+  const areaRowStyle = { display: "flex", alignItems: "center", gap: 12, width: "100%", boxSizing: "border-box", padding: "8px 14px", fontSize: "1rem", background: "var(--bi-basic-white)", border: "1px solid var(--bi-color-neutral-stroke-subtle)", borderRadius: 8 } as const;
+  const legendItem = (swatch: React.ReactNode, label: string) => (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+      {swatch}
+      {label}
+    </span>
+  );
+  const square = (color: string) => <span style={{ width: 9, height: 9, borderRadius: 2, background: color }} />;
   return (
-    <div>
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 40px minmax(0, 1fr)", gap: "0 16px", margin: "0 0 4px" }}>
-        <div>
-          <div style={{ fontWeight: 700, color: "var(--bi-color-neutral-text-secondary)" }}>Før (bi.no i dag)</div>
-          <p style={{ margin: "2px 0 8px", color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.8125rem" }}>
-            Stolpen viser hvor de ble av. Fargene er det nye hovedfagområdet. {withSeveral} av {total} ({percent(withSeveral)}) hadde flere fagområder, og {withoutArea}{" "}
-            ({percent(withoutArea)}) manglet fagområde.
-          </p>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 16px", color: "var(--bi-color-neutral-text)", fontSize: "0.8125rem" }}>
-            {overlapOrder.map((area) => (
-              <span key={area} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-                <span style={{ width: 9, height: 9, borderRadius: 2, background: areaColor(area), boxShadow: hairline(areaColor(area)) }} />
-                {areaShortName[area]}
-              </span>
+    <div ref={rootRef} style={{ position: "relative" }}>
+      <div style={{ display: "flex", gap: 8, margin: "0 0 16px" }}>
+        <Button size="medium" variant={view === "total" ? "filled" : "outlined"} aria-pressed={view === "total"} onClick={() => setView("total")}>
+          Totalt
+        </Button>
+        <Button size="medium" variant={view === "average" ? "filled" : "outlined"} aria-pressed={view === "average"} onClick={() => setView("average")}>
+          Gjennomsnitt
+        </Button>
+      </div>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px 16px", margin: "0 0 16px", padding: "0 8px", fontSize: "0.8125rem", color: "var(--bi-color-neutral-text)" }}>
+        {view === "average" ? (
+          legendItem(square(treeColors.mainArea), areaLevel ? "Hovedplassering: avvik fra snittet" : "Hoved og ekstra samlet: avvik fra snittet")
+        ) : (
+          <>
+            {legendItem(square(treeColors.mainArea), "Hovedplassering")}
+            {legendItem(square(treeColors.extraArea), "Ekstra plassering")}
+          </>
+        )}
+        {view === "average" && legendItem(<span style={{ width: 2, height: 12, background: "var(--bi-color-neutral-text-secondary)" }} />, `Gjennomsnitt: ${formatAverage(levelAverage)}`)}
+      </div>
+      <div ref={listRef} style={{ position: "relative", display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 6, padding: "0 8px" }}>
+        {zeroX !== null && (
+          <div aria-hidden="true" style={{ position: "absolute", left: zeroX - 1, top: 0, bottom: 0, width: 2, background: "var(--bi-color-neutral-text-secondary)", pointerEvents: "none", zIndex: 1 }} />
+        )}
+        {groups.map((group) => (
+          <div key={group.area || "areas"} style={{ display: "grid", gap: areaLevel ? 6 : 2 }}>
+            {!areaLevel && (
+              <div style={{ position: "relative", zIndex: 2, display: "flex", alignItems: "center", gap: 8, margin: "10px 0 2px", padding: "4px 8px", borderRadius: 4, background: "var(--bi-primary-5)", color: "var(--bi-color-primary-text-accent)", fontWeight: 700, fontSize: "0.9375rem" }}>
+                <AreaIcon area={group.area} height="0.95em" />
+                {group.area}
+              </div>
+            )}
+            {group.items.map((item) => (
+              <div key={item.key} style={areaLevel ? areaRowStyle : subRowStyle}>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 10, flex: `0 0 ${areaLevel ? 340 : 300}px`, minWidth: 0, fontWeight: areaLevel ? 600 : 400 }}>
+                  {areaLevel && <AreaIcon area={item.label} height="0.95em" />}
+                  {item.label}
+                </span>
+                {numbers(view === "average" ? metric(item) : item, levelAverage, areaLevel)}
+                {view === "total" ? totalBar(item, scaleMax, areaLevel ? 18 : 12) : bar(metric(item), levelAverage, share, areaLevel ? 18 : 12)}
+              </div>
             ))}
           </div>
-        </div>
-        <span />
-        <div>
-          <div style={{ fontWeight: 700, color: "var(--bi-color-primary-text-accent)" }}>Nå (forslaget)</div>
-          <p style={{ margin: "2px 0 8px", color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.8125rem" }}>
-            Én stolpe per fagområde: solid farge er studier og kurs med fagområdet som hovedfagområde, og lys farge er de som har det som ekstra.
-            De mindre stolpene under er underkategoriene, i samme skala. Tallene viser antall studier og kurs som hovedfagområde + ekstra fagområde, og totalt for hele fagområdet.
-          </p>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 16px", color: "var(--bi-color-neutral-text)", fontSize: "0.8125rem" }}>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-              <span style={{ width: 9, height: 9, borderRadius: 2, background: "#0b4db4" }} />
-              Hovedfagområde (*)
-            </span>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-              <span style={{ width: 9, height: 9, borderRadius: 2, background: "#0b4db4", opacity: 0.45 }} />
-              Ekstra fagområde
-            </span>
-          </div>
-        </div>
+        ))}
       </div>
-      {lineage.map(({ olds, news }) => (
+      {tip && (
         <div
-          key={olds.join("|")}
-          style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 40px minmax(0, 1fr)", gap: "0 16px", alignItems: "start", padding: "12px 0", borderTop: "1px solid var(--bi-color-neutral-stroke-subtle)" }}
+          role="tooltip"
+          style={{
+            position: "absolute",
+            left: tip.x,
+            top: tip.y - 12,
+            transform: "translate(-50%, -100%)",
+            padding: "4px 10px",
+            borderRadius: 6,
+            background: "var(--bi-neutral-90)",
+            color: "var(--bi-basic-white)",
+            fontSize: "0.8125rem",
+            fontWeight: 600,
+            lineHeight: 1.3,
+            whiteSpace: "nowrap",
+            pointerEvents: "none",
+            zIndex: 5,
+          }}
         >
-          <div style={{ display: "grid", gap: 12 }}>{olds.map((name) => oldCell(name))}</div>
-          <div style={{ paddingTop: 6 }}>
-            <ChangeArrow />
-          </div>
-          {news.length > 0 ? (
-            <div style={{ display: "grid", gap: 12 }}>{news.map((area) => newCell(area))}</div>
-          ) : (
-            <div style={{ color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.875rem", paddingTop: 4 }}>
-              {olds[0] === noOldArea
-                ? "Har nå fått hovedfagområde (se stolpen til venstre)."
-                : "Ikke lenger fagområder. Studiene og kursene er plassert i andre fagområder, og Prosjektledelse er en underkategori i Ledelse og strategi."}
-            </div>
-          )}
+          {tip.text}
         </div>
-      ))}
+      )}
     </div>
   );
 }
@@ -2831,7 +2926,7 @@ function ConsistentCategorisationSlide() {
     <div style={{ display: "grid", gap: 16, maxWidth: 820 }}>
       <p style={{ margin: 0, color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.9375rem" }}>
         Før fantes det ingen felles regel for hvor mange fagområder et studie eller kurs skulle ha. Noen fikk ingen eller bare ett som ikke passet, for å holde fagområdene spisse. Andre fikk mange (opptil {mostBefore}), for å
-        finnes overalt. Det ga inkonsekvent kategorisering. Nå har alle ett hovedfagområde med underkategori, så de blir spisse, og ekstra fagområder kan legges til for bredden.
+        finnes overalt. Det ga inkonsekvent kategorisering. Nå bør alle få ett hovedfagområde med underkategori, så de blir spisse, og ekstra fagområder kan legges til for bredden.
       </p>
       {labelled(
         "Før",
@@ -2858,8 +2953,8 @@ function ConsistentCategorisationSlide() {
         ),
       )}
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 16, marginTop: 4 }}>
-        {exampleCard("For få: ett fagområde som ikke passet", "Hadde bare Finans, økonomi og styring, selv om temaet er juss og personvern. Nå får det riktig hovedfagområde, og KI som ekstra, begge med underkategori.", missingExample)}
-        {exampleCard("For mange: delt ut overalt", "Ble delt ut til alle fagområder så det skulle finnes overalt. Nå er det Finans som hovedfagområde og Ledelse som ekstra. Resten kommer som tillegg gjennom hvilken major man velger.", manyExample)}
+        {exampleCard("For få: ett fagområde som ikke passet", "Hadde bare Finans, økonomi og styring, selv om temaet er juss og personvern. Nå bør det få riktig hovedfagområde, og KI som ekstra, begge med underkategori.", missingExample)}
+        {exampleCard("For mange: delt ut overalt", "Ble delt ut til alle fagområder så det skulle finnes overalt. Nå bør det være Finans som hovedfagområde og Ledelse som ekstra. Resten kommer som tillegg gjennom hvilken major man velger.", manyExample)}
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 12 }}>
         <div style={{ padding: "10px 14px", background: "var(--bi-primary-5)", border: "1px solid var(--bi-primary-20)", borderRadius: "var(--bi-radius-large)" }}>
@@ -2901,51 +2996,121 @@ const challengeSizes = [...beforeAfter.before]
   .map(([, value]) => value.count)
   .sort((a, b) => b - a);
 
+/** Reell størrelse på fagområdene: studier og kurs som manglet fagområde eller hadde for få, regnet med der de bør ligge (hoved og ekstra). */
+const challengeRealSizes = [...beforeAfter.after]
+  .map(([name, value]) => value.count + [...(beforeAfter.extras.get(name)?.values() ?? [])].reduce((sum, count) => sum + count, 0))
+  .sort((a, b) => b - a);
+
 /** Viser bare én av utfordringene som et eget kort. Tittelen står i kortoverskriften. */
 const singleStep = (kit: ReturnType<typeof createStepKit>, only: number) => (number: number, _title: string, text: string, visual: React.ReactNode, _options?: { first?: boolean; last?: boolean }) =>
   number === only ? kit.step(number, "", text, visual, { first: true, last: true }) : null;
 
 function ChallengesStructureSlide({ only }: { only: number }) {
   const kit = createStepKit();
-  const { sketch, stack, studyBox } = kit;
+  const { sketch } = kit;
   const step = singleStep(kit, only);
   const largest = challengeSizes[0];
+  /** Reelt antall i Ledelse: alle studier og kurs som bør ligge i Ledelse og strategi, som hoved eller ekstra, i én lang liste uten underkategorier. */
+  const leadershipRows = summaryRows.filter((row) => row[6].split("; ").some((entry) => entry.startsWith("Ledelse og strategi › ")));
+  const leadershipTitles = [...new Set(leadershipRows.map((row) => row[2].replace(/\u00ad|\(-\)/g, "")))].sort((x, y) => x.localeCompare(y, "nb"));
+  const leadershipTotal = leadershipRows.length;
+  const leadershipShown = leadershipTitles.slice(0, 10);
+  /** Andel av studiene og kursene som mangler fagområde, eller som burde hatt flere enn de har i dag (flere nye fagområder enn tidligere). */
+  const totalRows = summaryRows.length;
+  const noAreaRows = summaryRows.filter((row) => row[4] === "–").length;
+  const moreRows = summaryRows.filter((row) => row[4] !== "–" && 1 + (row[5] === "–" ? 0 : row[5].split("; ").length) > row[4].split("; ").length).length;
+  const okRows = totalRows - noAreaRows - moreRows;
+  const pct = (count: number) => `${Math.round((count / totalRows) * 100)} %`;
+  const noAreaColor = "var(--bi-neutral-40)";
   const smallest = challengeSizes[challengeSizes.length - 1];
+  const realLargest = challengeRealSizes[0];
+  const scaleMax = Math.max(largest, realLargest);
+  const rowCount = Math.max(challengeSizes.length, challengeRealSizes.length);
+  const legendItem = (color: string, label: string) => (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+      <span style={{ width: 9, height: 9, borderRadius: 2, background: color }} />
+      {label}
+    </span>
+  );
   return (
     <div style={{ display: "grid" }}>
       {step(
         1,
         "Store og ujevne grupper",
-        `Det største fagområdet har ${largest} studier og kurs, mens det minste har ${smallest}. Lange lister er tungt å lete i, og de minste fagområdene gir lite å velge mellom.`,
+        `Det største fagområdet har ${largest} studier og kurs, mens det minste har ${smallest}. Lange lister er tungt å lete i, og de minste fagområdene gir lite å velge mellom.\n\nStørrelsene er dessuten misvisende. De reelle størrelsene for fagområdene gjør gruppene enda større.`,
         <div style={{ display: "grid", gap: 6 }}>
-          <div style={{ fontSize: "0.8125rem", lineHeight: 1.3, fontWeight: 700, color: "var(--bi-color-neutral-text-secondary)" }}>Fagområder nå, etter antall studier og kurs</div>
-          {challengeSizes.map((count, index) => (
-            <div key={index} style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 24px", alignItems: "center", gap: 8 }}>
-              <div style={{ width: `${(count / largest) * 100}%`, height: 14, borderRadius: 3, background: index === 0 ? "#0b4db4" : count === smallest ? "var(--bi-neutral-40)" : "var(--bi-primary-20)" }} />
-              <span style={{ fontSize: "0.75rem", color: "var(--bi-color-neutral-text-secondary)" }}>{count}</span>
-            </div>
-          ))}
+          <div style={{ fontSize: "0.8125rem", lineHeight: 1.3, fontWeight: 700, color: "var(--bi-color-neutral-text-secondary)" }}>Fagområder, største først, etter antall studier og kurs</div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "2px 14px", fontSize: "0.75rem", color: "var(--bi-color-neutral-text)" }}>
+            {legendItem(treeColors.mainArea, "Nå")}
+            {legendItem(treeColors.extraArea, "Reell størrelse")}
+          </div>
+          {Array.from({ length: rowCount }, (_, index) => {
+            const current = challengeSizes[index];
+            const real = challengeRealSizes[index];
+            return (
+              <div key={index} style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 52px", alignItems: "center", gap: 8 }}>
+                <div style={{ position: "relative", height: 14 }}>
+                  {real !== undefined && <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${(real / scaleMax) * 100}%`, borderRadius: 3, background: treeColors.extraArea }} />}
+                  {current !== undefined && <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${(current / scaleMax) * 100}%`, borderRadius: 3, background: treeColors.mainArea, boxShadow: "0 0 0 1px var(--bi-basic-white)" }} />}
+                </div>
+                <span style={{ fontSize: "0.75rem", color: "var(--bi-color-neutral-text-secondary)", whiteSpace: "nowrap" }}>
+                  {current}
+                  {real !== undefined && <strong style={{ marginLeft: 6, color: treeColors.extraText }}>{real}</strong>}
+                </span>
+              </div>
+            );
+          })}
         </div>,
         { first: true },
       )}
       {step(
         2,
         "Mange mangler fagområde",
-        `${beforeAfter.withoutArea} av ${summaryRows.length} studier og kurs har ikke noe fagområde, og blir derfor ikke funnet når man blar i fagområdene.`,
-        <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
-          {stack("", studyBox("Studie 1", sketch("old", { text: "Fagområde 1" })), 170)}
-          {stack("", studyBox("Studie 2", sketch("missing", { text: "Ingen fagområde" })), 170)}
+        `${noAreaRows} av ${totalRows} studier og kurs (${pct(noAreaRows)}) har ikke noe fagområde, og blir derfor ikke funnet når man blar i fagområdene.\n\nI tillegg burde ${moreRows} (${pct(moreRows)}) hatt flere fagområder enn de har i dag. Til sammen er det ${noAreaRows + moreRows} av ${totalRows} (${pct(noAreaRows + moreRows)}) som mangler fagområde eller burde hatt flere.`,
+        <div style={{ display: "grid", gap: 8 }}>
+          <div style={{ fontSize: "0.8125rem", lineHeight: 1.3, fontWeight: 700, color: "var(--bi-color-neutral-text-secondary)" }}>Andel av studiene og kursene, av {totalRows}</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 24 }}>
+            <div
+              role="img"
+              aria-label={`Mangler fagområde ${pct(noAreaRows)}, burde hatt flere ${pct(moreRows)}, resten ${pct(okRows)}`}
+              style={{
+                flex: "none",
+                width: 160,
+                height: 160,
+                borderRadius: "50%",
+                background: `conic-gradient(${noAreaColor} 0 ${(noAreaRows / totalRows) * 100}%, ${treeColors.extraArea} ${(noAreaRows / totalRows) * 100}% ${((noAreaRows + moreRows) / totalRows) * 100}%, ${treeColors.mainArea} ${((noAreaRows + moreRows) / totalRows) * 100}% 100%)`,
+              }}
+            />
+            <div style={{ display: "grid", gap: 8, fontSize: "0.875rem", color: "var(--bi-color-neutral-text)" }}>
+              {[
+                { color: noAreaColor, label: "Mangler fagområde", count: noAreaRows },
+                { color: treeColors.extraArea, label: "Burde hatt flere", count: moreRows },
+                { color: treeColors.mainArea, label: "Resten", count: okRows },
+              ].map(({ color, label, count }) => (
+                <div key={label} style={{ display: "grid", gridTemplateColumns: "12px minmax(0, 1fr)", columnGap: 8, alignItems: "center" }}>
+                  <span style={{ width: 12, height: 12, borderRadius: 3, background: color }} />
+                  <span>
+                    {label}: <strong>{pct(count)}</strong> <span style={{ color: "var(--bi-color-neutral-text-secondary)" }}>({count})</span>
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>,
       )}
       {step(
         3,
         "Ingen underkategorier",
-        "Uten underkategorier er det vanskelig å se hva som ligger innenfor hvert fagområde, og de store fagområdene blir lange og usorterte lister.",
+        `Uten underkategorier er det vanskelig å se hva som ligger innenfor hvert fagområde. Ledelse har ${leadershipTotal} studier og kurs i én lang, usortert liste. Her vises ${leadershipShown.length} av dem, og ${leadershipTotal - leadershipShown.length} ligger under.`,
         <div style={{ display: "grid", gap: 6 }}>
-          {sketch("new", { text: "Fagområde" })}
-          <div style={{ display: "grid", gap: 4, paddingLeft: 16 }}>
-            {["Studie 1", "Studie 2", "Studie 3", "Studie 4", "Studie 5", "Studie 6"].map((title) => <Fragment key={title}>{sketch("old", { text: title })}</Fragment>)}
-            <div style={{ fontSize: "0.75rem", color: "var(--bi-color-neutral-text-secondary)", paddingLeft: 8 }}>… og mange flere uten inndeling</div>
+          <div style={{ fontSize: "0.9375rem", fontWeight: 700, color: "var(--bi-color-neutral-text)" }}>
+            Ledelse <span style={{ fontWeight: 400, color: "var(--bi-color-neutral-text-secondary)" }}>({leadershipTotal})</span>
+          </div>
+          <div style={{ display: "grid", gap: 4 }}>
+            {leadershipShown.map((title) => (
+              <Fragment key={title}>{sketch("sub", { text: title })}</Fragment>
+            ))}
+            {sketch("merged", { text: `… og ${leadershipTotal - leadershipShown.length} til uten inndeling` })}
           </div>
         </div>,
         { last: true },
@@ -2990,8 +3155,8 @@ function ChallengesContentSlide({ only }: { only: number }) {
         "Fagområder som overlapper",
         "Ledelse og Strategi, innovasjon og bærekraft overlapper på strategi, og det er vanskelig å skille dem fra hverandre.",
         <div style={{ position: "relative", height: 84 }}>
-          <div style={{ position: "absolute", left: 0, top: 0, width: "62%", height: 84, boxSizing: "border-box", padding: "8px 10px", background: "var(--bi-primary-5)", border: "1.5px solid var(--bi-primary-20)", borderRadius: 6, fontSize: "0.75rem", color: "var(--bi-color-neutral-text-secondary)" }}>Ledelse</div>
-          <div style={{ position: "absolute", right: 0, top: 0, width: "62%", height: 84, boxSizing: "border-box", padding: "8px 10px", background: "var(--bi-success-5)", border: "1.5px solid var(--bi-success-20)", borderRadius: 6, fontSize: "0.75rem", color: "var(--bi-color-neutral-text-secondary)", textAlign: "right" }}>Strategi, innovasjon og bærekraft</div>
+          <div style={{ position: "absolute", left: 0, top: 0, width: "50%", height: 84, boxSizing: "border-box", padding: "8px 10px", background: "var(--bi-primary-5)", border: "1.5px solid var(--bi-primary-20)", borderRadius: "6px 0 0 6px", fontSize: "0.75rem", color: "var(--bi-color-neutral-text-secondary)" }}>Ledelse</div>
+          <div style={{ position: "absolute", right: 0, top: 0, width: "50%", height: 84, boxSizing: "border-box", padding: "8px 10px", background: "var(--bi-success-5)", border: "1.5px solid var(--bi-success-20)", borderRadius: "0 6px 6px 0", fontSize: "0.75rem", color: "var(--bi-color-neutral-text-secondary)", textAlign: "right" }}>Strategi, innovasjon og bærekraft</div>
           <div style={{ position: "absolute", left: "38%", top: 24, width: "24%", height: 48, boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", background: "var(--bi-warning-5)", border: "1.5px solid var(--bi-warning-40)", borderRadius: 6, fontSize: "0.75rem", fontWeight: 700, color: "var(--bi-warning-80)" }}>Strategi</div>
         </div>,
         { last: true },
@@ -3002,34 +3167,66 @@ function ChallengesContentSlide({ only }: { only: number }) {
 
 function ChallengesPlacementSlide({ only }: { only: number }) {
   const kit = createStepKit();
-  const { sketch, studyBox } = kit;
+  const { sketch, stack, studyBox } = kit;
   const step = singleStep(kit, only);
   return (
     <div style={{ display: "grid" }}>
       {step(
         7,
         "Ingen hovedplassering",
-        `${beforeAfter.withSeveral} studier og kurs har flere fagområder uten at det er tydelig hvilket som er hovedfagområdet. Det gjør det uklart hvor de hører hjemme, og gir inkonsekvent kategorisering.`,
+        `${beforeAfter.withSeveral} studier og kurs har flere fagområder uten at det er tydelig hvilket som er hovedfagområdet. Det gjør det uklart hvor de hører hjemme, og gir inkonsekvent kategorisering.\n\nMasterkurset «Markedsstrategi - innsikt, posisjonering og vekst» lå for eksempel i Markedsføring, kommunikasjon og kultur, Strategi, innovasjon og bærekraft og Digitalisering og Analytics. Det handler mest om markedsføring, men det sto ikke hvilket av fagområdene som var hovedfagområdet.`,
         <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-          <div style={{ width: 170 }}>
+          <div style={{ width: 290 }}>
             {studyBox(
-              "Studie 1",
+              "Markedsstrategi - innsikt, posisjonering og vekst",
               <>
-                {sketch("old", { text: "Fagområde 1" })}
-                {sketch("old", { text: "Fagområde 2" })}
-                {sketch("old", { text: "Fagområde 3" })}
+                {sketch("old", { text: "Strategi, innovasjon og bærekraft" })}
+                {sketch("old", { text: "Digitalisering og Analytics" })}
+                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>{sketch("main", { text: "Markedsføring, kommunikasjon og kultur" })}</div>
+                  <span style={{ flex: "none", padding: "2px 8px", borderRadius: 4, background: "var(--bi-primary-5)", border: "1px solid var(--bi-primary-20)", color: "var(--bi-color-primary-text-accent)", fontSize: "0.75rem", fontWeight: 700 }}>Hoved?</span>
+                </div>
               </>,
             )}
           </div>
           <div style={{ display: "grid", justifyItems: "center", gap: 8, flex: 1 }}>
             <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 44, height: 44, borderRadius: "50%", background: "var(--bi-warning-5)", border: "1.5px solid var(--bi-warning-40)", color: "var(--bi-warning-80)", fontSize: "1.375rem", fontWeight: 700 }}>?</span>
-            <span style={{ fontSize: "0.75rem", textAlign: "center", color: "var(--bi-color-neutral-text-secondary)" }}>Hvilket er hovedfagområdet?</span>
+            <span style={{ fontSize: "0.75rem", textAlign: "center", color: "var(--bi-color-neutral-text-secondary)" }}>Hvilket er hovedfagområdet? Mest markedsføring, men det sto ikke.</span>
           </div>
         </div>,
         { first: true },
       )}
       {step(
-        8,
+        9,
+        "Manuelle fagområder og kategorier",
+        "I tillegg til fagområdene i den strukturerte dataen finnes det manuelt opprettede fagområder og kategorier andre steder på nettsiden, og disse lages også internt. De er ikke koblet til de strukturerte fagområdene som brukes i globalt søk. Brukeren møter derfor ulike fagområder avhengig av hvor på nettsiden de er, og må forholde seg til flere inndelinger i stedet for én.",
+        <div style={{ display: "grid", gap: 10 }}>
+          <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
+            {stack(
+              "Globalt søk",
+              <>
+                {sketch("new", { text: "Fagområde 1" })}
+                {sketch("new", { text: "Fagområde 2" })}
+                {sketch("new", { text: "Fagområde 3" })}
+              </>,
+              190,
+            )}
+            {stack(
+              "Manuelle sider",
+              <>
+                {sketch("merged", { tag: "Egen liste", text: "Kategori A" })}
+                {sketch("merged", { text: "Kategori B" })}
+                {sketch("merged", { text: "Kategori C" })}
+                {sketch("merged", { text: "Kategori D" })}
+              </>,
+              190,
+            )}
+          </div>
+          <div style={{ fontSize: "0.75rem", color: "var(--bi-color-neutral-text-secondary)" }}>Ikke koblet sammen: ulike fagområder avhengig av hvor man er</div>
+        </div>,
+      )}
+      {step(
+        10,
         "Lite synlig i søk",
         "Uten egne temasider for fagområder og underkategorier blir det vanskeligere å bli funnet på de begrepene folk søker etter.",
         <div style={{ display: "grid", gap: 8 }}>
@@ -3038,6 +3235,170 @@ function ChallengesPlacementSlide({ only }: { only: number }) {
         </div>,
         { last: true },
       )}
+      {step(
+        8,
+        "Interne regler",
+        "Det finnes ingen felles regel for når et studie eller kurs kan ligge i flere fagområder. Noen ledelsesfag legges ikke i Ledelse fordi de allerede ligger i et annet fagområde, mens andre ligger i Ledelse selv om de også ligger i et annet. Hvert fagområde har egne interne regler for hva som kan stå flere steder, og det gir en inkonsekvent helhet der lignende innhold behandles ulikt.",
+        <div style={{ display: "grid", gap: 10 }}>
+          <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
+            {stack(
+              "",
+              studyBox(
+                "Helseledelse",
+                <>
+                  {sketch("old", { text: "Offentlig sektor" })}
+                  {sketch("missing", { text: "Ikke i Ledelse" })}
+                </>,
+              ),
+              190,
+            )}
+            {stack(
+              "",
+              studyBox(
+                "Sikkerhetsledelse",
+                <>
+                  {sketch("old", { text: "Offentlig sektor" })}
+                  {sketch("old", { text: "Ledelse" })}
+                </>,
+              ),
+              190,
+            )}
+          </div>
+          <div style={{ fontSize: "0.75rem", color: "var(--bi-color-neutral-text-secondary)" }}>Samme type fag, ulik regel for hvor det legges</div>
+        </div>,
+        { last: true },
+      )}
+    </div>
+  );
+}
+
+/** Uten hovedplassering står samme studie eller kurs likt i hver av listene for fagområdene det lå i. Eksempelet er det samme som på forrige slide, men viser bare kursene som gjentar seg på tvers av fagområdene. */
+function RepeatedListsSlide() {
+  const { step } = createStepKit();
+  const exampleTitle = "Responsible AI Leadership";
+  const exampleRow = summaryRows.find((row) => row[2] === exampleTitle);
+  if (!exampleRow) return null;
+  const clean = (title: string) => title.replace(/\u00ad|\(-\)/g, "");
+  const oldAreas = exampleRow[4].split("; ");
+  /** Kursene på samme nivå som ligger i minst to av disse fagområdene. */
+  const repeated = summaryRows.filter((row) => row[3] === exampleRow[3] && row[4].split("; ").filter((area) => oldAreas.includes(area)).length >= 2);
+  const lists = oldAreas.map((area) => ({
+    area,
+    titles: [...new Set(repeated.filter((row) => row[4].split("; ").includes(area)).map((row) => clean(row[2])))].sort((x, y) => x.localeCompare(y, "nb")),
+  }));
+  const timesIn = (title: string) => lists.filter((list) => list.titles.includes(title)).length;
+  /** Hvert gjentatte kurs får sin egen farge, så gjentakelsene kan følges på tvers av listene. */
+  const repeatColors = [
+    { background: "var(--bi-primary-5)", border: "var(--bi-primary-40)", color: "var(--bi-color-primary-text-accent)" },
+    { background: "var(--bi-success-5)", border: "var(--bi-success-40)", color: "var(--bi-success-80)" },
+    { background: "var(--bi-warning-5)", border: "var(--bi-warning-40)", color: "var(--bi-warning-80)" },
+  ];
+  const repeatedTitles = [...new Set(lists.flatMap((list) => list.titles))].sort((x, y) => timesIn(y) - timesIn(x) || x.localeCompare(y, "nb"));
+  const colorOf = (title: string) => repeatColors[repeatedTitles.indexOf(title) % repeatColors.length];
+  return (
+    <div style={{ display: "grid" }}>
+      {step(
+        1,
+        "",
+        `Uten hovedplassering står samme kurs likt i hver av listene for fagområdene det lå i. «${exampleTitle}» lå i ${oldAreas.length} fagområder og vises derfor ${oldAreas.length} ganger, uten at det står hvilken liste det først og fremst hører hjemme i. Den som blar i fagområdene møter det samme kurset igjen og igjen.`,
+        <div style={{ display: "grid", gap: 14 }}>
+          <div style={{ fontSize: "0.8125rem", lineHeight: 1.3, fontWeight: 700, color: "var(--bi-color-neutral-text-secondary)" }}>Kurs på masternivå</div>
+          {lists.map(({ area, titles }) => (
+            <div key={area} style={{ display: "grid", gap: 6 }}>
+              <div style={{ fontSize: "0.9375rem", fontWeight: 700, color: "var(--bi-color-neutral-text)" }}>{shortOldName(area)}</div>
+              <ul style={{ margin: 0, padding: "0 0 0 26px", listStyle: "none", display: "grid", gap: 4, fontSize: "0.875rem" }}>
+                {titles.map((title) => {
+                  const tone = colorOf(title);
+                  return (
+                    <li key={title} style={{ padding: "2px 8px", borderRadius: 4, background: tone.background, border: `1.5px solid ${tone.border}`, fontWeight: title === exampleTitle ? 700 : 400, color: tone.color }}>
+                      {title}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </div>,
+        { first: true, last: true },
+      )}
+    </div>
+  );
+}
+
+/** Skisse av en side på bi.no: bildet vises uendret og så stort som mulig, med forklaringen som en boble over bildet. Boblen kan skjules, og skissen kan vises i fullskjerm. */
+function SketchSlide({ src, width, height, alt, text }: { src: string; width: number; height: number; alt: string; text: string }) {
+  const inPresentation = useContext(PresentationContext);
+  const [fullscreen, setFullscreen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const onChange = () => setFullscreen(document.fullscreenElement === rootRef.current);
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void rootRef.current?.requestFullscreen?.();
+  };
+  const frameShadow = "0 1px 6px rgba(0, 25, 50, 0.25)";
+  if (inPresentation) {
+    return (
+      <div style={{ display: "flex", alignItems: "center", gap: 48, height: pptPageHeight - 4 }}>
+        <p style={{ flex: "1 1 0", margin: 0, fontSize: "1.125rem", color: "var(--bi-color-neutral-text-secondary)" }}>{text}</p>
+        <img src={src} alt={alt} style={{ flex: "none", height: "100%", width: "auto", borderRadius: 8, boxShadow: frameShadow }} />
+      </div>
+    );
+  }
+  return (
+    <div ref={rootRef} style={{ position: "relative", display: "flex", flexDirection: "column", gap: 12, ...(fullscreen ? { height: "100%", boxSizing: "border-box", padding: 16, background: "#EBF3FF" } : {}) }}>
+      {/* Utenfor fullskjerm ligger knappen på linje med sliden sin tittel rett over skissen: tittelraden er 32 px høy med 16 px luft under. */}
+      <div style={fullscreen ? { display: "flex", justifyContent: "flex-end", flex: "none" } : { position: "absolute", right: 0, top: -48, height: 32, display: "flex", alignItems: "center" }}>
+        <Button size="medium" variant="text" onClick={toggleFullscreen}>
+          {fullscreen ? "Avslutt fullskjerm" : "Fullskjerm"}
+        </Button>
+      </div>
+      <div style={fullscreen ? { flex: "1 1 0", minHeight: 0, display: "flex", justifyContent: "center" } : undefined}>
+        <div style={{ position: "relative", overflow: "hidden", borderRadius: 8, boxShadow: frameShadow, ...(fullscreen ? { height: "100%", aspectRatio: `${width} / ${height}`, maxWidth: "100%" } : { width: "100%" }) }}>
+          <img src={src} alt={alt} style={{ display: "block", width: "100%", height: fullscreen ? "100%" : "auto" }} />
+          <p style={{ position: "absolute", right: "3%", bottom: "3%", width: "42%", margin: 0, padding: "14px 18px", boxSizing: "border-box", background: "#ffffff", border: "1px solid var(--bi-primary-20)", borderRadius: 14, boxShadow: "0 4px 16px rgba(0, 25, 50, 0.18)", fontSize: "0.9375rem", color: "var(--bi-color-neutral-text)" }}>{text}</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Illustrasjonsboksen i et trinn. I PPT-visningen skaleres hele boksen opp, med tekst og skisser, til den fyller bredden og høyden som er ledig. */
+function StepVisual({ children }: { children: React.ReactNode }) {
+  const inPresentation = useContext(PresentationContext);
+  const stageScale = useContext(StageScaleContext);
+  const outerRef = useRef<HTMLDivElement>(null);
+  const innerRef = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ width: 0, height: 0, natural: 402 });
+  useEffect(() => {
+    const outer = outerRef.current;
+    const inner = innerRef.current;
+    if (!outer || !inner) return;
+    const measure = () =>
+      setSize((previous) => ({
+        width: outer.clientWidth,
+        height: inner.offsetHeight,
+        natural: Math.max(previous.natural, inner.scrollWidth > inner.clientWidth ? inner.scrollWidth + 16 : 0),
+      }));
+    const observer = new ResizeObserver(measure);
+    observer.observe(outer);
+    observer.observe(inner);
+    measure();
+    return () => observer.disconnect();
+  }, [inPresentation]);
+  const boxStyle = { display: "grid", gap: 8, padding: 16, boxSizing: "border-box", background: "var(--bi-color-neutral-surface)", border: "1px solid var(--bi-color-neutral-stroke-subtle)", borderRadius: "var(--bi-radius-large)" } as const;
+  if (!inPresentation) return <div style={{ flex: "0 0 402px", maxWidth: "100%", ...boxStyle }}>{children}</div>;
+  const scale = size.width && size.height ? Math.max(1, Math.min(size.width / size.natural, (pptPageHeight - 40) / size.height)) : 1;
+  return (
+    <div ref={outerRef} style={{ flex: "1 1 0", minWidth: 402, height: size.height * scale }}>
+      <StageScaleContext.Provider value={stageScale * scale}>
+        <div ref={innerRef} style={{ width: size.natural, transform: `scale(${scale})`, transformOrigin: "top left", ...boxStyle }}>
+          {children}
+        </div>
+      </StageScaleContext.Provider>
     </div>
   );
 }
@@ -3117,37 +3478,41 @@ function createStepKit() {
     </div>
   );
   const step = (number: number, title: string, text: string, visual: React.ReactNode, options: { first?: boolean; last?: boolean } = {}) => (
-    <div style={{ display: "grid", gridTemplateColumns: "40px minmax(0, 1fr)", columnGap: 16, alignItems: "stretch" }}>
-      <div style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <span style={{ position: "absolute", left: "calc(50% - 1px)", width: 2, top: options.first ? "50%" : 0, bottom: options.last ? "50%" : 0, background: "var(--bi-primary-20)" }} />
-        <span
-          aria-hidden="true"
-          style={{ position: "relative", display: "inline-flex", alignItems: "center", justifyContent: "center", width: 32, height: 32, borderRadius: "50%", background: "var(--bi-primary-10)", color: "#0b4db4", fontWeight: 700 }}
-        >
-          {number}
-        </span>
-      </div>
+    <div style={{ display: "grid", gridTemplateColumns: title ? "40px minmax(0, 1fr)" : "minmax(0, 1fr)", columnGap: 16, alignItems: "stretch" }}>
+      {title && (
+        <div style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <span style={{ position: "absolute", left: "calc(50% - 1px)", width: 2, top: options.first ? "50%" : 0, bottom: options.last ? "50%" : 0, background: "var(--bi-primary-20)" }} />
+          <span
+            aria-hidden="true"
+            style={{ position: "relative", display: "inline-flex", alignItems: "center", justifyContent: "center", width: 32, height: 32, borderRadius: "50%", background: "var(--bi-primary-10)", color: "#0b4db4", fontWeight: 700 }}
+          >
+            {number}
+          </span>
+        </div>
+      )}
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px 32px", padding: "16px 0", minWidth: 0 }}>
         <div style={{ flex: "1 1 340px", maxWidth: 520, display: "grid", gap: 8 }}>
           {title && <div style={{ fontWeight: 700, fontSize: "1.0625rem" }}>{title}</div>}
-          <p style={{ margin: 0, color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.9375rem" }}>{text}</p>
+          <p style={{ margin: 0, color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.9375rem", whiteSpace: "pre-line" }}>{text}</p>
         </div>
-        <div style={{ flex: "0 0 402px", display: "grid", gap: 8, padding: 16, maxWidth: "100%", boxSizing: "border-box", background: "var(--bi-color-neutral-surface)", border: "1px solid var(--bi-color-neutral-stroke-subtle)", borderRadius: "var(--bi-radius-large)" }}>{visual}</div>
+        <StepVisual>{visual}</StepVisual>
       </div>
     </div>
   );
   return { sketch, stack, arrow, studyBox, subBoxes, step };
 }
 
-/** Første kort i «Hva gjøres?»: de fem stegene som er gjort for å stramme opp strukturen, med skisser uten navn. */
-function StepsSlide() {
-  const { sketch, stack, arrow, studyBox, subBoxes, step } = createStepKit();
+/** Første kort i «Hva bør gjøres?»: de fem stegene som er gjort for å stramme opp strukturen, med skisser uten navn. */
+function StepsSlide({ only }: { only: number }) {
+  const kit = createStepKit();
+  const { sketch, stack, arrow, studyBox, subBoxes } = kit;
+  const step = singleStep(kit, only);
   return (
     <div style={{ display: "grid" }}>
       {step(
         1,
         "Færre og tydeligere fagområder",
-        "Fagområdene har fått nye navn, og enkelte er byttet ut eller slått sammen. Det gir en tydeligere og mer konsekvent struktur. Offentlig sektor, Prosjektledelse og Internasjonal Business er ikke lenger egne fagområder, og studiene og kursene er fordelt på fagområder som passer bedre.",
+        "Fagområdene bør få nye navn, og enkelte bør byttes ut eller slås sammen. Det gir en tydeligere og mer konsekvent struktur. Offentlig sektor, Prosjektledelse og Internasjonal Business bør ikke lenger være egne fagområder, og studiene og kursene bør fordeles på fagområder som passer bedre.",
         <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
           {stack(
             "Fagområder nå",
@@ -3171,7 +3536,7 @@ function StepsSlide() {
       {step(
         2,
         "Ett hovedfagområde for alle",
-        "Alle studier og kurs har fått ett valgt hovedfagområde. Det er spesielt viktig for de som hadde flere fagområder, siden det gir et hierarki mellom hovedfagområdet og de ekstra. Studier og kurs som manglet fagområde, har også fått et hovedfagområde.",
+        "Alle studier og kurs bør få ett valgt hovedfagområde. Det er spesielt viktig for de som hadde flere fagområder, siden det gir et hierarki mellom hovedfagområdet og de ekstra. Studier og kurs som manglet fagområde, bør også få et hovedfagområde.",
         <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
           {stack(
             "",
@@ -3199,7 +3564,7 @@ function StepsSlide() {
       {step(
         3,
         "Fagområder lagt til, fjernet eller flyttet",
-        "Studier og kurs kan ha ekstra fagområder i tillegg til hovedfagområdet. Noen hadde ekstra fra før, og andre har fått det nå. Fagområder er lagt til der de passer, fjernet der de ikke lenger passet, og flyttet fra et annet sted når de hørte bedre hjemme i et annet fagområde. Studier og kurs som manglet fagområde, har fått fagområder lagt til.",
+        "Studier og kurs kan ha ekstra fagområder i tillegg til hovedfagområdet. Noen hadde ekstra fra før, og andre bør få det nå. Fagområder bør legges til der de passer, fjernes der de ikke lenger passer, og flyttes fra et annet sted når de hører bedre hjemme i et annet fagområde. Studier og kurs som manglet fagområde, bør få fagområder lagt til.",
         <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
           {stack(
             "",
@@ -3227,7 +3592,7 @@ function StepsSlide() {
       {step(
         4,
         "Underkategorier i alle fagområder",
-        "Hvert fagområde er delt inn i underkategorier som gir en finere inndeling av fagfeltet. Underkategoriene er laget for alle fagområdene, slik at det blir lettere å se hva som ligger innenfor hvert av dem.",
+        "Hvert fagområde bør deles inn i underkategorier som gir en finere inndeling av fagfeltet. Underkategorier bør lages for alle fagområdene, slik at det blir lettere å se hva som ligger innenfor hvert av dem.",
         <div style={{ display: "flex", alignItems: "flex-start", gap: 16, width: "100%" }}>
           <div style={{ display: "grid", gap: 8, flex: 1, alignContent: "start" }}>
             {sketch("new", { text: "Fagområde 1" })}
@@ -3242,7 +3607,7 @@ function StepsSlide() {
       {step(
         5,
         "Én underkategori per fagområde",
-        "Alle studier og kurs er plassert i et fagområde og har fått en underkategori i det fagområdet. Det gjelder både hovedfagområdet og hvert ekstra fagområde de er plassert i.",
+        "Alle studier og kurs bør plasseres i et fagområde og få en underkategori i det fagområdet. Det gjelder både hovedfagområdet og hvert ekstra fagområde de plasseres i.",
         <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
           {stack(
             "",
@@ -3286,7 +3651,7 @@ function KeepAreaSlide() {
   const percent = (value: number) => Math.round((value / total) * 100);
   return (
     <div style={{ display: "grid", gap: 12, maxWidth: 820 }}>
-      <p style={{ margin: 0, color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.9375rem" }}>{`Bare ${percent(movedCount)} % har fått et annet hovedfagområde enn før. ${percent(keptCount + prioritisedCount)} % har beholdt ett av fagområdene sine som hovedfagområde, og ${percent(missingCount)} % har fått et fagområde for første gang. I tillegg har ${extraCount} av dem som hadde fagområder fra før fått ett eller flere ekstra.`}</p>
+      <p style={{ margin: 0, color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.9375rem" }}>{`Bare ${percent(movedCount)} % bør få et annet hovedfagområde enn før. ${percent(keptCount + prioritisedCount)} % bør beholde ett av fagområdene sine som hovedfagområde, og ${percent(missingCount)} % bør få et fagområde for første gang. I tillegg bør ${extraCount} av dem som hadde fagområder fra før få ett eller flere ekstra.`}</p>
       {barWithLegend([
         { key: "kept", value: keptCount, color: statusPieStrong.Uendret, label: "Beholdt fagområdet (uendret eller nytt navn)", legend: "beholdt" },
         { key: "prio", value: prioritisedCount, color: statusPieStrong["1 fagområde prioritert"], label: "Valgt hovedfagområde", legend: "valgt hovedfagområde" },
@@ -3299,9 +3664,9 @@ function KeepAreaSlide() {
 
 const subcategoryReasons: Record<string, string> = {
   "Finans, økonomi og regnskap › Bedriftsøkonomi og økonomistyring": "Bedriftsøkonomi og økonomistyring er store og vanlige begreper. Her ligger brede økonomi- og administrasjonsstudier som gir en grunnleggende forståelse av hvordan virksomheter drives økonomisk, og kurs i budsjettering, prestasjonsstyring og beslutningsstøtte som ledere søker etter.",
-  "Finans, økonomi og regnskap › Bærekraftig finans": "Skilt ut fra Finans og investering fordi bærekraft og finans er et eget, voksende tema med egne kurs, og et begrep mange søker på.",
+  "Finans, økonomi og regnskap › Bærekraftig finans": "Bør skilles ut fra Finans og investering fordi bærekraft og finans er et eget, voksende tema med egne kurs, og et begrep mange søker på.",
   "Finans, økonomi og regnskap › Finans og investering": "Kjernen i finansfaget: verdsettelse, investering og finansiell analyse. Finans og investering er store og vanlige begreper.",
-  "Finans, økonomi og regnskap › Fintech": "Fintech er et vanlig begrep mellom finans og teknologi. Studiene og kursene har KI, digitalisering og analytics som hovedfagområde, men skal også være lette å finne under Finans.",
+  "Finans, økonomi og regnskap › Fintech": "Fintech er et vanlig begrep mellom finans og teknologi. Studiene og kursene bør ha KI, digitalisering og analytics som hovedfagområde, men skal også være lette å finne under Finans.",
   "Innovasjon, bærekraft og logistikk › Logistikk og forsyningskjeder": "Logistikk og supply chain er vanlige begreper, og var tidligere gjemt inne i Finans. Handler om hvordan varer og tjenester flyttes og styres gjennom verdikjeden, fra innkjøp og lager til transport og drift. Bærekraftige forsyningskjeder og innovasjon i verdikjeden hører naturlig sammen med resten av fagområdet.",
   "Finans, økonomi og regnskap › Regnskap og revisjon": "Regnskap er et stort og vanlig søkeord og et eget yrkesløp med revisor og regnskapsfører, og skal være synlig i både navn og underkategori.",
   "Finans, økonomi og regnskap › Samfunnsøkonomi og matematikk": "Samfunnsøkonomi er et eget og kjent fagbegrep. Teoretisk og analytisk økonomi, som mikroøkonomi og matematikk for økonomer, skiller seg fra de bedriftsrettede temaene.",
@@ -3315,20 +3680,20 @@ const subcategoryReasons: Record<string, string> = {
   "Juss, skatt og eiendom › Compliance": "Compliance er et vanlig begrep. Regelverk, personvern og risikostyring er et tema som trenger en egen oversikt.",
   "Juss, skatt og eiendom › Eiendomsmegling": "Eiendomsmegling er en egen yrkesutdanning for eiendomsmeglere, og et begrep de fleste kjenner igjen.",
   "Juss, skatt og eiendom › Forretningsjus og rettsvitenskap": "Juss er et stort og vanlig begrep. Generell juss for næringslivet, fra rettsvitenskap til foretaksrett.",
-  "Juss, skatt og eiendom › Skatt og avgift": "Skatt og avgift er store og vanlige søkeord. Temaet var gjemt rundt på flere fagområder, og er nå samlet og synlig.",
+  "Juss, skatt og eiendom › Skatt og avgift": "Skatt og avgift er store og vanlige søkeord. Temaet var gjemt rundt på flere fagområder, og bør samles og gjøres synlig.",
   "KI, digitalisering og analytics › KI-etikk, regulering og personvern": "Etikk, regulering og personvern i bruk av KI er et eget tema med vanlige søkeord som personvern og regulering, og skiller seg fra de tekniske kursene.",
   "KI, digitalisering og analytics › Data science og analytics": "Data science og analytics er vanlige begreper. Dataanalyse og maskinlæring i forretning, med egne metoder og verktøy.",
   "KI, digitalisering og analytics › Digital transformasjon": "Digital transformasjon er et vanlig begrep. Handler om hvordan virksomheter omstiller seg digitalt, med mer vekt på organisasjon og strategi enn teknikk.",
   "KI, digitalisering og analytics › KI": "KI er et stort og vanlig begrep, og hovedtema for flest studier og kurs i fagområdet. Fortjener en egen inngang.",
   "KI, digitalisering og analytics › Statistikk og metode": "Statistikk og metode er grunnleggende fag som brukes på tvers av fagområdene.",
   "Ledelse og strategi › Generell ledelse og lederutvikling": "Ledelse og lederutvikling er de største og mest vanlige begrepene. Brede lederutdanninger og personlig lederutvikling som coaching, påvirkning og kommunikasjon, og inngangen for de fleste ledere.",
-  "Ledelse og strategi › Helse-, skole- og barnehageledelse": "Tverrgående tema: ledelse i helse og skole har Helse, skole og barnehage som hovedfagområde, men skal også kunne finnes under Ledelse og strategi.",
-  "Ledelse og strategi › HR-ledelse og endringsledelse": "Tverrgående tema: å lede team og medarbeidere gjennom prestasjon, arbeidsmiljø og endring har HR og organisasjonsutvikling som hovedfagområde, men er også ledelse.",
+  "Ledelse og strategi › Helse-, skole- og barnehageledelse": "Tverrgående tema: ledelse i helse og skole bør ha Helse, skole og barnehage som hovedfagområde, men skal også kunne finnes under Ledelse og strategi.",
+  "Ledelse og strategi › HR-ledelse og endringsledelse": "Tverrgående tema: å lede team og medarbeidere gjennom prestasjon, arbeidsmiljø og endring bør ha HR og organisasjonsutvikling som hovedfagområde, men er også ledelse.",
   "Ledelse og strategi › Prosjektledelse": "Prosjektledelse er et vanlig begrep. Var tidligere et eget fagområde, men var for lite og overlapper mye med ledelse, så det hører hjemme i Ledelse og strategi.",
-  "Ledelse og strategi › Sikkerhets- og beredskapsledelse": "Tverrgående tema: sikkerhetsledelse har Sikkerhet og beredskap som hovedfagområde, men er også ledelse.",
+  "Ledelse og strategi › Sikkerhets- og beredskapsledelse": "Tverrgående tema: sikkerhetsledelse bør ha Sikkerhet og beredskap som hovedfagområde, men er også ledelse.",
   "Ledelse og strategi › Strategisk ledelse": "Strategi er et vanlig søkeord, men har mye overlapp med ledelse, noe som gjør det vanskelig å skille dem. Strategi og ledelse på toppnivå, som styrearbeid, strategiarbeid og prestasjonsstyring. Få har det som hovedtema, men mange berører det.",
   "Markedsføring, kommunikasjon og kultur › Kommunikasjon": "Kommunikasjon er et stort og vanlig begrep, og et eget fag, ikke bare en del av markedsføring.",
-  "Markedsføring, kommunikasjon og kultur › Kultur og internasjonal business": "Internasjonal profil er en egenskap ved studiene og kursene, ikke et fagområde. Det som handler om kultur og internasjonal forståelse samles her.",
+  "Markedsføring, kommunikasjon og kultur › Kultur og internasjonal business": "Internasjonal profil er en egenskap ved studiene og kursene, ikke et fagområde. Det som handler om kultur og internasjonal forståelse bør samles her.",
   "Markedsføring, kommunikasjon og kultur › Kunde- og markedsinnsikt": "Forbrukerpsykologi, kunderelasjoner og metode for å forstå kunder og marked. Kundeinnsikt er et vanlig begrep.",
   "Markedsføring, kommunikasjon og kultur › Markedsføring": "Markedsføring er et stort og vanlig begrep, og kjernen i fagområdet.",
   "Sikkerhet og beredskap › Beredskap og krisehåndtering": "Beredskap og krisehåndtering er vanlige begreper. Handler om å forberede seg på og håndtere kriser, terror og det uventede.",
@@ -3470,8 +3835,8 @@ function CrossCuttingSlide() {
   return (
     <div style={{ display: "grid", gap: 12 }}>
       <p style={{ margin: 0, maxWidth: 820, color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.9375rem" }}>
-        Studier og kurs som går på tvers kan finnes flere steder. Hovedfagområdet bestemmer hvor de står i den grupperte lista, med fagområde og underkategori som overskrifter.
-        De ekstra fagområdene gjør at de også vises under de andre fagområdene, så de blir funnet uansett hvilken inngang man velger.
+        Studier og kurs som går på tvers kan finnes flere steder. Hovedfagområdet bestemmer hvor de bør stå i den grupperte lista, med fagområde og underkategori som overskrifter.
+        De ekstra fagområdene gjør at de også kan vises under de andre fagområdene, så de blir funnet uansett hvilken inngang man velger.
       </p>
       <BeforeAfterExamples examples={crossCuttingExamples} showLocations />
       <SubcategoryOverlap />
@@ -3696,54 +4061,230 @@ const placedInSub = (area: string, sub: string) => summaryRows.filter((row) => r
 const placedInArea = (area: string) => summaryRows.filter((row) => row[6].split("; ").some((placement) => placement.startsWith(`${area} › `))).length;
 
 const renamedPairs = [
-  { from: "Finans, økonomi og styring", to: "Finans, økonomi og regnskap", why: `«Styring» var tvetydig (økonomistyring eller ledelse?). Regnskap er et stort og vanlig søkeord, med egne yrkesløp som revisor og regnskapsfører, og er nå synlig i navnet. ${placedInSub("Finans, økonomi og regnskap", "Regnskap og revisjon")} studier og kurs har underkategorien Regnskap og revisjon, av ${placedInArea("Finans, økonomi og regnskap")} i fagområdet.` },
+  { from: "Finans, økonomi og styring", to: "Finans, økonomi og regnskap", why: `«Styring» var tvetydig (økonomistyring eller ledelse?). Regnskap er et stort og vanlig søkeord, med egne yrkesløp som revisor og regnskapsfører, og bør bli synlig i navnet. ${placedInSub("Finans, økonomi og regnskap", "Regnskap og revisjon")} studier og kurs har underkategorien Regnskap og revisjon, av ${placedInArea("Finans, økonomi og regnskap")} i fagområdet.` },
   { from: "Digitalisering og Analytics", to: "KI, digitalisering og analytics", why: `KI er et stort og vanlig begrep som mange studier og kurs har som hovedtema, så det bør stå i navnet. ${placedInSub("KI, digitalisering og analytics", "KI")} studier og kurs har underkategorien KI, ved siden av ${placedInSub("KI, digitalisering og analytics", "Data science og analytics")} i Data science og analytics og ${placedInSub("KI, digitalisering og analytics", "Digital transformasjon")} i Digital transformasjon.` },
   { from: "Organisasjonsutvikling og Human Resource Management", to: "HR og organisasjonsutvikling", why: `HR er et mer vanlig begrep i Norge enn «Human Resource Management», og det folk flest søker etter. HR og personalledelse har ${placedInSub("HR og organisasjonsutvikling", "HR og personalledelse")} studier og kurs, og hele fagområdet har ${placedInArea("HR og organisasjonsutvikling")}. Derfor står HR først i navnet.` },
-  { from: "Eiendom, varehandel og forretningsjus", to: "Juss, skatt og eiendom", why: `Skatt er et stort og vanlig søkeord som før var gjemt rundt på flere fagområder, og er nå synlig i navnet. ${placedInSub("Juss, skatt og eiendom", "Skatt og avgift")} studier og kurs har underkategorien Skatt og avgift. Forretningsjus har blitt til kun juss, siden fagområdet har mer enn forretningsjus: ${placedInSub("Juss, skatt og eiendom", "Forretningsjus og rettsvitenskap")} i Forretningsjus og rettsvitenskap, og ${placedInSub("Juss, skatt og eiendom", "Eiendomsmegling")} i Eiendomsmegling. I alt har fagområdet ${placedInArea("Juss, skatt og eiendom")} studier og kurs.` },
-  { from: "Ledelse", to: "Ledelse og strategi", why: `Ledelse er det største og mest brukte begrepet, med ${placedInArea("Ledelse og strategi")} studier og kurs i fagområdet. Strategi er også et vanlig søkeord, men har mye overlapp med ledelse, noe som gjør det vanskelig å skille dem. Strategi er nå synlig i navnet og samlet med ledelse.` },
-  { from: "Strategi, innovasjon og bærekraft", to: "Innovasjon, bærekraft og logistikk", why: `Strategi er flyttet til Ledelse og strategi. Logistikk lå tidligere gjemt inne i Finans, økonomi og regnskap, og begrepet er nå løftet frem og gjort mer synlig her. Innovasjon, bærekraft og logistikk er alle vanlige begreper, og fagområdet har ${placedInArea("Innovasjon, bærekraft og logistikk")} studier og kurs: ${placedInSub("Innovasjon, bærekraft og logistikk", "Bærekraft")} i Bærekraft, ${placedInSub("Innovasjon, bærekraft og logistikk", "Innovasjon og entreprenørskap")} i Innovasjon og entreprenørskap og ${placedInSub("Innovasjon, bærekraft og logistikk", "Logistikk og forsyningskjeder")} i Logistikk og forsyningskjeder. Bærekraft er også et tema som går på tvers.` },
+  { from: "Eiendom, varehandel og forretningsjus", to: "Juss, skatt og eiendom", why: `Skatt er et stort og vanlig søkeord som før var gjemt rundt på flere fagområder, og bør bli synlig i navnet. ${placedInSub("Juss, skatt og eiendom", "Skatt og avgift")} studier og kurs har underkategorien Skatt og avgift. Forretningsjus bør bli til kun juss, siden fagområdet har mer enn forretningsjus: ${placedInSub("Juss, skatt og eiendom", "Forretningsjus og rettsvitenskap")} i Forretningsjus og rettsvitenskap, og ${placedInSub("Juss, skatt og eiendom", "Eiendomsmegling")} i Eiendomsmegling. I alt har fagområdet ${placedInArea("Juss, skatt og eiendom")} studier og kurs.` },
+  { from: "Ledelse", to: "Ledelse og strategi", why: `Ledelse er det største og mest brukte begrepet, med ${placedInArea("Ledelse og strategi")} studier og kurs i fagområdet. Strategi er også et vanlig søkeord, men har mye overlapp med ledelse, noe som gjør det vanskelig å skille dem. Strategi bør bli synlig i navnet og samles med ledelse.` },
+  { from: "Strategi, innovasjon og bærekraft", to: "Innovasjon, bærekraft og logistikk", why: `Strategi bør flyttes til Ledelse og strategi. Logistikk lå tidligere gjemt inne i Finans, økonomi og regnskap, og begrepet bør løftes frem og gjøres mer synlig her. Innovasjon, bærekraft og logistikk er alle vanlige begreper, og fagområdet har ${placedInArea("Innovasjon, bærekraft og logistikk")} studier og kurs: ${placedInSub("Innovasjon, bærekraft og logistikk", "Bærekraft")} i Bærekraft, ${placedInSub("Innovasjon, bærekraft og logistikk", "Innovasjon og entreprenørskap")} i Innovasjon og entreprenørskap og ${placedInSub("Innovasjon, bærekraft og logistikk", "Logistikk og forsyningskjeder")} i Logistikk og forsyningskjeder. Bærekraft er også et tema som går på tvers.` },
 ];
 
-const whyRenamed = (from: string) => renamedPairs.find((pair) => pair.from === from)?.why;
+function RemovedAreasSlide() {
+  return (
+    <ChangeGroup>
+      <SplitRow
+        from={[{ label: "Offentlig sektor", kind: "removed" }]}
+        color="#e41100"
+        to={[
+          {
+            label: "Helse, skole og barnehage",
+            count: areaCount("Helse, skole og barnehage"),
+            note: `Offentlig sektor er ikke et fag, og de ${wasIn("Offentlig sektor")} studiene og kursene handlet om svært ulike temaer. De bør fordeles etter faget de handler om. ${originNote("Helse, skole og barnehage")} Helse, skole og barnehage er egne og vanlige fagfelt som bør bli synlige i navnet. «Juss for ledere» bør ligge her, med Juss, skatt og eiendom og Ledelse og strategi som ekstra.`,
+          },
+          {
+            label: "Sikkerhet og beredskap",
+            count: areaCount("Sikkerhet og beredskap"),
+            note: `${originNote("Sikkerhet og beredskap")} Sikkerhet og beredskap er et eget og vanlig fagfelt som før var skjult inne i Offentlig sektor.`,
+          },
+          {
+            label: "Juss, skatt og eiendom",
+            count: areaCount("Juss, skatt og eiendom"),
+            note: `${originNote("Juss, skatt og eiendom")} Skatt- og avgiftskursene bør ligge her, der skatt er et stort og vanlig søkeord som bør bli synlig i navnet.`,
+          },
+        ]}
+      />
+      <ChangeRow
+        from="Prosjektledelse"
+        fromKind="removed"
+        arrowColor="#e41100"
+        to={[{ label: "Ledelse og strategi › Prosjektledelse (underkategori)" }]}
+        note={`Prosjektledelse hadde bare ${wasIn("Prosjektledelse")} studier og kurs, for lite til å være et eget fagområde. Prosjektledelse er en del av ledelse og overlapper mye med det, så det bør bli en underkategori i Ledelse og strategi. Der finner de som søker på ledelse det lettere, og ${placedInSub("Ledelse og strategi", "Prosjektledelse")} studier og kurs vil få underkategorien.`}
+      />
+      <ChangeRow
+        from="Internasjonal Business"
+        fromKind="removed"
+        arrowColor="#e41100"
+        to={[
+          { label: "Markedsføring, kommunikasjon og kultur › Kultur og internasjonal business" },
+          { label: "Ledelse og strategi" },
+          { label: "Finans, økonomi og regnskap" },
+        ]}
+        note={`De ${wasIn("Internasjonal Business")} studiene og kursene bør fordeles på tre fagområder etter faget de handler om. Internasjonal profil er en egenskap ved studiet og ikke et fagområde, og var for lite til å være et eget fagområde. Kultur og internasjonal business bør bli en underkategori i Markedsføring, kommunikasjon og kultur, med ${placedInSub("Markedsføring, kommunikasjon og kultur", "Kultur og internasjonal business")} studier og kurs.`}
+      />
+    </ChangeGroup>
+  );
+}
+
+/** Kompakt oversikt over alle fagområdene og underkategoriene deres i to kolonner, med antall studier og kurs (hoved + ekstra) bak hvert navn. */
+function AreaOverviewSlide() {
+  const byTotal = (x: { main: number; extra: number }, y: { main: number; extra: number }) => y.main + y.extra - (x.main + x.extra);
+  const areas = [...areaTree].sort((x, y) => byTotal(x, y));
+  return (
+    <div style={{ columnCount: 2, columnGap: 24 }}>
+      {areas.map(({ area, main, extra, subs }) => (
+        <section key={area} style={{ breakInside: "avoid", marginBottom: 12, background: "var(--bi-basic-white)", border: "1px solid var(--bi-color-neutral-stroke-subtle)", borderRadius: 6, overflow: "hidden" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "5px 10px", background: "var(--bi-primary-5)", color: "var(--bi-color-primary-text-accent)", fontWeight: 700, fontSize: "0.875rem" }}>
+            <AreaIcon area={area} height="1em" />
+            <span style={{ flex: 1 }}>{area}</span>
+            <span style={{ fontVariantNumeric: "tabular-nums" }}>{main + extra}</span>
+          </div>
+          <ul style={{ margin: 0, padding: 0, listStyle: "none", fontSize: "0.8125rem", lineHeight: 1.3 }}>
+            {[...subs]
+              .sort((x, y) => byTotal(x[1], y[1]) || x[0].localeCompare(y[0], "nb"))
+              .map(([name, count]) => (
+                <li key={name} style={{ display: "flex", gap: 8, padding: "2px 10px", borderTop: "1px solid var(--bi-color-neutral-stroke-subtle)" }}>
+                  <span style={{ flex: 1 }}>{name}</span>
+                  <span style={{ color: "var(--bi-color-neutral-text-secondary)", fontVariantNumeric: "tabular-nums" }}>{count.main + count.extra}</span>
+                </li>
+              ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function AllSubcategoriesSlide() {
+  return (
+    <div style={{ display: "grid", gap: 40 }}>
+      {areaTree.map(({ area }) => (
+        <AreaSubcategorySlide key={area} area={area} />
+      ))}
+    </div>
+  );
+}
+
+function EnglishNamesSlide() {
+  return (
+    <>
+      <p style={{ margin: "0 0 12px", color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.9375rem" }}>Forslag til engelske navn, basert på begreper som allerede brukes i titlene på studiene og kurs.</p>
+      <table style={{ width: "100%", maxWidth: 720, borderCollapse: "collapse", background: "var(--bi-basic-white)", border: "1px solid var(--bi-color-neutral-stroke-subtle)", fontSize: "0.9375rem" }}>
+        <tbody>
+          {englishNames.map(({ area, subcategories }) => (
+            <Fragment key={area.no}>
+              <tr style={{ background: "var(--bi-primary-5)", color: "var(--bi-color-primary-text-accent)", fontWeight: 700 }}>
+                <td style={{ padding: "5px 12px", width: "50%" }}>{area.no}</td>
+                <td style={{ padding: "5px 12px" }}>{area.en}</td>
+              </tr>
+              {subcategories.map((sub) => (
+                <tr key={sub.no} style={{ borderTop: "1px solid var(--bi-color-neutral-stroke-subtle)" }}>
+                  <td style={{ padding: "3px 12px", color: "var(--bi-color-neutral-text-secondary)" }}>{sub.no}</td>
+                  <td style={{ padding: "3px 12px" }}>{sub.en}</td>
+                </tr>
+              ))}
+            </Fragment>
+          ))}
+        </tbody>
+      </table>
+    </>
+  );
+}
+
+/** Skjermbilde fra bi.no som viser at hovedplassering allerede brukes: håndlagde, grupperte lister for bachelorstudier på heltid. */
+function ManualGroupsSlide() {
+  const exampleTitle = "Organisasjonspsykologi, HR og ledelse";
+  return (
+    <div style={{ display: "grid", gap: 16, maxWidth: 820 }}>
+      <p style={{ margin: 0, color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.9375rem" }}>
+        Grupperte lister med én hovedplassering brukes allerede på bi.no, men de er laget for hånd og ikke fra strukturerte data. På siden for bachelorstudier på heltid står hvert studie under én overskrift, og bare der. «{exampleTitle}» ligger for eksempel under «Markedsføring, kommunikasjon og HR», selv om det også handler om ledelse. Med strukturerte data kan de samme listene lages automatisk fra hovedfagområdet, og studiet kan i tillegg finnes under ekstra fagområder.
+      </p>
+      <div style={{ display: "grid", gap: 6 }}>
+        <div style={{ fontSize: "0.8125rem", fontWeight: 700, color: "var(--bi-color-neutral-text-secondary)" }}>Slik står det i dag: bachelorstudier, heltid</div>
+        <img
+          src={manualListsImage}
+          width={2868}
+          height={1368}
+          alt="Skjermbilde fra bi.no av bachelorstudier på heltid, gruppert i håndlagde lister: Økonomi, finans og ledelse, Markedsføring, kommunikasjon og HR, Eiendom, jus og økonomi, Data og digital business og Årsenheter"
+          style={{ display: "block", width: "100%", height: "auto", borderRadius: 8, border: "1px solid var(--bi-color-neutral-stroke-subtle)" }}
+        />
+      </div>
+    </div>
+  );
+}
+
+/** Deltidskurs på masternivå i ett fagområde, først i én lang liste og så delt opp i underkategorier. Samme utseende som skjermbildet fra bi.no. */
+function SubcategoryListPanels() {
+  const [view, setView] = useState<"flat" | "grouped">("flat");
+  const area = "Finans, økonomi og regnskap";
+  const subOf = (row: Row) => row[6].split("; ").map((entry) => entry.split(" › ")).find(([entryArea]) => entryArea === area)?.[1];
+  const areaRows = summaryRows.filter((row) => row[3] === "Bachelorkurs" && subOf(row));
+  const clean = (title: string) => title.replace(/\u00ad|\(-\)/g, "");
+  const byTitle = (x: Row, y: Row) => clean(x[2]).localeCompare(clean(y[2]), "nb");
+  const groups = [...new Set(areaRows.map(subOf).filter((sub): sub is string => Boolean(sub)))]
+    .map((sub) => ({ sub, list: areaRows.filter((row) => subOf(row) === sub).sort(byTitle) }))
+    .sort((x, y) => y.list.length - x.list.length || x.sub.localeCompare(y.sub, "nb"));
+  const panel = { background: "#f5f7fa", border: "1px solid var(--bi-color-neutral-stroke-subtle)", borderRadius: 8, padding: "20px 24px", minWidth: 0 } as const;
+  const item = (row: Row, rowIndex: number) => {
+    return (
+      <li key={`${row[2]}-${row[3]}-${rowIndex}`} style={{ display: "flex", alignItems: "baseline", gap: 10, fontSize: "0.875rem", lineHeight: 1.35 }}>
+        <span aria-hidden="true" style={{ flex: "none", width: 6, height: 6, borderRadius: "50%", background: treeColors.mainArea, transform: "translateY(-1px)" }} />
+        <span style={{ color: "var(--bi-color-neutral-text)" }}>
+          <span style={{ borderBottom: "2px solid var(--bi-primary-50)", fontWeight: 500 }}>{clean(row[2])}</span>
+        </span>
+      </li>
+    );
+  };
+  const listStyle = { margin: 0, padding: 0, listStyle: "none", display: "grid", gap: 10 } as const;
+  const caption = (text: string) => <div style={{ color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.8125rem" }}>{text}</div>;
+  /** Fordeler gruppene på tre kolonner så de blir omtrent like lange. */
+  const columnCount = 3;
+  const columns: (typeof groups)[] = Array.from({ length: columnCount }, () => []);
+  const heights = Array.from({ length: columnCount }, () => 0);
+  for (const group of groups) {
+    const target = heights.indexOf(Math.min(...heights));
+    columns[target].push(group);
+    heights[target] += group.list.length + 3;
+  }
+  return (
+    <div style={{ display: "grid", gap: 12, maxWidth: 1180 }}>
+      <div style={{ display: "grid", gap: 12, maxWidth: 820 }}>
+        {labelled("Før", barWithNumber({ key: "l-before", value: areaRows.length, color: "#c8d1db", label: "Én lang liste uten underkategorier" }, 100))}
+        {labelled("Nå", barWithLegend(groups.map(({ sub, list }, index) => ({ key: sub, value: list.length, color: blueShades[index % blueShades.length], label: sub }))))}
+      </div>
+      <div style={{ display: "grid", gap: 8, marginTop: 8 }}>
+        <div style={{ fontWeight: 700 }}>Eksempel: bachelorkurs (deltid) i {area} ({areaRows.length})</div>
+        <div style={{ display: "flex", gap: 8, margin: "4px 0" }}>
+          <Button size="medium" variant={view === "flat" ? "filled" : "outlined"} aria-pressed={view === "flat"} onClick={() => setView("flat")}>
+            Uten underkategorier
+          </Button>
+          <Button size="medium" variant={view === "grouped" ? "filled" : "outlined"} aria-pressed={view === "grouped"} onClick={() => setView("grouped")}>
+            Med underkategorier
+          </Button>
+        </div>
+        {view === "flat" ? (
+          <div style={{ display: "grid", gap: 6 }}>
+            {caption("Én lang liste")}
+            <div style={panel}>
+              <ul style={listStyle}>{[...areaRows].sort(byTitle).map(item)}</ul>
+            </div>
+          </div>
+        ) : (
+          <div style={{ display: "grid", gap: 6 }}>
+            {caption("Samme kurs, delt i grupper")}
+            <div style={{ ...panel, display: "grid", gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))`, gap: 32 }}>
+              {columns.map((column, columnIndex) => (
+                <div key={columnIndex} style={{ display: "grid", gap: 22, alignContent: "start" }}>
+                  {column.map(({ sub, list }) => (
+                    <div key={sub} style={{ display: "grid", gap: 10 }}>
+                      <div style={{ fontFamily: "var(--bi-font-family-brand)", fontSize: "1.0625rem", fontWeight: 600, color: "var(--bi-color-neutral-text)" }}>{sub}</div>
+                      <ul style={listStyle}>{list.map(item)}</ul>
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
 
 function WhyBetter() {
   const { before, after, extras, subs, withSeveral, withoutArea } = beforeAfter;
   const { total, maxCount, percent } = beforeAfterScale();
-  const [exampleLevel, setExampleLevel] = useState("Masterkurs");
-  const [exampleArea, setExampleArea] = useState("Ledelse og strategi");
-  const [showReal, setShowReal] = useState(false);
-  const exampleLevels = levelGroups.filter(({ key }) => ["Bachelor", "Master", "Bachelorkurs", "Masterkurs", "NettAlle"].includes(key)).map(({ key, label }) => ({ key, label }));
-  const exampleAreas = [...overlapOrder].sort((x, y) => x.localeCompare(y, "nb")).map((area) => ({ key: area, label: area }));
-  const choices = (label: string, options: { key: string; label: string }[], value: string, onChange: (key: string) => void) => (
-    <div style={{ display: "flex", alignItems: "end", gap: 12 }}>
-      <div style={{ flex: "0 0 300px", maxWidth: "100%" }}>
-        <Selectfield fullwidth label={label} value={value} onChange={(event) => onChange(event.target.value)}>
-          {options.map(({ key, label: optionLabel }) => (
-            <option key={key} value={key}>
-              {optionLabel}
-            </option>
-          ))}
-        </Selectfield>
-      </div>
-      <Button size="medium" variant="outlined" aria-pressed={showReal} onClick={() => setShowReal((current) => !current)}>
-        {showReal ? "Vis skeleton" : "Vis faktiske studier og kurs"}
-      </Button>
-    </div>
-  );
-  /** Én linje i en liste: skeleton eller tittelen på studiet eller kurset. */
-  const listLine = (title: string, muted = false) =>
-    showReal ? <span style={{ color: muted ? "var(--bi-color-neutral-text-secondary)" : undefined }}>{title}</span> : <SkeletonLine seed={title} muted={muted} />;
-  /** Ekstra linjer i «Før»-listen så den blir like lang som «Nå»-listen. Usynlige når de faktiske titlene vises. */
-  const fillerLines = (groupCount: number) =>
-    fillerSeeds(groupCount, showReal).map((seed, rowIndex) => (
-      <li key={`${seed}-${rowIndex}`} aria-hidden="true">
-        {showReal ? <span style={{ visibility: "hidden" }}>&nbsp;</span> : <SkeletonLine seed={seed} />}
-      </li>
-    ));
   return (() => {
           const withOne = total - withoutArea - withSeveral;
-          const ledelseSubs = [...(subs.get(exampleArea) ?? [])].filter(([, v]) => v.main + v.extra > 0).sort((x, y) => y[1].main + y[1].extra - (x[1].main + x[1].extra));
-          const ledelseNow = ledelseSubs.reduce((sum, [, v]) => sum + v.main + v.extra, 0);
           const HRNAME = "Organisasjonsutvikling og Human Resource Management";
           const HRNEW = "HR og organisasjonsutvikling";
           const bothBefore = summaryRows.filter((row) => row[4].split("; ").includes("Ledelse") && row[4].split("; ").includes(HRNAME)).length;
@@ -3790,13 +4331,14 @@ function WhyBetter() {
           const oneDecimal = (value: number) => (Math.round(value * 10) / 10).toString().replace(".", ",");
           return (
             <Carousel
-              heading={<h3 id="hvorfor" style={{ ...summaryPartHeading, margin: 0 }}>Hvorfor gjøres dette?</h3>}
+              deck={{ id: "hvorfor", title: "Hvorfor bør dette gjøres?" }}
+              heading={<h3 id="hvorfor" style={{ ...summaryPartHeading, margin: 0 }}>Hvorfor bør dette gjøres?</h3>}
               slides={[
             {
               title: "Mindre grupper - Bedre navigasjon",
               content: (
               <div style={{ display: "grid", gap: 12, maxWidth: 820 }}>
-                <p style={{ margin: 0, color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.9375rem" }}>{`Forskjellen mellom den største og den minste gruppen er ${statsAfter.spread} mellom de nye fagområdene og ${statsSubs.spread} mellom underkategoriene, mot ${statsBefore.spread} mellom de gamle fagområdene (${ratioAfter}× mot ${ratioBefore}× for fagområdene).`}</p>
+                <p style={{ margin: 0, color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.9375rem" }}>{`Forskjellen mellom den største og den minste gruppen blir ${statsAfter.spread} mellom de nye fagområdene og ${statsSubs.spread} mellom underkategoriene, mot ${statsBefore.spread} mellom de gamle fagområdene (${ratioAfter}× mot ${ratioBefore}× for fagområdene).`}</p>
                 <div style={{ display: "grid", gap: 14, padding: "4px 0 2px" }}>
                   {(
                     [
@@ -3808,7 +4350,7 @@ function WhyBetter() {
                   ).map(([label, stats, color, dots]) => (
                     <div key={label} style={{ display: "grid", gridTemplateColumns: "220px minmax(0, 1fr)", gap: 8, alignItems: "center", fontSize: "0.8125rem" }}>
                       <span style={{ color: "var(--bi-color-neutral-text-secondary)", whiteSpace: "nowrap" }}>{label}</span>
-                      <div style={{ position: "relative", height: 34 }}>
+                      <div style={{ position: "relative", height: 34, marginRight: 14 }}>
                         <div style={{ position: "absolute", left: 0, right: 0, top: 14, height: 1, background: "var(--bi-color-neutral-stroke)" }} />
                         {dots.map((value, dotIndex) => (
                           <div key={dotIndex} title={`${value}`} style={{ position: "absolute", left: `calc(${(value / maxCount) * 100}% - 3px)`, top: 12, width: 6, height: 6, borderRadius: "50%", background: color, opacity: 0.55 }} />
@@ -3838,9 +4380,8 @@ function WhyBetter() {
               title: "Løfte frem skjulte fagområder",
               content: (
               <div style={{ display: "grid", gap: 12, maxWidth: 820 }}>
-                <p style={{ margin: 0, color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.9375rem" }}>{"«Offentlig sektor» skjulte tre ulike fagområder: helse, juss og sikkerhet. Nå får hvert tema sin egen inngang, og Juss, skatt og eiendom samler i tillegg kurs som før lå spredt i andre fagområder."}</p>
+                <p style={{ margin: 0, color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.9375rem" }}>{"«Offentlig sektor» skjulte tre ulike fagområder: helse, juss og sikkerhet. Nå bør hvert tema få sin egen inngang, og Juss, skatt og eiendom bør i tillegg samle kurs som før lå spredt i andre fagområder."}</p>
                 <PublicSectorSankey />
-                <div style={{ color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.9375rem" }}>Bredden viser antall studier og kurs. Hvert studie eller kurs er vist med ett tidligere fagområde (Offentlig sektor hvis det hadde det, ellers det første).</div>
               </div>
               ),
             },
@@ -3849,7 +4390,7 @@ function WhyBetter() {
               content: (
               <div style={{ display: "grid", gap: 12, maxWidth: 820 }}>
                 <div style={{ fontWeight: 700 }}>Flere plasseringer</div>
-                <p style={{ margin: 0, color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.9375rem" }}>{`Før var det ${placementsBefore} plasseringer, uten prioritet. Nå har alle en hovedplassering, og ${withExtraCount} ekstra plasseringer gjør at studier og kurs også kan finnes i et nærliggende fagområde.`}</p>
+                <p style={{ margin: 0, color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.9375rem" }}>{`Før var det ${placementsBefore} plasseringer, uten prioritet. Nå bør alle få en hovedplassering, og ${withExtraCount} ekstra plasseringer vil gjøre at studier og kurs også kan finnes i et nærliggende fagområde.`}</p>
                 {labelled("Før", barWithNumber({ key: "p", value: placementsBefore, color: "#c8d1db", label: "Plasseringer før" }, (placementsBefore / placementsNow) * 100))}
                 {labelled(
                   "Nå",
@@ -3862,11 +4403,11 @@ function WhyBetter() {
                   ),
                 )}
                 <div style={{ fontWeight: 700, marginTop: 8 }}>Ingen ukategoriserte studier eller kurs</div>
-                <p style={{ margin: 0, color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.9375rem" }}>{`${missingRows.length} studier og kurs hadde ikke noe fagområde på bi.no. Nå er de fordelt på ${missingParts.length} fagområder.`}</p>
+                <p style={{ margin: 0, color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.9375rem" }}>{`${missingRows.length} studier og kurs hadde ikke noe fagområde på bi.no. Nå bør de fordeles på ${missingParts.length} fagområder.`}</p>
                 {labelled("Før", <span style={{ lineHeight: "14px" }}>Hadde ikke fagområde</span>)}
                 {labelled("Nå", barWithNumber({ key: "missing-now", value: missingRows.length, color: "#0b4db4", label: "Har fagområde nå" }, 100))}
                 <div style={{ fontWeight: 700, marginTop: 8 }}>Bransjekategorier for B2B</div>
-                <p style={{ margin: 0, color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.9375rem" }}>{`${industryTotal} studier og kurs er rettet mot en bestemt bransje. De kan finnes via bransjefilteret og en etikett, uten at bransjen er et eget fagområde.`}</p>
+                <p style={{ margin: 0, color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.9375rem" }}>{`${industryTotal} studier og kurs er rettet mot en bestemt bransje. De bør kunne finnes via bransjefilteret og en etikett, uten at bransjen er et eget fagområde.`}</p>
                 {labelled("Før", <span style={{ lineHeight: "14px" }}>Hadde ikke bransjekategori</span>)}
                 {labelled("Nå", barWithNumber({ key: "industry-now", value: industryTotal, color: "#0b4db4", label: "Har bransjekategori nå" }, 100))}
               </div>
@@ -3884,7 +4425,7 @@ function WhyBetter() {
                     <>
                       <div style={{ fontWeight: 700 }}>Temasider</div>
                       <div style={{ color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.9375rem" }}>
-                        {`Før var det ${oldAreaCount} fagområder, og nå er det ${newAreaCount} fagområder og ${subCount} underkategorier. Det gjør det mulig å ha egne temasider for hvert fagområde og hver underkategori, som også hjelper med søk og navigasjon.`}
+                        {`Før var det ${oldAreaCount} fagområder, og med forslaget blir det ${newAreaCount} fagområder og ${subCount} underkategorier. Det gjør det mulig å ha egne temasider for hvert fagområde og hver underkategori, som også hjelper med søk og navigasjon.`}
                       </div>
                       {labelled("Før", barWithNumber({ key: "pages-before", value: oldAreaCount, color: "#c8d1db", label: "Fagområder før" }, (oldAreaCount / (newAreaCount + subCount)) * 100))}
                       {labelled(
@@ -3912,7 +4453,7 @@ function WhyBetter() {
                   return (
                     <>
                       <div style={{ color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.9375rem" }}>
-                        {`Antall ulike søkbare ord i navnene på fagområdene og underkategoriene (uten småord som «og»). Før var det ${uniqueBefore} ord, og nå er det ${uniqueNow}.`}
+                        {`Antall ulike søkbare ord i navnene på fagområdene og underkategoriene (uten småord som «og»). Før var det ${uniqueBefore} ord, og med forslaget blir det ${uniqueNow}.`}
                       </div>
                       {labelled("Før", barWithNumber({ key: "words-before", value: uniqueBefore, color: "#c8d1db", label: "Ord i fagområdene før" }, (uniqueBefore / uniqueNow) * 100))}
                       {labelled(
@@ -3935,15 +4476,17 @@ function WhyBetter() {
               title: "Navnene sier mer om innholdet",
               content: (
               <div style={{ display: "grid", gap: 12, maxWidth: 820 }}>
-                <p style={{ margin: 0, color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.9375rem" }}>{"Fire fagområder har fått navn som beskriver innholdet bedre, «Offentlig sektor» er delt opp, og to små fagområder er blitt underkategorier. Navnene bruker store og vanlige søkeord og begreper, og tallene viser hvor mange studier og kurs som ligger i hver del."}</p>
+                <p style={{ margin: 0, color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.9375rem" }}>{"Seks fagområder bør få navn som beskriver innholdet bedre, og Markedsføring, kommunikasjon og kultur beholder navnet. «Offentlig sektor» bør deles opp, og to små fagområder bør bli underkategorier. Navnene bruker store og vanlige søkeord og begreper, og tallene viser hvor mange studier og kurs som ligger i hver del. For de nye fagområdene er det antallet med fagområdet som hovedfagområde."}</p>
                 <div style={{ display: "grid", gap: 12 }}>
                   {renamedPairs.map(({ from, to, why }) => (
-                    <div key={from} style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 44px minmax(0, 1fr)", alignItems: "center", columnGap: 8, rowGap: 4 }}>
+                    <div key={from} data-pair-row="" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 44px minmax(0, 1fr)", alignItems: "center", columnGap: 8, rowGap: 4 }}>
                       <span style={{ justifySelf: "start" }}>
                         <AreaPill label={shortOldName(from)} kind="old" />
                       </span>
                       <ChangeArrow />
-                      <span style={{ justifySelf: "start", padding: "4px 10px", border: "1px solid var(--bi-primary-20)", borderRadius: 4, background: "var(--bi-primary-5)", color: "var(--bi-color-primary-text-accent)" }}>{to}</span>
+                      <span style={{ justifySelf: "start" }}>
+                        <AreaPill label={to} kind="new" count={areaCount(to)} />
+                      </span>
                       <div style={{ gridColumn: 3, color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.9375rem" }}>{why}</div>
                     </div>
                   ))}
@@ -3951,20 +4494,20 @@ function WhyBetter() {
                     {
                       from: "Offentlig sektor",
                       to: ["Helse, skole og barnehage", "Sikkerhet og beredskap"],
-                      why: "Offentlig sektor er ikke et fag og bestod av mange studier og kurs innad helse, jus, skatt og sikkerhet som hadde lite til felles. De nye navnene løfter disse fagområdene frem.",
+                      why: "Offentlig sektor er ikke et fag og bestod av mange studier og kurs innad helse, jus, skatt og sikkerhet som hadde lite til felles. De nye navnene bør løfte disse fagområdene frem.",
                     },
                     {
                       from: "Internasjonal Business",
                       to: ["Markedsføring, kommunikasjon og kultur › Kultur og internasjonal business", "Ledelse og strategi", "Finans, økonomi og regnskap"],
-                      why: "Internasjonal profil er en egenskap ved studiene og kursene, ikke et fagområde. Internasjonal Business var for lite til å være et eget fagområde og var spredt på mange temaer. Studiene og kursene er nå plassert i tre fagområder, og Kultur og internasjonal business er en underkategori.",
+                      why: "Internasjonal profil er en egenskap ved studiene og kursene, ikke et fagområde. Internasjonal Business var for lite til å være et eget fagområde og var spredt på mange temaer. Studiene og kursene bør plasseres i tre fagområder, og Kultur og internasjonal business bør bli en underkategori.",
                     },
                     {
                       from: "Prosjektledelse",
                       to: ["Ledelse og strategi › Prosjektledelse"],
-                      why: "Var for lite til å være et eget fagområde og hører hjemme i Ledelse og strategi. Er nå en underkategori.",
+                      why: "Var for lite til å være et eget fagområde og hører hjemme i Ledelse og strategi. Bør bli en underkategori.",
                     },
                   ].map(({ from, to, why }) => (
-                    <div key={from} style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 44px minmax(0, 1fr)", alignItems: "center", columnGap: 8, rowGap: 4 }}>
+                    <div key={from} data-pair-row="" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 44px minmax(0, 1fr)", alignItems: "center", columnGap: 8, rowGap: 4 }}>
                       <span style={{ justifySelf: "start" }}>
                         <AreaPill label={from} kind="old" count={before.get(from)?.count} strike />
                       </span>
@@ -3979,15 +4522,26 @@ function WhyBetter() {
                       <div style={{ gridColumn: 3, color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.9375rem" }}>{why}</div>
                     </div>
                   ))}
+                  <div data-pair-row="" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 44px minmax(0, 1fr)", alignItems: "center", columnGap: 8, rowGap: 4 }}>
+                    <span style={{ justifySelf: "start" }}>
+                      <AreaPill label="Markedsføring, kommunikasjon og kultur" kind="same" />
+                    </span>
+                    <ChangeArrow />
+                    <span style={{ justifySelf: "start" }}>
+                      <AreaPill label="Markedsføring, kommunikasjon og kultur" kind="same" count={areaCount("Markedsføring, kommunikasjon og kultur")} />
+                    </span>
+                    <div style={{ gridColumn: 3, color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.9375rem" }}>Uendret navn.</div>
+                  </div>
                 </div>
               </div>
               ),
             },
+            { title: "Fjernede fagområder", content: <RemovedAreasSlide /> },
             {
               title: "Prioriterte fagområder → Grupperte lister",
               content: (
               <div style={{ display: "grid", gap: 12, maxWidth: 820 }}>
-                <p style={{ margin: 0, color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.9375rem" }}>{`Før manglet ${percent(withoutArea)} fagområde, og ${percent(withSeveral)} hadde flere uten prioritet. Nå har alle ett hovedfagområde (*), og da kan en liste deles opp i grupper i stedet for å vises som én lang liste.`}</p>
+                <p style={{ margin: 0, color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.9375rem" }}>{`Før manglet ${percent(withoutArea)} fagområde, og ${percent(withSeveral)} hadde flere uten prioritet. Nå bør alle få ett hovedfagområde (*), og da kan en liste deles opp i grupper i stedet for å vises som én lang liste.`}</p>
                 {labelled(
                   "Før",
                   barWithLegend([
@@ -3997,114 +4551,37 @@ function WhyBetter() {
                   ]),
                 )}
                 {labelled("Nå", barWithLegend([{ key: "all", value: total, color: "#0b4db4", label: "Ett hovedfagområde", legend: "ett hovedfagområde" }]))}
-                {(() => {
-                  const levelGroup = levelGroups.find((group) => group.key === exampleLevel) ?? levelGroups[0];
-                  const masterCourses = summaryRows.filter(levelGroup.filter);
-                  const byTitle = [...masterCourses].sort((x, y) => x[2].localeCompare(y[2], "nb"));
-                  const groups = [...new Set(masterCourses.map((row) => row[0]))]
-                    .sort((x, y) => x.localeCompare(y, "nb"))
-                    .map((area) => ({ area, list: masterCourses.filter((row) => row[0] === area).sort((x, y) => x[2].localeCompare(y[2], "nb")) }));
-                  const listStyle = { margin: 0, padding: 0, listStyle: "none", display: "grid", gap: 4, fontSize: "0.9375rem", color: "var(--bi-color-neutral-text)" } as const;
-                  return (
-                    <div style={{ display: "grid", gap: 12, marginTop: 8 }}>
-                      <div style={{ fontWeight: 700 }}>Eksempel: {levelGroup.label.charAt(0).toLowerCase() + levelGroup.label.slice(1)} ({masterCourses.length})</div>
-                      {choices("Studienivå", exampleLevels, exampleLevel, setExampleLevel)}
-                      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1.3fr)", gap: 32, alignItems: "start" }}>
-                        <div style={{ display: "grid", gap: 8 }}>
-                          <div style={{ color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.8125rem" }}>Før: én lang liste</div>
-                          <ul style={listStyle}>
-                            {byTitle.map((row, rowIndex) => (
-                              <li key={`${row[2]}-${rowIndex}`}>{listLine(row[2])}</li>
-                            ))}
-                            {fillerLines(groups.length)}
-                          </ul>
-                        </div>
-                        <div style={{ display: "grid", gap: 26 }}>
-                          <div style={{ color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.8125rem" }}>Nå: samme liste, gruppert etter hovedfagområde</div>
-                          {groups.map(({ area, list }) => (
-                            <div key={area} style={{ display: "grid", gap: 6 }}>
-                              <div style={{ fontWeight: 700, display: "flex", alignItems: "center", gap: 10 }}>
-                                <AreaIcon area={area} height="0.95em" />
-                                <span>
-                                  {area} <span style={{ color: "var(--bi-color-neutral-text-secondary)", fontWeight: 400 }}>({list.length})</span>
-                                </span>
-                              </div>
-                              <ul style={listStyle}>
-                                {list.map((row, rowIndex) => (
-                                  <li key={`${row[2]}-${rowIndex}`}>{listLine(row[2])}</li>
-                                ))}
-                              </ul>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })()}
+                <div style={{ display: "grid", gap: 8, marginTop: 8 }}>
+                  <div style={{ fontWeight: 700 }}>Eksempel: bachelorstudier, heltid</div>
+                  <div style={{ display: "flex", alignItems: "flex-start", gap: 16 }}>
+                    <figure style={{ flex: "1408 1 0", margin: 0, display: "grid", gap: 6, minWidth: 0 }}>
+                      <figcaption style={{ color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.8125rem" }}>Uten grupper: alle studiene i én lang liste</figcaption>
+                      <img src={ungroupedListImage} width={1408} height={1264} alt="Alle bachelorstudier på heltid i én lang liste uten grupper" style={{ display: "block", width: "100%", height: "auto", borderRadius: 8, border: "1px solid var(--bi-color-neutral-stroke-subtle)" }} />
+                    </figure>
+                    <figure style={{ flex: "2868 1 0", margin: 0, display: "grid", gap: 6, minWidth: 0 }}>
+                      <figcaption style={{ color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.8125rem" }}>Med grupper: samme studier, gruppert etter hovedfagområde</figcaption>
+                      <img src={manualListsImage} width={2868} height={1368} alt="Bachelorstudier på heltid gruppert i lister med overskrifter" style={{ display: "block", width: "100%", height: "auto", borderRadius: 8, border: "1px solid var(--bi-color-neutral-stroke-subtle)" }} />
+                    </figure>
+                  </div>
+                </div>
               </div>
               ),
             },
+            { title: "Gjøres allerede manuelt", content: <ManualGroupsSlide /> },
             {
-              title: "Underkategorier → Grupperte lister",
-              content: (
-              <div style={{ display: "grid", gap: 12, maxWidth: 820 }}>
-                {labelled("Før", barWithNumber({ key: "l-before", value: ledelseNow, color: "#c8d1db", label: "Én lang liste uten underkategorier" }, 100))}
-                {labelled(
-                  "Nå",
-                  barWithLegend(ledelseSubs.map(([name, value], index) => ({ key: name, value: value.main + value.extra, color: blueShades[index % blueShades.length], label: name }))),
-                )}
-                {(() => {
-                  const subOf = (row: Row) => row[6].split("; ").map((entry) => entry.split(" › ")).find(([area]) => area === exampleArea)?.[1];
-                  const areaRows = summaryRows.filter((row) => subOf(row));
-                  const byTitle = [...areaRows].sort((x, y) => x[2].localeCompare(y[2], "nb"));
-                  const groups = [...new Set(areaRows.map(subOf).filter((sub): sub is string => Boolean(sub)))]
-                    .sort((x, y) => x.localeCompare(y, "nb"))
-                    .map((sub) => ({ sub, list: areaRows.filter((row) => subOf(row) === sub).sort((x, y) => x[2].localeCompare(y[2], "nb")) }));
-                  const listStyle = { margin: 0, padding: 0, listStyle: "none", display: "grid", gap: 4, fontSize: "0.9375rem", color: "var(--bi-color-neutral-text)" } as const;
-                  return (
-                    <div style={{ display: "grid", gap: 12, marginTop: 8 }}>
-                      <div style={{ fontWeight: 700 }}>Eksempel: alle studier og kurs i {exampleArea} ({areaRows.length})</div>
-                      {choices("Fagområde", exampleAreas, exampleArea, setExampleArea)}
-                      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1.3fr)", gap: 32, alignItems: "start" }}>
-                        <div style={{ display: "grid", gap: 8 }}>
-                          <div style={{ color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.8125rem" }}>Før: én lang liste</div>
-                          <ul style={listStyle}>
-                            {byTitle.map((row, rowIndex) => (
-                              <li key={`${row[2]}-${rowIndex}`}>{listLine(row[2])}</li>
-                            ))}
-                            {fillerLines(groups.length)}
-                          </ul>
-                        </div>
-                        <div style={{ display: "grid", gap: 26 }}>
-                          <div style={{ color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.8125rem" }}>Nå: samme studier og kurs, gruppert etter underkategori</div>
-                          {groups.map(({ sub, list }, groupIndex) => (
-                            <div key={sub} style={{ borderLeft: `4px solid ${blueShades[groupIndex % blueShades.length]}`, paddingLeft: 12, display: "grid", gap: 6 }}>
-                              <div style={{ fontWeight: 700 }}>
-                                {sub} <span style={{ color: "var(--bi-color-neutral-text-secondary)", fontWeight: 400 }}>({list.length})</span>
-                              </div>
-                              <ul style={listStyle}>
-                                {list.map((row, rowIndex) => (
-                                  <li key={`${row[2]}-${rowIndex}`}>{listLine(row[2], row[0] !== exampleArea)}</li>
-                                ))}
-                              </ul>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })()}
-              </div>
-              ),
+              title: "Bygger videre på eksisterende struktur",
+              content: <KeepAreaSlide />,
             },
+            { title: "Underkategorier → Grupperte lister", content: <SubcategoryListPanels /> },
+            { title: "Underkategorier og begrunnelse", content: <AllSubcategoriesSlide /> },
             {
               title: "Ledelse og strategi samler ledelse og strategi",
               content: (
               <div style={{ display: "grid", gap: 12, maxWidth: 820 }}>
-                <p style={{ margin: 0, color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.9375rem" }}>{`Ledelse og strategi har ${areaMain("Ledelse og strategi")} studier og kurs som hovedfagområde og ${areaExtra("Ledelse og strategi")} til som ekstra, fra fag der ledelse eller strategi er en viktig del. Strategi er ikke lenger et eget tema sammen med innovasjon og bærekraft, men ligger i underkategorien Strategisk ledelse. Den som leter i Ledelse og strategi, finner dem alle.`}</p>
+                <p style={{ margin: 0, color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.9375rem" }}>{`Ledelse og strategi har ${areaMain("Ledelse og strategi")} studier og kurs som hovedfagområde og ${areaExtra("Ledelse og strategi")} til som ekstra, fra fag der ledelse eller strategi er en viktig del. Strategi bør ikke lenger være et eget tema sammen med innovasjon og bærekraft, men ligge i underkategorien Strategisk ledelse. Den som leter i Ledelse og strategi, finner dem alle.`}</p>
                 <LedelseSankey />
-                <div style={{ fontWeight: 700, marginTop: 8 }}>Grensen mellom Ledelse og HR er tydeligere</div>
-                <p style={{ margin: 0, color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.9375rem" }}>{"Ledelse eier lederrollen, og HR eier organisasjonen og medarbeiderne. Før lå mange i begge uten at det sto hvilket som var viktigst."}</p>
+                <div style={{ fontWeight: 700, marginTop: 8 }}>Grensen mellom Ledelse og HR blir tydeligere</div>
+                <p style={{ margin: 0, color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.9375rem" }}>{"Ledelse bør eie lederrollen, og HR bør eie organisasjonen og medarbeiderne. Før lå mange i begge uten at det sto hvilket som var viktigst."}</p>
                 {labelled(
                   "Før",
                   barWithLegend([
@@ -4131,36 +4608,35 @@ function WhyBetter() {
               title: "Forhindre inkonsekvent kategorisering",
               content: <ConsistentCategorisationSlide />,
             },
+            { title: "Tverrgående studier og kurs har egne underkategorier", content: <CrossCuttingSlide /> },
             {
               title: "Overlapp er synlig i stedet for skjult",
               content: (
               <div style={{ display: "grid", gap: 12, maxWidth: 820 }}>
-                <p style={{ margin: 0, color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.9375rem" }}>{`${withExtraRows} av ${total} studier og kurs (${percent(withExtraRows)}) har ekstra fagområde, og koblingene kan utforskes i diagrammene over. Før hadde ${percent(withSeveral)} flere fagområder, men uten å si hvilket som var viktigst.`}</p>
+                <p style={{ margin: 0, color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.9375rem" }}>{`${withExtraRows} av ${total} studier og kurs (${percent(withExtraRows)}) bør få ekstra fagområde, og koblingene kan utforskes i diagrammene over. Før hadde ${percent(withSeveral)} flere fagområder, men uten å si hvilket som var viktigst.`}</p>
                 {labelled("Før", barWithLegend([{ key: "several", value: withSeveral, color: "#9ec0f1", label: "Flere fagområder uten prioritet", legend: "flere, uten prioritet" }, { key: "rest", value: total - withSeveral, color: "#c8d1db", label: "Ett eller ingen", legend: "ett eller ingen" }]))}
                 {labelled("Nå", barWithLegend([{ key: "extra", value: withExtraRows, color: "#9ec0f1", label: "Hoved og ekstra", legend: "hoved og ekstra fagområde" }, { key: "main", value: total - withExtraRows, color: "#0b4db4", label: "Bare hovedfagområde", legend: "bare hovedfagområde" }]))}
               </div>
               ),
             },
-            {
-              title: "Bygger videre på eksisterende struktur",
-              content: <KeepAreaSlide />,
-            },
+            { title: "Status", content: <StatusOverview rows={summaryRows} /> },
+            { title: "Engelske navn", content: <EnglishNamesSlide /> },
             {
               title: "Oppsummering",
               content: (
                 <SectionSummary
                   items={[
-                    { title: "Mindre grupper - Bedre navigasjon", text: "Gruppene er jevnere i størrelse, og underkategoriene gjør dem enda mindre." },
-                    { title: "Løfte frem skjulte fagområder", text: "Offentlig sektor skjulte helse, juss og sikkerhet. Nå har hvert tema sin egen inngang." },
-                    { title: "Flere innganger, færre blindveier", text: "Ekstra fagområder gir flere plasseringer, så studier og kurs også finnes i nærliggende fagområder." },
+                    { title: "Mindre grupper - Bedre navigasjon", text: "Gruppene blir jevnere i størrelse, og underkategoriene gjør dem enda mindre." },
+                    { title: "Løfte frem skjulte fagområder", text: "Offentlig sektor skjulte helse, juss og sikkerhet. Nå bør hvert tema få sin egen inngang." },
+                    { title: "Flere innganger, færre blindveier", text: "Ekstra fagområder gir flere plasseringer, så studier og kurs også kan finnes i nærliggende fagområder." },
                     { title: "Forbedret søk og SEO", text: "Flere temasider og søkbare ord gjennom fagområder og underkategorier." },
-                    { title: "Navnene sier mer om innholdet", text: "Nye navn beskriver innholdet bedre, og små fagområder er blitt underkategorier." },
+                    { title: "Navnene sier mer om innholdet", text: "Nye navn bør beskrive innholdet bedre, og små fagområder bør bli underkategorier." },
                     { title: "Prioriterte fagområder → Grupperte lister", text: "Ett hovedfagområde per studie og kurs gjør at lister kan grupperes i stedet for å vises som én lang liste." },
+                    { title: "Bygger videre på eksisterende struktur", text: "De fleste beholder hovedfagområdet sitt, og få blir flyttet til et annet." },
                     { title: "Underkategorier → Grupperte lister", text: "Underkategorier deler lange lister i oversiktlige grupper." },
-                    { title: "Ledelse og strategi samler ledelse og strategi", text: "Strategi ligger i Ledelse og strategi, og grensen mot HR er tydeligere." },
+                    { title: "Ledelse og strategi samler ledelse og strategi", text: "Strategi bør ligge i Ledelse og strategi, og grensen mot HR blir tydeligere." },
                     { title: "Forhindre inkonsekvent kategorisering", text: "Felles regler: ett hovedfagområde med underkategori, og ekstra fagområder for bredden." },
                     { title: "Overlapp er synlig i stedet for skjult", text: "Ekstra fagområder viser hvor studier og kurs overlapper, og hvilket fagområde som er viktigst." },
-                    { title: "Bygger videre på eksisterende struktur", text: "De fleste beholder hovedfagområdet sitt, og få er flyttet til et annet." },
                   ]}
                 />
               ),
@@ -4736,15 +5212,6 @@ function Feedback() {
   );
 }
 
-/** Ekstra plassholdere i «Før»-listen, slik at den blir like lang som «Nå»-listen med overskriftene og mellomrommene mellom gruppene. */
-const fillerSeeds = (groupCount: number, real = false) => Array.from({ length: Math.round(groupCount * (real ? 2.1 : 2.7)) }, (_, index) => `ekstra-${index}`);
-
-/** Plassholder som ligner innlastingsskjelettene på nettsider. Navnene på studiene og kursene er ikke viktige, bare at de sorteres i grupper. */
-function SkeletonLine({ seed, muted = false }: { seed: string; muted?: boolean }) {
-  const hash = [...seed].reduce((sum, character) => (sum * 31 + character.charCodeAt(0)) % 997, 7);
-  return <div aria-hidden="true" className="skeleton-line" style={{ width: `${45 + (hash % 46)}%`, opacity: muted ? 0.5 : 1 }} />;
-}
-
 /** Begrunnelsene fra fagområdequizen. Boksen er like høy som resten av tabellraden og toner ut nederst til «Vis mer» åpner den. */
 function PlacementReasons({ row }: { row: Row }) {
   const [mode, setMode] = useState<"collapsed" | "expanding" | "expanded" | "collapsing">("collapsed");
@@ -4805,7 +5272,7 @@ function PlacementReasons({ row }: { row: Row }) {
   return (
     <>
       {/* Boksen ligger alltid over cellen, så bredden er den samme hele tiden. Det er avstandsstykket som vokser og skyver raden ned. */}
-      <div aria-hidden="true" className="reason-spacer" onTransitionEnd={(event) => event.propertyName === "height" && finish()} style={{ minHeight: 76, minWidth: 320, height: spacerHeight }} />
+      <div aria-hidden="true" className="reason-spacer" onTransitionEnd={(event) => event.propertyName === "height" && finish()} style={{ minHeight: 76, minWidth: 180, height: spacerHeight }} />
       <div
         ref={boxRef}
         style={{
@@ -4819,12 +5286,12 @@ function PlacementReasons({ row }: { row: Row }) {
           inset: "8px 12px",
         }}
       >
-        <div ref={contentRef} style={{ display: "grid", gap: 8 }}>
+        <div ref={contentRef} style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 8, overflowWrap: "anywhere" }}>
           {items.map(({ entry, index, reason }) => (
             <div key={entry} style={{ display: "grid", gap: 2, paddingTop: index === 0 ? 0 : 8, borderTop: index === 0 ? undefined : "1px solid var(--bi-color-neutral-stroke-subtle)" }}>
               <div style={{ fontWeight: 600 }}>
-                {entry}
-                <span style={{ marginLeft: 6, fontWeight: 400, color: "var(--bi-color-neutral-text-secondary)" }}>{index === 0 ? "Hovedfagområde" : "Ekstra fagområde"}</span>
+                {entry.replace(" › ", " › \u200b")}
+                <span style={{ marginLeft: 6, fontWeight: 400, whiteSpace: "nowrap", color: "var(--bi-color-neutral-text-secondary)" }}>{index === 0 ? "Hovedfagområde" : "Ekstra fagområde"}</span>
               </div>
               <p style={{ margin: 0 }}>{reason}</p>
             </div>
@@ -4844,6 +5311,77 @@ function PlacementReasons({ row }: { row: Row }) {
         {!collapsed && <div aria-hidden="true" style={{ height: buttonSpace }} />}
       </div>
     </>
+  );
+}
+
+type FilterOption = { value: string; label: string; group?: string };
+
+/** Egen nedtrekksliste som åpner rett under knappen, siden nettleserens innebygde liste kan bli feil plassert og skalert. */
+function FilterSelect({ label, value, onChange, options }: { label: string; value: string; onChange: (value: string) => void; options: FilterOption[] }) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const selected = options.find((option) => option.value === value);
+  return (
+    <div className="bi-field" data-fullwidth="true">
+      <label className="bi-label" data-weight="semibold" id={`${id}-label`}>
+        {label}
+      </label>
+      <button
+        type="button"
+        className="bi-input"
+        aria-labelledby={`${id}-label`}
+        aria-haspopup="true"
+        aria-controls={`${id}-list`}
+        aria-expanded={open}
+        onClick={() => setOpen((current) => !current)}
+        style={{
+          cursor: "pointer",
+          textAlign: "left",
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+          whiteSpace: "nowrap",
+          paddingRight: "2em",
+          backgroundImage: "var(--_bic-input-select-chevron)",
+          backgroundPosition: "calc(100% - .5em)",
+          backgroundRepeat: "no-repeat",
+          backgroundSize: "1.5em",
+        }}
+      >
+        {selected?.label}
+      </button>
+      <Dropdown
+        id={`${id}-list`}
+        placement="bottom-start"
+        padding={4}
+        open={open}
+        onOpenChange={setOpen}
+        style={{ margin: 0, maxWidth: 360, maxHeight: "min(360px, 60vh)", overflowY: "auto", "--bic-dropdown-item-size": "2.25rem", "--bic-dropdown-item-padding": "6px 12px" } as React.CSSProperties}
+      >
+        <DropdownList>
+          {options.map((option, index) => (
+            <Fragment key={option.value}>
+              {option.group && option.group !== options[index - 1]?.group && (
+                <li role="presentation" style={{ padding: "8px 12px 2px", fontSize: "0.75rem", fontWeight: 700, color: "var(--bi-color-neutral-text-secondary)" }}>
+                  {option.group}
+                </li>
+              )}
+              <DropdownItem>
+                <DropdownButton
+                  aria-current={option.value === value ? "true" : undefined}
+                  style={{ height: "auto", whiteSpace: "normal", textAlign: "left", fontWeight: option.value === value ? 700 : undefined, background: option.value === value ? "var(--bi-primary-5)" : undefined }}
+                  onClick={() => {
+                    onChange(option.value);
+                    setOpen(false);
+                  }}
+                >
+                  {option.label}
+                </DropdownButton>
+              </DropdownItem>
+            </Fragment>
+          ))}
+        </DropdownList>
+      </Dropdown>
+    </div>
   );
 }
 
@@ -4896,37 +5434,23 @@ export default function Result() {
       <SummaryToc />
       <div style={{ flex: 1, minWidth: 0 }}>
       <section>
-        <h2 id="soketest" style={{ scrollMarginTop: 16, margin: "0 0 12px", fontFamily: "var(--bi-font-family-brand)", fontSize: "2rem", lineHeight: 1.2, color: "var(--bi-color-primary-text)" }}>Fagområdequiz</h2>
-        <SearchTest />
-        <style>{`
-          .bi-button.grade-toggle { --bic-button-size: 0; --bic-button-padding-block: 0.125rem; --bic-button-padding-inline: 0.75rem; }
-          .grade-toggle[aria-expanded="true"]:not(:focus-visible) { box-shadow: none; }
-        `}</style>
-        <div style={{ display: "flex", justifyContent: "center", margin: "12px 0 0" }}>
-          <Button className="grade-toggle" size="medium" variant="text" aria-expanded={showGrades} aria-controls="grade-preview" onClick={() => setShowGrades((value) => !value)}>
-            {showGrades ? "Skjul" : "Vis"} oversikt over karakterer
-            <ChevronDownIcon
-              aria-hidden="true"
-              style={{ width: "var(--bi-icon-large)", height: "var(--bi-icon-large)", transform: showGrades ? "rotate(180deg)" : "none", transition: "transform 0.2s ease" }}
-            />
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, margin: "0 0 12px" }}>
+          <h2 id="soketest" style={{ scrollMarginTop: 16, margin: 0, fontFamily: "var(--bi-font-family-brand)", fontSize: "2rem", lineHeight: 1.2, color: "var(--bi-color-primary-text)" }}>Fagområdequiz</h2>
+          <style>{`
+            .bi-button.grade-toggle { --bic-button-size: 0; --bic-button-padding-block: 0.125rem; --bic-button-padding-inline: 0.75rem; }
+          `}</style>
+          <Button className="grade-toggle" size="medium" variant="text" aria-haspopup="dialog" onClick={() => setShowGrades(true)}>
+            Vis oversikt over karakterer
           </Button>
         </div>
-        <div
-          id="grade-preview"
-          inert={!showGrades}
-          style={{
-            display: "grid",
-            gridTemplateRows: showGrades ? "1fr" : "0fr",
-            opacity: showGrades ? 1 : 0,
-            transition: "grid-template-rows 0.35s ease, opacity 0.25s ease",
-          }}
-        >
-          <div style={{ minHeight: 0, overflow: "hidden" }}>
-            <div style={{ paddingTop: 12 }}>
-              <GradePreview />
-            </div>
-          </div>
-        </div>
+        <SearchTest />
+        <Dialog open={showGrades} onClose={() => setShowGrades(false)} style={{ width: "min(1100px, 92vw)", maxWidth: "92vw", background: "var(--bi-basic-white)" }}>
+          <DialogHeader>Oversikt over karakterer</DialogHeader>
+          <DialogContent>
+            <GradePreview />
+          </DialogContent>
+          <DialogCloseButton aria-label="Lukk" />
+        </Dialog>
       </section>
 
       <section style={{ margin: "48px 0 0" }}>
@@ -4935,11 +5459,15 @@ export default function Result() {
       </section>
 
       <section style={{ margin: "48px 0 0" }}>
-        <h2 style={{ margin: "0 0 8px", fontFamily: "var(--bi-font-family-brand)", fontSize: "2rem", lineHeight: 1.2, color: "var(--bi-color-primary-text)" }}>Forklaring</h2>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, margin: "0 0 8px" }}>
+          <h2 style={{ margin: 0, fontFamily: "var(--bi-font-family-brand)", fontSize: "2rem", lineHeight: 1.2, color: "var(--bi-color-primary-text)" }}>Innsikt</h2>
+          <InsightPresentation />
+        </div>
 
         <div style={summaryBox}>
         <Carousel
-          heading={<h3 id="utfordringer" style={{ ...summaryPartHeading, margin: 0 }}>Utfordringer med nåværende løsning</h3>}
+          deck={{ id: "utfordringer", title: "Utfordringer" }}
+          heading={<h3 id="utfordringer" style={{ ...summaryPartHeading, margin: 0 }}>Utfordringer</h3>}
           slides={[
             { title: "Store og ujevne grupper", content: <ChallengesStructureSlide only={1} /> },
             { title: "Mange mangler fagområde", content: <ChallengesStructureSlide only={2} /> },
@@ -4948,163 +5476,24 @@ export default function Result() {
             { title: "Navn som er uklare eller gjemmer innhold", content: <ChallengesContentSlide only={5} /> },
             { title: "Fagområder som overlapper", content: <ChallengesContentSlide only={6} /> },
             { title: "Ingen hovedplassering", content: <ChallengesPlacementSlide only={7} /> },
-            { title: "Lite synlig i søk", content: <ChallengesPlacementSlide only={8} /> },
+            { title: "Ingen hovedplassering -> Gjentagende lister", content: <RepeatedListsSlide /> },
+            { title: "Interne regler", content: <ChallengesPlacementSlide only={8} /> },
+            { title: "Manuelle fagområder og kategorier", content: <ChallengesPlacementSlide only={9} /> },
+            { title: "Lite synlig i søk", content: <ChallengesPlacementSlide only={10} /> },
           ]}
         />
         </div>
 
         <div style={summaryBox}>
         <Carousel
-          heading={<h3 id="hva-gjores" style={{ ...summaryPartHeading, margin: 0 }}>Hva gjøres?</h3>}
+          deck={{ id: "hva-gjores", title: "Hva bør gjøres?" }}
+          heading={<h3 id="hva-gjores" style={{ ...summaryPartHeading, margin: 0 }}>Hva bør gjøres?</h3>}
           slides={[
-            {
-              title: "Nye fagområder i fem steg",
-              content: <StepsSlide />,
-            },
-            {
-              title: "Fagområder med nytt navn",
-              content: (
-        <ChangeGroup>
-          <ChangeRow
-            from="Finans, økonomi og styring"
-            fromKind="old"
-            to={[{ label: "Finans, økonomi og regnskap", count: areaCount("Finans, økonomi og regnskap") }]}
-            note={whyRenamed("Finans, økonomi og styring")}
-          />
-          <ChangeRow
-            from="Digitalisering og Analytics"
-            fromKind="old"
-            to={[{ label: "KI, digitalisering og analytics", count: areaCount("KI, digitalisering og analytics") }]}
-            note={whyRenamed("Digitalisering og Analytics")}
-          />
-          <ChangeRow
-            from={"Organisasjonsutvikling og\nHuman Resource Management"}
-            fromKind="old"
-            to={[{ label: "HR og organisasjonsutvikling", count: areaCount("HR og organisasjonsutvikling") }]}
-            note={whyRenamed("Organisasjonsutvikling og Human Resource Management")}
-          />
-          <ChangeRow
-            from="Eiendom, varehandel og forretningsjus"
-            fromKind="old"
-            to={[{ label: "Juss, skatt og eiendom", count: areaCount("Juss, skatt og eiendom") }]}
-            note={whyRenamed("Eiendom, varehandel og forretningsjus")}
-          />
-          <ChangeRow
-            from="Ledelse"
-            fromKind="old"
-            to={[{ label: "Ledelse og strategi", count: areaCount("Ledelse og strategi") }]}
-            note={whyRenamed("Ledelse")}
-          />
-          <ChangeRow
-            from="Strategi, innovasjon og bærekraft"
-            fromKind="old"
-            to={[{ label: "Innovasjon, bærekraft og logistikk", count: areaCount("Innovasjon, bærekraft og logistikk") }]}
-            note={whyRenamed("Strategi, innovasjon og bærekraft")}
-          />
-          <ChangeRow
-            from="Markedsføring, kommunikasjon og kultur"
-            fromKind="same"
-            equal
-            to={[{ label: "Markedsføring, kommunikasjon og kultur", count: areaCount("Markedsføring, kommunikasjon og kultur") }]}
-            toKind="same"
-          />
-        </ChangeGroup>
-              ),
-            },
-            {
-              title: "Fjernede fagområder",
-              content: (
-        <ChangeGroup>
-          <SplitRow
-            from={[{ label: "Offentlig sektor", kind: "removed" }]}
-            color="#e41100"
-            to={[
-              {
-                label: "Helse, skole og barnehage",
-                count: areaCount("Helse, skole og barnehage"),
-                note: `Offentlig sektor er ikke et fag, og de ${wasIn("Offentlig sektor")} studiene og kursene handlet om svært ulike temaer. De er nå fordelt etter faget de handler om. ${originNote("Helse, skole og barnehage")} Helse, skole og barnehage er egne og vanlige fagfelt som nå er synlige i navnet. «Juss for ledere» ligger her, med Juss, skatt og eiendom og Ledelse og strategi som ekstra.`,
-              },
-              {
-                label: "Sikkerhet og beredskap",
-                count: areaCount("Sikkerhet og beredskap"),
-                note: `${originNote("Sikkerhet og beredskap")} Sikkerhet og beredskap er et eget og vanlig fagfelt som før var skjult inne i Offentlig sektor.`,
-              },
-              {
-                label: "Juss, skatt og eiendom",
-                count: areaCount("Juss, skatt og eiendom"),
-                note: `${originNote("Juss, skatt og eiendom")} Skatt- og avgiftskursene ligger her, der skatt er et stort og vanlig søkeord som nå er synlig i navnet.`,
-              },
-            ]}
-          />
-          <ChangeRow
-            from="Prosjektledelse"
-            fromKind="removed"
-            arrowColor="#e41100"
-            to={[{ label: "Ledelse og strategi › Prosjektledelse (underkategori)" }]}
-            note={`Prosjektledelse hadde bare ${wasIn("Prosjektledelse")} studier og kurs, for lite til å være et eget fagområde. Prosjektledelse er en del av ledelse og overlapper mye med det, så det er nå en underkategori i Ledelse og strategi. Der finner de som søker på ledelse det lettere, og ${placedInSub("Ledelse og strategi", "Prosjektledelse")} studier og kurs har underkategorien.`}
-          />
-          <ChangeRow
-            from="Internasjonal Business"
-            fromKind="removed"
-            arrowColor="#e41100"
-            to={[
-              { label: "Markedsføring, kommunikasjon og kultur › Kultur og internasjonal business" },
-              { label: "Ledelse og strategi" },
-              { label: "Finans, økonomi og regnskap" },
-            ]}
-            note={`De ${wasIn("Internasjonal Business")} studiene og kursene er fordelt på tre fagområder etter faget de handler om. Internasjonal profil er en egenskap ved studiet og ikke et fagområde, og var for lite til å være et eget fagområde. Kultur og internasjonal business er nå en underkategori i Markedsføring, kommunikasjon og kultur, med ${placedInSub("Markedsføring, kommunikasjon og kultur", "Kultur og internasjonal business")} studier og kurs.`}
-          />
-        </ChangeGroup>
-              ),
-            },
-            {
-              title: "Underkategorier og begrunnelse",
-              content: (
-                <div style={{ display: "grid", gap: 40 }}>
-                  {areaTree.map(({ area }) => (
-                    <AreaSubcategorySlide key={area} area={area} />
-                  ))}
-                </div>
-              ),
-            },
-            {
-              title: "Tverrgående studier og kurs har egne underkategorier",
-              content: <CrossCuttingSlide />,
-            },
-            {
-              title: "Status",
-              content: (
-        <StatusOverview rows={summaryRows} />
-              ),
-            },
-            {
-              title: "Engelske navn",
-              content: (
-        <>
-                <p style={{ margin: "0 0 12px", color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.9375rem" }}>
-          Forslag til engelske navn, basert på begreper som allerede brukes i titlene på studiene og kurs.
-        </p>
-        <table style={{ width: "100%", maxWidth: 720, borderCollapse: "collapse", background: "var(--bi-basic-white)", border: "1px solid var(--bi-color-neutral-stroke-subtle)", fontSize: "0.9375rem" }}>
-          <tbody>
-            {englishNames.map(({ area, subcategories }) => (
-              <Fragment key={area.no}>
-                <tr style={{ background: "var(--bi-primary-5)", color: "var(--bi-color-primary-text-accent)", fontWeight: 700 }}>
-                  <td style={{ padding: "5px 12px", width: "50%" }}>{area.no}</td>
-                  <td style={{ padding: "5px 12px" }}>{area.en}</td>
-                </tr>
-                {subcategories.map((sub) => (
-                  <tr key={sub.no} style={{ borderTop: "1px solid var(--bi-color-neutral-stroke-subtle)" }}>
-                    <td style={{ padding: "3px 12px", color: "var(--bi-color-neutral-text-secondary)" }}>{sub.no}</td>
-                    <td style={{ padding: "3px 12px" }}>{sub.en}</td>
-                  </tr>
-                ))}
-              </Fragment>
-            ))}
-          </tbody>
-        </table>
-        </>
-              ),
-            },
+            { title: "Færre og tydeligere fagområder", content: <StepsSlide only={1} /> },
+            { title: "Ett hovedfagområde for alle", content: <StepsSlide only={2} /> },
+            { title: "Fagområder lagt til, fjernet eller flyttet", content: <StepsSlide only={3} /> },
+            { title: "Underkategorier i alle fagområder", content: <StepsSlide only={4} /> },
+            { title: "Én underkategori per fagområde", content: <StepsSlide only={5} /> },
           ]}
         />
         </div>
@@ -5115,8 +5504,29 @@ export default function Result() {
 
         <div style={summaryBox}>
         <Carousel
+          deck={{ id: "oversikt-endringer", title: "Hvordan ser dette ut?" }}
           heading={<h3 id="oversikt-endringer" style={{ ...summaryPartHeading, margin: 0 }}>Hvordan ser dette ut?</h3>}
           slides={[
+            {
+              title: "Oversikt over fagområder og underkategorier",
+              content: <AreaOverviewSlide />,
+            },
+            {
+              title: "Fordeling av fagområder",
+              content: <DistributionSlide level="areas" />,
+            },
+            {
+              title: "Fordeling av underkategorier",
+              content: <DistributionSlide level="subs" />,
+            },
+            {
+              title: "Fordeling per bransje",
+              content: <IndustryDistribution />,
+            },
+            {
+              title: "Fordeling per nivå: fagområder",
+              content: <LevelDistribution />,
+            },
             {
               title: "Migrering av fagområder",
               content: <BeforeAfterSankey />,
@@ -5126,218 +5536,27 @@ export default function Result() {
               content: <SubcategoryMigrationSankey />,
             },
             {
-              title: "Før og nå",
+              title: "Skisse: Deltidskurs på masternivå",
               content: (
-        <BeforeAfterOverview />
+                <SketchSlide
+                  src={sketchMasterImage}
+                  width={3400}
+                  height={3694}
+                  alt="Skisse av siden Deltidskurs på masternivå"
+                  text="Slik kan «Deltidskurs på masternivå» se ut med det nye forslaget. Kursene er gruppert etter hovedfagområde og står bare i én liste, i stedet for å gjentas i hvert fagområde de lå i."
+                />
               ),
             },
             {
-              title: "Fagområder og underkategorier",
+              title: "Skisse: Fagområdeside for Finans, økonomi og regnskap",
               content: (
-        <>
-        <p style={{ margin: "0 0 12px", color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.9375rem" }}>
-          {summaryRows.length} studier og kurs fordelt på {areaTree.length} fagområder og {subcategoryCount} underkategorier. Tallene viser
-          hvor mange studier og kurs som har fagområdet eller underkategorien som hovedplassering, og hvor mange som har det som ekstra.
-        </p>
-        <div style={{ display: "flex", gap: 16, margin: "0 0 16px", color: "var(--bi-color-neutral-text)", fontSize: "0.8125rem" }}>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-            <span style={{ width: 9, height: 9, borderRadius: 2, background: treeColors.mainArea }} />
-            Hovedfagområde
-          </span>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-            <span style={{ width: 9, height: 9, borderRadius: 2, background: treeColors.extraArea }} />
-            Ekstra fagområde
-          </span>
-        </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", columnGap: 64, alignItems: "start" }}>
-          {treeColumns.map((column, columnIndex) => (
-            <div key={columnIndex}>
-          {column.map(({ area, main, extra, subs }) => (
-            <div key={area} style={{ marginBottom: 20 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <strong style={{ flex: "0 0 320px", color: "var(--bi-color-primary-text-accent)", whiteSpace: "nowrap" }}>{area}</strong>
-                <TreeNumbers main={main} extra={extra} bold />
-                <TreeBar main={main} extra={extra} height={14} mainColor={treeColors.mainArea} extraColor={treeColors.extraArea} />
-              </div>
-              <div style={{ margin: "4px 0 0 10px" }}>
-                {subs.map(([name, { main: subMain, extra: subExtra }], index) => (
-                  <div
-                    key={name}
-                    style={{
-                      position: "relative",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 12,
-                      paddingTop: 4,
-                      paddingBottom: 4,
-                    }}
-                  >
-                    <span
-                      style={{
-                        position: "absolute",
-                        left: 0,
-                        top: 0,
-                        bottom: index === subs.length - 1 ? "50%" : 0,
-                        width: 2,
-                        background: treeLine,
-                      }}
-                    />
-                    <span
-                      style={{
-                        flex: "0 0 18px",
-                        height: 2,
-                        background: treeLine,
-                        marginTop: 0,
-                      }}
-                    />
-                    <span style={{ flex: "0 0 280px" }}>{name}</span>
-                    <TreeNumbers main={subMain} extra={subExtra} />
-                    <TreeBar main={subMain} extra={subExtra} height={8} mainColor={treeColors.mainSub} extraColor={treeColors.extraSub} />
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
-            </div>
-          ))}
-        </div>
-
-        </>
-              ),
-            },
-            {
-              title: "Størrelse og fordeling per fagområde",
-              content: <AreaSizeBars />,
-            },
-            {
-              title: "Hoved og ekstra per fagområde",
-              content: <AreaMainExtraBars />,
-            },
-            {
-              title: "Overlapp og koblinger",
-              content: (
-        <OverlapSection />
-              ),
-            },
-            {
-              title: "Fordeling per nivå",
-              content: (
-        <>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "24px 64px" }}>
-          {levelTrees.map(({ key, label, list, count, tree }) => {
-            const split = levelSplits[key];
-            const largestShare = Math.max(...tree.map(({ main }) => main / count));
-            return (
-              <div key={key}>
-                <div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 8, whiteSpace: "nowrap" }}>
-                  <span style={{ fontWeight: 700, color: "var(--bi-color-primary-text-accent)" }}>
-                    {label} ({count})
-                  </span>
-                  {split?.map(({ key: splitKey, label: levelLabel, color }) => (
-                      <span key={splitKey} style={{ display: "inline-flex", alignItems: "center", gap: 4, color: "var(--bi-color-neutral-text)", fontSize: "0.8125rem" }}>
-                        <span style={{ width: 9, height: 9, borderRadius: 2, background: color, boxShadow: hairline(color) }} />
-                        {levelLabel}
-                      </span>
-                    ))}
-                </div>
-                {[...tree]
-                  .sort((x, y) => y.main - x.main || x.area.localeCompare(y.area, "nb"))
-                  .map(({ area, main }) => (
-                    <div key={area} style={{ display: "flex", alignItems: "center", gap: 12, padding: "3px 0" }}>
-                      <span style={{ flex: "0 0 290px", whiteSpace: "nowrap" }}>{area}</span>
-                      <span style={{ flex: "0 0 84px", whiteSpace: "nowrap", textAlign: "right" }}>
-                        {main} <span style={{ color: "var(--bi-color-neutral-text-secondary)" }}>({Math.round((main / count) * 100)} %)</span>
-                      </span>
-                      <div style={{ flex: 1, display: "flex" }}>
-                        {(split
-                          ? split.map(({ match, color }) => ({
-                              color,
-                              value: list.filter((row) => row[0] === area && match(row)).length,
-                            }))
-                          : [{ color: treeColors.mainArea, value: main }]
-                        )
-                          .filter(({ value }) => value > 0)
-                          .map(({ color, value }, index, segments) => (
-                            <div
-                              key={color}
-                              style={{
-                                width: `${(value / count / largestShare) * 100}%`,
-                                minWidth: 4,
-                                height: 14,
-                                background: color,
-                                boxShadow: hairline(color),
-                                borderRight: index < segments.length - 1 ? "2px solid var(--bi-basic-white)" : undefined,
-                                boxSizing: "border-box",
-                                borderRadius: `${index === 0 ? 7 : 0}px ${index === segments.length - 1 ? 7 : 0}px ${
-                                  index === segments.length - 1 ? 7 : 0
-                                }px ${index === 0 ? 7 : 0}px`,
-                              }}
-                            />
-                          ))}
-                      </div>
-                    </div>
-                  ))}
-              </div>
-            );
-          })}
-        </div>
-
-        </>
-              ),
-            },
-            {
-              title: "Studier og kurs per bransje",
-              content: (
-        <>
-        <p style={{ margin: "0 0 12px", color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.9375rem" }}>
-          Studier og kurs som retter seg mot en bestemt bransje. Bransjen er avledet av nettadressen (bransjeprogram og målgruppeprogram
-          på bi.no), tittelen og beskrivelsen, ikke fra et eget bransjefelt hos BI. Studier uten tydelig bransje er ikke med.
-        </p>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 24 }}>
-          {industryGroups.map(({ industry, list }) => {
-            const byArea = [...new Set(list.map((row) => row[0]))]
-              .map((area) => ({ area, rows: list.filter((row) => row[0] === area).sort((a, b) => a[2].localeCompare(b[2], "nb")) }))
-              .sort((a, b) => b.rows.length - a.rows.length || a.area.localeCompare(b.area, "nb"));
-            return (
-              <div key={industry} style={{ background: "var(--bi-basic-white)", border: "1px solid var(--bi-color-neutral-stroke-subtle)", borderRadius: 8, padding: 20 }}>
-                <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, marginBottom: 12 }}>
-                  <strong style={{ fontSize: "1.125rem", color: "var(--bi-color-primary-text-accent)" }}>{industry}</strong>
-                  <span style={{ color: "var(--bi-color-neutral-text-secondary)" }}>{list.length} studier og kurs</span>
-                </div>
-                <div style={{ display: "flex", height: 14, borderRadius: 7, overflow: "hidden", marginBottom: 16, background: "var(--bi-color-neutral-stroke-subtle)" }}>
-                  {byArea.map(({ area, rows: areaList }, index) => (
-                    <div
-                      key={area}
-                      title={`${area}: ${areaList.length}`}
-                      style={{ flex: areaList.length, background: areaColor(area), boxShadow: hairline(areaColor(area)), borderRight: index < byArea.length - 1 ? "2px solid var(--bi-basic-white)" : undefined }}
-                    />
-                  ))}
-                </div>
-                <div style={{ display: "grid", gap: 14 }}>
-                  {byArea.map(({ area, rows: areaList }) => (
-                    <div key={area} style={{ borderLeft: `4px solid ${areaColor(area)}`, paddingLeft: 12 }}>
-                      <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 6 }}>
-                        <strong>{area}</strong>
-                        <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-                          <span style={{ width: 9, height: 9, borderRadius: 2, background: areaColor(area), boxShadow: hairline(areaColor(area)) }} />
-                          <strong>{areaList.length}</strong>
-                        </span>
-                      </div>
-                      <ul style={{ margin: 0, paddingLeft: 18, color: "var(--bi-color-neutral-text)" }}>
-                        {areaList.map((row) => (
-                          <li key={`${row[2]}-${row[3]}`}>
-                            {row[2]} <span style={{ color: "var(--bi-color-neutral-text-secondary)" }}>({row[3]})</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-        </>
+                <SketchSlide
+                  src={sketchFinansImage}
+                  width={3400}
+                  height={3678}
+                  alt="Skisse av fagområdesiden for Finans, økonomi og regnskap"
+                  text="Slik kan fagområdesiden for Finans, økonomi og regnskap se ut. Kursene er gruppert etter underkategoriene i forslaget, og både kurs med Finans som hovedfagområde og kurs med det som ekstra fagområde vises."
+                />
               ),
             },
           ]}
@@ -5375,67 +5594,32 @@ export default function Result() {
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(6, minmax(0, 1fr))", alignItems: "end", gap: 16, margin: "0 0 16px" }}>
-        <Selectfield fullwidth label="Nivå" value={levelFilter} onChange={(event) => setLevelFilter(event.target.value)}>
-          <option value="">Alle</option>
-          {levels.map((level) => (
-            <option key={level} value={level}>
-              {level}
-            </option>
-          ))}
-        </Selectfield>
-        <Selectfield fullwidth label="Bransje" value={industryFilter} onChange={(event) => setIndustryFilter(event.target.value)}>
-          <option value="">Alle</option>
-          {industries.map((industry) => (
-            <option key={industry} value={industry}>
-              {industry}
-            </option>
-          ))}
-        </Selectfield>
-        <Selectfield fullwidth label="Tidligere fagområde" value={previousFilter} onChange={(event) => setPreviousFilter(event.target.value)}>
-          <option value="">Alle</option>
-          {previousAreas.map((previous) => (
-            <option key={previous} value={previous}>
-              {previous === "–" ? "Manglet fagområde" : previous}
-            </option>
-          ))}
-        </Selectfield>
-        <Selectfield fullwidth label="Fagområde" value={areaFilter} onChange={(event) => setAreaFilter(event.target.value)}>
-          <option value="">Alle</option>
-          {areas.map((area) => (
-            <option key={area} value={area}>
-              {area}
-            </option>
-          ))}
-        </Selectfield>
-        <Selectfield fullwidth label="Underkategori" value={subcategoryFilter} onChange={(event) => setSubcategoryFilter(event.target.value)}>
-          <option value="">Alle</option>
-          {subcategoryGroups.map(({ area, subcategories }) => (
-            <optgroup key={area} label={area}>
-              {subcategories.map((entry) => (
-                <option key={entry} value={entry}>
-                  {entry.slice(area.length + 3)}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-        </Selectfield>
-        <Selectfield fullwidth label="Status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
-          <option value="">Alle</option>
-          {statusOrder.map((status) => (
-            <option key={status} value={status}>
-              {statusLabel(status)}
-            </option>
-          ))}
-        </Selectfield>
+        <FilterSelect label="Nivå" value={levelFilter} onChange={setLevelFilter} options={[{ value: "", label: "Alle" }, ...levels.map((level) => ({ value: level, label: level }))]} />
+        <FilterSelect label="Bransje" value={industryFilter} onChange={setIndustryFilter} options={[{ value: "", label: "Alle" }, ...industries.map((industry) => ({ value: industry, label: industry }))]} />
+        <FilterSelect
+          label="Tidligere fagområde"
+          value={previousFilter}
+          onChange={setPreviousFilter}
+          options={[{ value: "", label: "Alle" }, ...previousAreas.map((previous) => ({ value: previous, label: previous === "–" ? "Manglet fagområde" : previous }))]}
+        />
+        <FilterSelect label="Fagområde" value={areaFilter} onChange={setAreaFilter} options={[{ value: "", label: "Alle" }, ...areas.map((area) => ({ value: area, label: area }))]} />
+        <FilterSelect
+          label="Underkategori"
+          value={subcategoryFilter}
+          onChange={setSubcategoryFilter}
+          options={[
+            { value: "", label: "Alle" },
+            ...subcategoryGroups.flatMap(({ area, subcategories }) => subcategories.map((entry) => ({ value: entry, label: entry.slice(area.length + 3), group: area }))),
+          ]}
+        />
+        <FilterSelect label="Status" value={statusFilter} onChange={setStatusFilter} options={[{ value: "", label: "Alle" }, ...statusOrder.map((status) => ({ value: status, label: statusLabel(status) }))]} />
       </div>
 
       <style>{`.bi-button.reason-toggle { --bic-button-size: 0; --bic-button-padding-block: 0.125rem; --bic-button-padding-inline: 0.25rem; } .reason-toggle[aria-expanded="true"]:not(:focus-visible) { box-shadow: none; }
         .reason-spacer { transition: height 0.35s ease; }
         @media (prefers-reduced-motion: reduce) { .reason-spacer, .reason-spacer * { transition: none !important; } }
-        @keyframes skeleton-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
-        .skeleton-line { height: 12px; margin: 1px 0; border-radius: 6px; background: linear-gradient(90deg, var(--bi-color-neutral-stroke-subtle) 25%, var(--bi-neutral-5) 50%, var(--bi-color-neutral-stroke-subtle) 75%); background-size: 200% 100%; animation: skeleton-shimmer 1.6s ease-in-out infinite; }
-        @media (prefers-reduced-motion: reduce) { .skeleton-line { animation: none; } }`}</style>
-      <div style={{ width: "fit-content", minWidth: "100%" }}>
+`}</style>
+      <div style={{ width: "100%" }}>
       <table style={{ width: "100%", borderCollapse: "collapse" }}>
         <thead>
           <tr>
@@ -5500,7 +5684,7 @@ export default function Result() {
                         const [entryArea, entrySub] = entry.split(" › ");
                         return (
                           <div key={entry} style={{ marginBottom: 8 }}>
-                            <AreaWithSubcategory area={entryArea} subcategory={entrySub} muted={entryIndex > 0} />
+                            <AreaWithSubcategory area={entryArea} subcategory={entrySub} muted={entryIndex > 0} wrap />
                           </div>
                         );
                       })}
