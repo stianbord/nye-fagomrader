@@ -73,7 +73,7 @@ body {
 /* Selve resultatflaten. Ren hvit med god luft rundt, så et utsnitt herfra
    blir et rent skjermbilde av komponenten. */
 .canvas {
-  padding: 48px;
+  padding: 0;
   background: #ffffff;
 }
 

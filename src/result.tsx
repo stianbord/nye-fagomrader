@@ -1,5 +1,5 @@
 // --- generert kode ---
-import { Fragment, createContext, useContext, useEffect, useId, useRef, useState } from "react";
+import { Fragment, Suspense, createContext, lazy, useContext, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import biLogoWhite from "./assets/bi-logo-hvit.png";
 import biAccreditationWhite from "./assets/bi-akkreditering-hvit.png";
@@ -8,7 +8,7 @@ import sketchFinansImage from "./assets/skisse-finans.png";
 import manualListsImage from "./assets/bachelor-heltid-manuelle-lister.png";
 import ungroupedListImage from "./assets/bachelor-heltid-uten-grupper.png";
 import { Button, Dialog, DialogCloseButton, DialogContent, DialogHeader, Dropdown, DropdownButton, DropdownItem, DropdownList, Link, Badge, Search } from "@bi-digital/react";
-import { CheckThickIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, CrossThickIcon, RedoIcon } from "@bi-digital/icons";
+import { ArrowRightIcon, CheckThickIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, CrossThickIcon, RedoIcon } from "@bi-digital/icons";
 import { AreaIcon, AreaIconInSvg } from "./areaIcons";
 import { placementReasons } from "./placementReasons";
 
@@ -744,9 +744,9 @@ function StatusOverview({ rows: list }: { rows: Row[] }) {
   );
 }
 
-const cell = { padding: "8px 12px", textAlign: "left", verticalAlign: "top" } as const;
+export const cell = { padding: "8px 12px", textAlign: "left", verticalAlign: "top" } as const;
 
-const headCell = {
+export const headCell = {
   ...cell,
   position: "sticky",
   top: 0,
@@ -1045,7 +1045,7 @@ const treeColors = {
 
 const treeLine = "#d5dde4";
 
-type TocItem = { id: string; label: string; gap?: boolean; section?: string; area?: string };
+export type TocItem = { id: string; label: string; gap?: boolean; section?: string; area?: string };
 
 const tocAreas = [...new Set(rows.map(([area]) => area))].sort((a, b) => a.localeCompare(b, "nb"));
 const areaAnchor = (area: string) => `fagomrade-${area.toLowerCase().replace(/[^a-z0-9æøå]+/g, "-")}`;
@@ -1060,12 +1060,12 @@ const summaryToc: TocItem[] = [
   ...tocAreas.map((area, index) => ({ id: areaAnchor(area), label: area, area, section: index === 0 ? "Forslag til nye fagområder" : undefined })),
 ];
 
-function SummaryToc() {
-  const [active, setActive] = useState(summaryToc[0].id);
+export function SummaryToc({ items = summaryToc }: { items?: TocItem[] }) {
+  const [active, setActive] = useState(items[0].id);
   useEffect(() => {
     const update = () => {
-      let current = summaryToc[0].id;
-      for (const { id } of summaryToc) {
+      let current = items[0].id;
+      for (const { id } of items) {
         const top = document.getElementById(id)?.getBoundingClientRect().top;
         if (top !== undefined && top <= 120) current = id;
       }
@@ -1074,13 +1074,13 @@ function SummaryToc() {
     update();
     window.addEventListener("scroll", update, { passive: true });
     return () => window.removeEventListener("scroll", update);
-  }, []);
+  }, [items]);
   return (
     <nav
       aria-label="Innhold"
-      style={{ position: "sticky", top: 16, flex: "0 0 200px", maxHeight: "calc(100vh - 32px)", overflowY: "auto", paddingTop: 24 }}
+      style={{ position: "sticky", top: 16, flex: "0 0 200px", maxHeight: "calc(100vh - 32px)", overflowY: "auto", paddingTop: 8 }}
     >
-      {summaryToc.map(({ id, label, gap, section, area }) => (
+      {items.map(({ id, label, gap, section, area }) => (
         <Fragment key={id}>
           {section && (
             <div style={{ margin: "16px 0 8px 13px", fontSize: "0.75rem", fontWeight: 700, letterSpacing: "0.04em", textTransform: "uppercase", color: "var(--bi-color-neutral-text-secondary)" }}>
@@ -1122,7 +1122,7 @@ function SummaryToc() {
   );
 }
 
-const summaryHeading = {
+export const summaryHeading = {
   scrollMarginTop: 16,
   margin: "40px 0 12px",
   padding: "2px 0 2px 12px",
@@ -1132,8 +1132,8 @@ const summaryHeading = {
   lineHeight: 1.3,
   color: "var(--bi-color-neutral-text)",
 } as const;
-const summaryBox = { background: "var(--bi-color-neutral-surface)", borderRadius: "var(--bi-radius-xl)", padding: 24, margin: "24px 0 0" } as const;
-const summaryPartHeading = {
+export const summaryBox = { background: "var(--bi-color-neutral-surface)", borderRadius: "var(--bi-radius-xl)", padding: 24, margin: "24px 0 0" } as const;
+export const summaryPartHeading = {
   scrollMarginTop: 16,
   margin: "0 0 12px",
   fontFamily: "var(--bi-font-family-brand)",
@@ -1141,7 +1141,7 @@ const summaryPartHeading = {
   lineHeight: 1.2,
   color: "var(--bi-color-primary-text)",
 } as const;
-type Slide = { title: string; content: React.ReactNode };
+export type Slide = { title: string; content: React.ReactNode };
 
 /** Karuseller i Innsikt melder inn slidene sine her, så PPT-visningen kan vise alle som lysbilder i rekkefølgen under. */
 const insightDecks = new Map<string, { title: string; slides: Slide[] }>();
@@ -1149,9 +1149,9 @@ const insightListeners = new Set<() => void>();
 const insightOrder = ["utfordringer", "hva-gjores", "hvorfor", "oversikt-endringer"];
 
 /** Hvor mye innholdet er skalert i PPT-visningen. Verktøytips og målinger må dele på denne for å havne riktig. */
-const StageScaleContext = createContext(1);
+export const StageScaleContext = createContext(1);
 /** Sant når innholdet tegnes som lysbilde, så det kan velge et oppsett uten knapper. */
-const PresentationContext = createContext(false);
+export const PresentationContext = createContext(false);
 
 /** BIs PowerPoint-mal (16:9, 1920 × 1080): lysbildene tegnes i denne størrelsen og skaleres til skjermen. */
 const slideStage = { width: 1920, height: 1080 };
@@ -1377,7 +1377,7 @@ type SlideFrame =
   | { kind: "slide"; section: string; title: string; content: React.ReactNode; range?: PageRange; page: number; pages: number };
 
 /** Fullskjermvisning av alle slidene i Innsikt, ett lysbilde om gangen. */
-function InsightPresentation() {
+export function InsightPresentation({ order = insightOrder, coverTitle = "Forslag til nye fagområder", label = "PPT-visning av innsikt" }: { order?: string[]; coverTitle?: string; label?: string }) {
   const [open, setOpen] = useState(false);
   const [titleHeight, setTitleHeight] = useState(0);
   const [index, setIndex] = useState(0);
@@ -1391,11 +1391,11 @@ function InsightPresentation() {
       insightListeners.delete(listener);
     };
   }, []);
-  const allSlides = insightOrder.flatMap((id) => insightDecks.get(id)?.slides ?? []);
+  const allSlides = order.flatMap((id) => insightDecks.get(id)?.slides ?? []);
   let slideCounter = 0;
   const frames: SlideFrame[] = [
     { kind: "cover" },
-    ...insightOrder.flatMap((id, deckIndex): SlideFrame[] => {
+    ...order.flatMap((id, deckIndex): SlideFrame[] => {
       const deck = insightDecks.get(id);
       if (!deck) return [];
       return [
@@ -1469,12 +1469,12 @@ function InsightPresentation() {
           setOpen(true);
         }}
       >
-        PPT-visning av innsikt
+        {label}
       </Button>
       {open &&
         frame &&
         createPortal(
-          <div ref={overlayRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="PPT-visning av innsikt" style={{ position: "fixed", inset: 0, zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", background: "#001932", outline: "none" }}>
+          <div ref={overlayRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={label} style={{ position: "fixed", inset: 0, zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", background: "#001932", outline: "none" }}>
             <SlideMeasurer slides={allSlides} onMeasured={setPageMap} />
             <div style={{ position: "relative", width: slideStage.width * stageScale, height: slideStage.height * stageScale, overflow: "hidden" }}>
               <div
@@ -1497,7 +1497,7 @@ function InsightPresentation() {
                     {coverShapes}
                     {logoAt(989)}
                     <div style={{ position: "absolute", left: 1013, top: 504, width: 795, height: 231, display: "flex", alignItems: "flex-end" }}>
-                      <h1 style={{ ...frameTitleStyle, color: "#FFFFFF" }}>Forslag til nye fagområder</h1>
+                      <h1 style={{ ...frameTitleStyle, color: "#FFFFFF" }}>{coverTitle}</h1>
                     </div>
                     <img src={biAccreditationWhite} alt="" style={{ position: "absolute", left: 1013, top: 979, width: 265, height: 51 }} />
                   </>
@@ -1564,7 +1564,7 @@ const roundButtonStyle = (disabled: boolean) =>
     opacity: disabled ? 0.45 : 1,
   }) as React.CSSProperties;
 
-function Carousel({ slides, heading, deck }: { slides: Slide[]; heading: React.ReactNode; deck?: { id: string; title: string } }) {
+export function Carousel({ slides, heading, deck }: { slides: Slide[]; heading: React.ReactNode; deck?: { id: string; title: string } }) {
   const [rawIndex, setIndex] = useState(0);
   const [heights, setHeights] = useState<number[]>([]);
   const slideRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -3367,7 +3367,7 @@ function SketchSlide({ src, width, height, alt, text }: { src: string; width: nu
 }
 
 /** Illustrasjonsboksen i et trinn. I PPT-visningen skaleres hele boksen opp, med tekst og skisser, til den fyller bredden og høyden som er ledig. */
-function StepVisual({ children }: { children: React.ReactNode }) {
+export function StepVisual({ children }: { children: React.ReactNode }) {
   const inPresentation = useContext(PresentationContext);
   const stageScale = useContext(StageScaleContext);
   const outerRef = useRef<HTMLDivElement>(null);
@@ -3441,7 +3441,7 @@ function createStepKit() {
         <div style={{ position: "relative", boxSizing: "border-box", width: "100%", height: hasLabel && text ? 34 : 26, borderRadius: 5, ...styles }}>
           {variant === "removed" && <span style={{ position: "absolute", left: 6, right: 6, top: hasLabel ? "calc(50% + 4px)" : "50%", height: 2, background: "var(--bi-alert-60)" }} />}
           {text && (
-            <span style={{ position: "absolute", left: 8, right: 6, top: hasLabel ? "calc(50% + 4px)" : "50%", transform: "translateY(-50%)", fontSize: "0.75rem", lineHeight: 1.35, color: variant === "removed" || variant === "missing" ? "var(--bi-alert-80)" : variant === "main" ? "var(--bi-basic-white)" : "var(--bi-color-neutral-text-secondary)", whiteSpace: "nowrap", overflow: "hidden" }}>{text}</span>
+            <span style={{ position: "absolute", left: 8, right: 6, top: hasLabel ? "calc(50% + 4px)" : "50%", transform: "translateY(-50%)", fontSize: "0.75rem", lineHeight: 1.35, color: variant === "removed" || variant === "missing" ? "var(--bi-alert-80)" : variant === "main" ? "var(--bi-basic-white)" : variant === "new" ? "var(--bi-color-primary-text-accent)" : variant === "merged" ? "var(--bi-warning-80)" : "var(--bi-color-neutral-text-secondary)", whiteSpace: "nowrap", overflow: "hidden" }}>{text}</span>
           )}
         </div>
       </div>
@@ -4558,6 +4558,7 @@ function WhyBetter() {
                       <figcaption style={{ color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.8125rem" }}>Uten grupper: alle studiene i én lang liste</figcaption>
                       <img src={ungroupedListImage} width={1408} height={1264} alt="Alle bachelorstudier på heltid i én lang liste uten grupper" style={{ display: "block", width: "100%", height: "auto", borderRadius: 8, border: "1px solid var(--bi-color-neutral-stroke-subtle)" }} />
                     </figure>
+                    <ArrowRightIcon aria-hidden="true" style={{ flex: "none", alignSelf: "center", width: 32, height: 32, color: "#0b4db4" }} />
                     <figure style={{ flex: "2868 1 0", margin: 0, display: "grid", gap: 6, minWidth: 0 }}>
                       <figcaption style={{ color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.8125rem" }}>Med grupper: samme studier, gruppert etter hovedfagområde</figcaption>
                       <img src={manualListsImage} width={2868} height={1368} alt="Bachelorstudier på heltid gruppert i lister med overskrifter" style={{ display: "block", width: "100%", height: "auto", borderRadius: 8, border: "1px solid var(--bi-color-neutral-stroke-subtle)" }} />
@@ -5314,10 +5315,10 @@ function PlacementReasons({ row }: { row: Row }) {
   );
 }
 
-type FilterOption = { value: string; label: string; group?: string };
+export type FilterOption = { value: string; label: string; group?: string };
 
 /** Egen nedtrekksliste som åpner rett under knappen, siden nettleserens innebygde liste kan bli feil plassert og skalert. */
-function FilterSelect({ label, value, onChange, options }: { label: string; value: string; onChange: (value: string) => void; options: FilterOption[] }) {
+export function FilterSelect({ label, value, onChange, options }: { label: string; value: string; onChange: (value: string) => void; options: FilterOption[] }) {
   const id = useId();
   const [open, setOpen] = useState(false);
   const selected = options.find((option) => option.value === value);
@@ -5385,7 +5386,7 @@ function FilterSelect({ label, value, onChange, options }: { label: string; valu
   );
 }
 
-export default function Result() {
+function FagomraderPage() {
   const [query, setQuery] = useState("");
   const [showGrades, setShowGrades] = useState(false);
   const [areaFilter, setAreaFilter] = useState("");
@@ -5429,7 +5430,7 @@ export default function Result() {
   const matchCount = rows.filter(matchesQuery).length;
 
   return (
-    <div style={{ padding: 24, maxWidth: 1600, margin: "0 auto" }}>
+    <>
       <div style={{ display: "flex", alignItems: "flex-start", gap: 24 }}>
       <SummaryToc />
       <div style={{ flex: 1, minWidth: 0 }}>
@@ -5709,6 +5710,140 @@ export default function Result() {
       </div>
       </div>
       </div>
+      </div>
+    </>
+  );
+}
+
+/** Lastes først når delen åpnes. Den henter selv ting fra denne filen, så en vanlig import ville gitt en sirkel. */
+const InformationArchitecturePage = lazy(() => import("./informasjonsarkitektur"));
+
+const pageViews = [
+  { id: "fagomrader", label: "Fagområder" },
+  { id: "informasjonsarkitektur", label: "Informasjonsarkitektur" },
+] as const;
+type PageView = (typeof pageViews)[number]["id"];
+
+/** Innholdet står ved siden av innholdsfortegnelsen (200 px + 24 px luft), og menyen midtstilles over innholdet. */
+const pageSidePadding = 72;
+const tocOffset = 224;
+
+const viewFromUrl = (): PageView => (new URLSearchParams(window.location.search).get("side") === "informasjonsarkitektur" ? "informasjonsarkitektur" : "fagomrader");
+
+/** Toppmeny låst øverst på siden. Valget ligger i adressen (?side=…), og chipen glir mellom valgene. */
+function PageSwitch({ view, onChange }: { view: PageView; onChange: (view: PageView) => void }) {
+  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [chip, setChip] = useState<{ left: number; width: number } | null>(null);
+  const [animate, setAnimate] = useState(false);
+  useEffect(() => {
+    const measure = () => {
+      const tab = tabRefs.current[view];
+      if (tab) setChip({ left: tab.offsetLeft, width: tab.offsetWidth });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    Object.values(tabRefs.current).forEach((tab) => tab && observer.observe(tab));
+    return () => observer.disconnect();
+  }, [view]);
+  useEffect(() => {
+    // Første plassering skal ikke animeres, ellers glir chipen inn fra venstre ved innlasting
+    const frame = requestAnimationFrame(() => setAnimate(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  const move = (event: React.KeyboardEvent, index: number) => {
+    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+    event.preventDefault();
+    const next = pageViews[(index + (event.key === "ArrowRight" ? 1 : -1) + pageViews.length) % pageViews.length];
+    onChange(next.id);
+    tabRefs.current[next.id]?.focus();
+  };
+  return (
+    <header style={{ background: "var(--bi-basic-white)", borderBottom: "1px solid var(--bi-color-neutral-stroke-subtle)" }}>
+      <style>{`
+        .page-switch-tab:focus-visible { outline: 2px solid var(--bi-color-primary-stroke-accent); outline-offset: 2px; }
+        @media (prefers-reduced-motion: reduce) { .page-switch-chip { transition: none !important; } }
+      `}</style>
+      <div style={{ boxSizing: "border-box", height: 64, maxWidth: 1600, margin: "0 auto", padding: `0 ${pageSidePadding}px 0 ${pageSidePadding + tocOffset}px`, display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <div role="tablist" aria-label="Velg del" style={{ position: "relative", display: "inline-flex", padding: 4, borderRadius: 999, background: "var(--bi-neutral-10)" }}>
+          {chip && (
+            <span
+              aria-hidden="true"
+              className="page-switch-chip"
+              style={{
+                position: "absolute",
+                top: 4,
+                bottom: 4,
+                left: 0,
+                width: chip.width,
+                transform: `translateX(${chip.left}px)`,
+                borderRadius: 999,
+                background: "var(--bi-primary-50)",
+                transition: animate ? "transform 320ms cubic-bezier(0.4, 0, 0.2, 1), width 320ms cubic-bezier(0.4, 0, 0.2, 1)" : "none",
+              }}
+            />
+          )}
+          {pageViews.map(({ id, label }, index) => (
+            <button
+              key={id}
+              ref={(element) => {
+                tabRefs.current[id] = element;
+              }}
+              id={`side-${id}`}
+              className="page-switch-tab"
+              type="button"
+              role="tab"
+              aria-selected={view === id}
+              aria-controls="side-innhold"
+              tabIndex={view === id ? 0 : -1}
+              onClick={() => onChange(id)}
+              onKeyDown={(event) => move(event, index)}
+              style={{
+                position: "relative",
+                padding: "8px 22px",
+                border: 0,
+                borderRadius: 999,
+                background: "transparent",
+                color: view === id ? "var(--bi-basic-white)" : "var(--bi-color-neutral-text-secondary)",
+                font: "inherit",
+                fontSize: "1rem",
+                lineHeight: 1.4,
+                fontWeight: 700,
+                cursor: "pointer",
+                transition: "color 200ms ease",
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+    </header>
+  );
+}
+
+export default function Result() {
+  const [view, setView] = useState<PageView>(viewFromUrl);
+  const choose = (next: PageView) => {
+    if (next === view) return;
+    const url = new URL(window.location.href);
+    if (next === "fagomrader") url.searchParams.delete("side");
+    else url.searchParams.set("side", next);
+    url.hash = "";
+    window.history.replaceState(null, "", url);
+    setView(next);
+    window.scrollTo({ top: 0 });
+  };
+  return (
+    <div>
+      <PageSwitch view={view} onChange={choose} />
+      <div id="side-innhold" role="tabpanel" aria-labelledby={`side-${view}`} style={{ maxWidth: 1600, margin: "0 auto", padding: `24px ${pageSidePadding}px 72px` }}>
+        {view === "fagomrader" ? (
+          <FagomraderPage />
+        ) : (
+          <Suspense fallback={null}>
+            <InformationArchitecturePage />
+          </Suspense>
+        )}
       </div>
     </div>
   );

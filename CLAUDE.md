@@ -32,6 +32,7 @@ src/
   main.tsx      # Entry point
   App.tsx       # The only page: toolbar + result canvas
   result.tsx    # GENERATED — the latest result, overwritten on every run
+  informasjonsarkitektur.tsx  # "Informasjonsarkitektur" tab (lazy-loaded from result.tsx); content lives in src/ia/
   index.css     # Global styles (deliberately neutral, not BI-branded)
 public/         # Public assets served at root
 ```
