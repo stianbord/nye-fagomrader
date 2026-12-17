@@ -1,35 +1,105 @@
+import type { ReactNode, SVGProps } from "react";
+import { CalendarStartDateIcon, CheckmarkSmallIcon, ClockIcon, CreditCardIcon, DocumentIcon, EllipseFilledIcon, EllipseHalfIcon, HomeIcon } from "@bi-digital/icons";
 import { AreaIcon } from "../areaIcons";
 import { areaNames } from "./data";
+import { VerdictMark, type Verdict } from "./process";
 import { ArrowRight, Caption, Panel, Tag, TextAndVisual, TextThenWide, accent, ink, line, muted } from "./ui";
 
-function StudyFormSlide() {
-  const rows = [
-    { what: "Tid", heltid: "Som en vanlig arbeidsuke, ofte 35–40 timer", deltid: "Ofte 15–20 timer, ved siden av jobb" },
-    { what: "Finansiering", heltid: "Lån og stipend fra Lånekassen", deltid: "Egen side: «Finansiering av deltidsutdanning»" },
-    { what: "Søknad", heltid: "Egen side: «Hvordan søke studieplass heltid»", deltid: "Egen side: «Hvordan søke studieplass deltid»" },
-    { what: "Oppstart", heltid: "Prioriterte søknadsfrister for bachelor og master", deltid: "Høst og vår, og man kan søke gjennom hele året" },
+/** Hvorfor studieform må kommuniseres tydelig: studieformen avgjør om tilbudet passer i livet til brukeren. */
+/** Laptop-ikonet fra Phosphor Icons (regular, MIT-lisens), uten hakket øverst, slik Nettstudier ser ut i strukturbildet. */
+function LaptopIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="1em" height="1em" fill="currentColor" {...props}>
+      <path d="M232,168h-8V72a24,24,0,0,0-24-24H56A24,24,0,0,0,32,72v96H24a8,8,0,0,0-8,8v16a24,24,0,0,0,24,24H216a24,24,0,0,0,24-24V176A8,8,0,0,0,232,168ZM48,72a8,8,0,0,1,8-8H200a8,8,0,0,1,8,8v96H48ZM224,192a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8v-8H224Z" />
+    </svg>
+  );
+}
+
+function StudyFormMattersSlide() {
+  const reasons: { title: string; icon: ReactNode; text: string; heltid: string; deltid: string; nett: string }[] = [
+    {
+      title: "Livssituasjon og fleksibilitet",
+      icon: <HomeIcon aria-hidden="true" />,
+      text: "Studiet må passe med jobb, familie og hvor man bor.",
+      heltid: "For dem som kan prioritere studiene fullt ut og vil ha raskere progresjon",
+      deltid: "For dem som vil kombinere studier med jobb, reising eller familieliv, med samlinger på campus",
+      nett: "For dem som vil studere når og hvor det passer, uten fast oppmøte på campus. Webinarer på kveldstid, ofte med opptak",
+    },
+    { title: "Tid", icon: <ClockIcon aria-hidden="true" />, text: "Velger man feil, passer ikke studiet inn i hverdagen.", heltid: "Som en vanlig arbeidsuke, ofte 35–40 timer", deltid: "Ofte 15–20 timer, ved siden av jobb", nett: "Heltid eller deltid, ofte 10–20 timer i uken på deltid" },
+    { title: "Finansiering", icon: <CreditCardIcon aria-hidden="true" />, text: "Studieformen påvirker hvordan studiet kan finansieres.", heltid: "Lån og stipend fra Lånekassen", deltid: "Finansiering via jobb, Lånekassen, NAV m.m.", nett: "Lån og stipend fra Lånekassen hvis vilkårene er oppfylt" },
+    { title: "Søknad", icon: <DocumentIcon aria-hidden="true" />, text: "Heltid og deltid har ulike krav til dokumentasjon.", heltid: "Som oftest generell studiekompetanse eller nylig utdanning, som BI kan hente inn automatisk", deltid: "Dokumentasjon av arbeidserfaring m.m.", nett: "Opptakskravene varierer mellom enkeltkurs, årsstudier og bachelorgrader" },
+    { title: "Oppstart", icon: <CalendarStartDateIcon aria-hidden="true" />, text: "Frister og oppstart er ulike.", heltid: "Oppstart om høsten, med prioriterte søknadsfrister for bachelor og master", deltid: "Høst og vår, og man kan søke gjennom hele året", nett: "Fristene varierer mellom enkeltkurs, årsstudier og bachelorgrader" },
   ];
+  const checklist = [
+    "Stå tydelig på alle oversikter",
+    "Stå på hver programside, også når man kommer rett fra søk",
+    "Være et valg som teller: den som har valgt deltid, skal ikke måtte vurdere heltid på nytt",
+  ];
+  const cell = { padding: "10px 12px", borderTop: line, verticalAlign: "top", textAlign: "left", fontSize: "0.875rem" } as const;
+  const head = (icon: ReactNode, label: string) => (
+    <th scope="col" style={{ padding: "10px 12px", textAlign: "left", fontSize: "0.9375rem", fontWeight: 700 }}>
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+        <span style={{ display: "inline-flex", color: "inherit", fontSize: 18 }}>{icon}</span>
+        {label}
+      </span>
+    </th>
+  );
   return (
     <TextThenWide
       text={[
-        "Studieform er det første som skiller tilbudene på de tingene som betyr mest for den som skal velge: hvor mye tid det krever, hvordan det finansieres, hvordan man søker og når man starter. BI skiller dem allerede i teksten og i støttesidene, bare ikke i strukturen.",
-        "Det gjør studieform til et valg som teller. Den som har valgt deltid trenger ikke lenger vurdere heltid, og trenger heller ikke gå gjennom lister der de to er blandet.",
+        "Studieform er noe av det første den som søker må vite. Den avgjør om et tilbud i det hele tatt er aktuelt, før nivå, fagområde og innhold. BI skiller allerede heltid og deltid i tekstene og på støttesidene, men ikke i strukturen.",
+        "Når brukeren må gjette, kan de lese seg opp på feil tilbud, søke på feil måte eller gi opp.",
       ]}
     >
-      <div style={{ border: line, borderRadius: 8, overflow: "hidden", background: "var(--bi-basic-white)" }}>
-        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 0.7fr) minmax(0, 1.5fr) minmax(0, 1.5fr)", gap: 12, padding: "6px 12px", background: "var(--bi-neutral-10)", fontSize: "0.75rem", fontWeight: 700, color: muted }}>
-          <span />
-          <span>Heltid</span>
-          <span>Deltid</span>
-        </div>
-        {rows.map(({ what, heltid, deltid }) => (
-          <div key={what} style={{ display: "grid", gridTemplateColumns: "minmax(0, 0.7fr) minmax(0, 1.5fr) minmax(0, 1.5fr)", gap: 12, padding: "8px 12px", borderTop: line, alignItems: "start", fontSize: "0.875rem" }}>
-            <strong>{what}</strong>
-            <span>{heltid}</span>
-            <span>{deltid}</span>
+      <div style={{ border: line, borderRadius: 8, overflow: "hidden", background: "var(--bi-color-neutral-surface-subtle)" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed", color: "var(--bi-color-neutral-text)" }}>
+          <colgroup>
+            <col style={{ width: "28%" }} />
+            <col style={{ width: "24%" }} />
+            <col style={{ width: "24%" }} />
+            <col style={{ width: "24%" }} />
+          </colgroup>
+          <thead style={{ background: "var(--bi-color-neutral-surface)" }}>
+            <tr>
+              <th scope="col" style={{ padding: "10px 12px" }}>
+                <span style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>Tema</span>
+              </th>
+              {head(<EllipseFilledIcon aria-hidden="true" />, "Heltid")}
+              {head(<EllipseHalfIcon aria-hidden="true" />, "Deltid")}
+              {head(<LaptopIcon aria-hidden="true" />, "Nettstudier")}
+            </tr>
+          </thead>
+          <tbody>
+            {reasons.map(({ title, icon, text, heltid, deltid, nett }) => (
+              <tr key={title}>
+                <th scope="row" style={{ ...cell, fontWeight: 400 }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "36px minmax(0, 1fr)", alignItems: "start", gap: 10 }}>
+                    <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 36, height: 36, borderRadius: "50%", background: "var(--bi-color-primary-surface)", color: "var(--bi-color-primary-text-accent)", fontSize: 20 }}>{icon}</span>
+                    <div style={{ display: "grid", gap: 2 }}>
+                      <strong style={{ fontSize: "0.9375rem" }}>{title}</strong>
+                      <span style={{ fontSize: "0.8125rem", color: muted }}>{text}</span>
+                    </div>
+                  </div>
+                </th>
+                <td style={cell}>{heltid}</td>
+                <td style={cell}>{deltid}</td>
+                <td style={cell}>{nett}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <Panel style={{ display: "grid", gap: 8, background: "var(--bi-color-primary-surface)", borderColor: "var(--bi-color-primary-stroke-subtle)" }}>
+        <strong style={{ fontSize: "0.9375rem" }}>Derfor bør studieform</strong>
+        {checklist.map((item) => (
+          <div key={item} style={{ display: "grid", gridTemplateColumns: "22px minmax(0, 1fr)", alignItems: "start", gap: 8, fontSize: "0.875rem" }}>
+            <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 22, height: 22, borderRadius: "50%", background: "var(--bi-color-primary-fill)", color: "var(--bi-color-primary-on-fill)", fontSize: 16 }}>
+              <CheckmarkSmallIcon aria-hidden="true" />
+            </span>
+            <span style={{ paddingTop: 2 }}>{item}</span>
           </div>
         ))}
-      </div>
+      </Panel>
       <div style={{ fontSize: "0.75rem", color: muted }}>Kilde: bi.no, sidene Nettstudier, Bachelorstudier, Videreutdanning og Hvordan søke studieplass.</div>
     </TextThenWide>
   );
@@ -44,7 +114,7 @@ function FunnelSlide() {
   return (
     <TextAndVisual
       text={[
-        "Tenk på en leder i helsevesenet som vil ta et masterkurs ved siden av jobb, slik forslagene i presentasjonen beskriver brukerne («jobber som sykepleier fra 9–4»). I dag finnes minst tre veier, og de gir ulike svar.",
+        "Tenk på en sykepleier som jobber fra 9–4 og vil ta et masterkurs i ledelse ved siden av jobb. I dag finnes minst tre veier, og de gir ulike svar.",
         "I forslaget er det én vei. Hvert valg fjerner alternativer: først studieform, så nivå, og så filtre for det som gjenstår. Brukeren trenger ikke vite hvordan BI har delt opp tilbudene for å komme frem.",
       ]}
     >
@@ -248,14 +318,149 @@ function ConnectionSlide() {
   );
 }
 
+function KeepLevelUrlsSlide() {
+  const options = ["Beholde adressen", "Ny adresse med 301", "Begge sider ute"];
+  const criteria: { criterion: string; verdicts: Verdict[] }[] = [
+    { criterion: "Beholder rangering og klikk fra første dag", verdicts: ["yes", "partly", "no"] },
+    { criterion: "Bare én side per nivå", verdicts: ["yes", "yes", "no"] },
+    { criterion: "Ingen omdirigeringer å vedlikeholde", verdicts: ["yes", "no", "yes"] },
+    { criterion: "Samme regel som for programsidene", verdicts: ["yes", "no", "no"] },
+    { criterion: "Adressen viser studieformen", verdicts: ["no", "yes", "partly"] },
+  ];
+  const cell = { padding: "7px 10px", borderTop: line, textAlign: "left", verticalAlign: "middle", fontSize: "0.8125rem" } as const;
+  return (
+    <TextAndVisual
+      text={[
+        "/masterstudier/ og /bachelorstudier/ er blant de sterkeste inngangene til Studier og kurs, med 6 093 og 3 638 klikk fra søk siste 12 måneder. Google kjenner dem, og mange sider lenker til dem.",
+        "Lages en ny nivåside ved siden av, får samme søk to sider med nesten samme innhold. Google må velge én, kan bytte mellom dem, og lenkene deles på to. Begge rangerer da svakere enn én side ville gjort.",
+        "Ved å beholde adressene er det bare én side per nivå, uten omdirigeringer og uten en periode der rangeringen må bygges opp igjen. Det er samme regel som for programsidene: adressen beholdes, og brødsmulen viser plassen i treet. Hvis programsidene en gang flyttes, kan nivåsidene flyttes samtidig med 301.",
+      ]}
+    >
+      <Caption>Tre måter å lage nivåsider under Heltid på</Caption>
+      <div style={{ border: line, borderRadius: 8, overflow: "hidden", background: "var(--bi-color-neutral-surface-subtle)" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed", color: "var(--bi-color-neutral-text)" }}>
+          <caption style={{ captionSide: "bottom", padding: "6px 10px", borderTop: line, textAlign: "left", fontSize: "0.75rem", color: muted }}>
+            Klikk fra Dentsus presentasjon (Google Search Console, siste 12 måneder).
+          </caption>
+          <colgroup>
+            <col style={{ width: "40%" }} />
+            <col style={{ width: "20%" }} />
+            <col style={{ width: "20%" }} />
+            <col style={{ width: "20%" }} />
+          </colgroup>
+          <thead style={{ background: "var(--bi-color-neutral-surface)" }}>
+            <tr>
+              <th scope="col" style={{ ...cell, borderTop: "none" }}>
+                <span style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>Kriterium</span>
+              </th>
+              {options.map((option, index) => (
+                <th key={option} scope="col" style={{ ...cell, borderTop: "none", fontWeight: 700, background: index === 0 ? "var(--bi-color-primary-surface)" : undefined, color: index === 0 ? "var(--bi-color-primary-text-accent)" : undefined }}>
+                  {option}
+                  {index === 0 && <div style={{ fontSize: "0.6875rem", fontWeight: 700 }}>Valgt</div>}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {criteria.map(({ criterion, verdicts }) => (
+              <tr key={criterion}>
+                <th scope="row" style={{ ...cell, fontWeight: 400 }}>
+                  {criterion}
+                </th>
+                {verdicts.map((verdict, index) => (
+                  <td key={options[index]} style={{ ...cell, background: index === 0 ? "var(--bi-color-primary-surface)" : undefined }}>
+                    <VerdictMark verdict={verdict} />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </TextAndVisual>
+  );
+}
+
+function FurtherEducationSlide() {
+  const offers: { offer: string; requires: Verdict; place: string }[] = [
+    { offer: "Kurs på masternivå", requires: "yes", place: "Deltid og Videreutdanning" },
+    { offer: "Mastergrader på deltid", requires: "yes", place: "Deltid og Videreutdanning" },
+    { offer: "Kurs for bedrifter", requires: "partly", place: "Deltid" },
+    { offer: "Kurs på bachelornivå", requires: "no", place: "Deltid" },
+    { offer: "Bachelorgrader på deltid", requires: "no", place: "Deltid" },
+  ];
+  const cell = { padding: "7px 10px", borderTop: line, textAlign: "left", verticalAlign: "middle", fontSize: "0.8125rem" } as const;
+  return (
+    <TextAndVisual
+      text={[
+        "Videreutdanning bygger videre på en utdanning man har fra før. Kurs på bachelornivå og bachelorgrader på deltid krever ingen høyere utdanning, så de er ikke videreutdanning, selv om de i dag står under /videreutdanning/.",
+        "Når alt som tas ved siden av jobb kalles videreutdanning, kan den som ikke har studert før tro at tilbudene ikke er for dem. Den som har en mastergrad, må lete gjennom kurs de ikke kan bruke.",
+        "Derfor deles det i to. Deltid samler alt som tas ved siden av jobb, med og uten utdanning fra før. Samlesiden Videreutdanning viser bare kurs på masternivå og mastergrader på deltid, og lenker til Deltid for resten.",
+        "Søket bevares fordi /studier-og-kurs/videreutdanning/ beholder adressen. Siden har allerede rangeringen på «videreutdanning» (1 000 i søkevolum), og lenkene som peker dit, fortsetter å virke uten omdirigering. Når siden bare viser videreutdanning, passer innholdet bedre til det folk søker etter.",
+        "Strukturen blir tydeligere fordi hvert tilbud har ett hjem i treet, under Deltid. Videreutdanning er en snarvei som lenker til programsidene, ikke en egen gren som eier dem. Deltid og Videreutdanning svarer på ulike søk, «deltid» og «videreutdanning», så de konkurrerer ikke med hverandre.",
+      ]}
+    >
+      <Caption>Hva er videreutdanning?</Caption>
+      <div style={{ border: line, borderRadius: 8, overflow: "hidden", background: "var(--bi-color-neutral-surface-subtle)" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed", color: "var(--bi-color-neutral-text)" }}>
+          <caption style={{ captionSide: "bottom", padding: "6px 10px", borderTop: line, textAlign: "left", fontSize: "0.75rem", color: muted }}>
+            Kurs for bedrifter varierer: noen krever utdanning fra før, andre ikke. De ligger under Deltid, og de som krever det, kan også vises på Videreutdanning.
+          </caption>
+          <colgroup>
+            <col style={{ width: "36%" }} />
+            <col style={{ width: "28%" }} />
+            <col style={{ width: "36%" }} />
+          </colgroup>
+          <thead style={{ background: "var(--bi-color-neutral-surface)" }}>
+            <tr>
+              <th scope="col" style={{ ...cell, borderTop: "none", fontWeight: 700 }}>Tilbud</th>
+              <th scope="col" style={{ ...cell, borderTop: "none", fontWeight: 700 }}>Krever høyere utdanning fra før</th>
+              <th scope="col" style={{ ...cell, borderTop: "none", fontWeight: 700 }}>Hvor det ligger</th>
+            </tr>
+          </thead>
+          <tbody>
+            {offers.map(({ offer, requires, place }) => (
+              <tr key={offer}>
+                <th scope="row" style={{ ...cell, fontWeight: 400 }}>{offer}</th>
+                <td style={cell}><VerdictMark verdict={requires} /></td>
+                <td style={{ ...cell, fontWeight: requires === "yes" ? 700 : 400 }}>{place}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 8, marginTop: 10 }}>
+        {furtherEducationGains.map(({ heading, items }) => (
+          <Panel key={heading} style={{ display: "grid", gap: 6, alignContent: "start" }}>
+            <Caption>{heading}</Caption>
+            {items.map((item) => (
+              <div key={item} style={{ display: "flex", gap: 6, alignItems: "flex-start", fontSize: "0.8125rem", color: "var(--bi-color-neutral-text)" }}>
+                <CheckmarkSmallIcon aria-hidden="true" style={{ flex: "none" }} />
+                <span>{item}</span>
+              </div>
+            ))}
+          </Panel>
+        ))}
+      </div>
+    </TextAndVisual>
+  );
+}
+
+const furtherEducationGains = [
+  { heading: "Søket bevares", items: ["Samme adresse, ingen 301", "Rangeringen på «videreutdanning» beholdes", "Innholdet passer bedre til søket"] },
+  { heading: "Tydeligere struktur", items: ["Ett hjem per tilbud, under Deltid", "Videreutdanning lenker, men eier ikke", "Deltid og Videreutdanning svarer på ulike søk"] },
+];
+
 const whySlides: Record<number, () => React.ReactElement> = {
-  1: StudyFormSlide,
+  1: StudyFormMattersSlide,
   2: FunnelSlide,
   3: JourneySlide,
   4: SeoSlide,
   5: HubSpokeSlide,
   6: MaintenanceSlide,
   7: ConnectionSlide,
+  8: KeepLevelUrlsSlide,
+  9: FurtherEducationSlide,
 };
 
 export function IaWhy({ only }: { only: number }) {

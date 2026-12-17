@@ -88,7 +88,7 @@ export const severalPaths = [
   { path: "/masterstudier/executive-mba/", what: "Eget menyvalg, og listet både under Master og som «Mastergrader på deltid» under Videreutdanning" },
 ];
 
-/** Samme type tilbud med ulike merkelapper, slik presentasjonen viser dem under Master i dag. */
+/** Samme type tilbud med ulike merkelapper, slik de står under Master i dag. */
 export const labelMess = [
   { name: "Business", label: "Ingen merkelapp", where: "Master", issue: "Mangler kategori" },
   { name: "Business – Major in Economics", label: "Ingen merkelapp", where: "Master", issue: "Mangler kategori" },

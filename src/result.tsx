@@ -1354,7 +1354,8 @@ function FitSlideContent({ stageScale, range, top, children }: { stageScale: num
   }, []);
   const visible = range ? range.end - range.start : height;
   const regionHeight = slideContentBottom - top;
-  const scale = range && visible > pptPageHeight ? Math.max(0.7, regionHeight / visible) : pptScale;
+  // Krymper bare, aldri forstørrer: blir skalaen større enn pptScale, blir innholdet bredere enn innholdsfeltet og kuttes til høyre.
+  const scale = range && visible > pptPageHeight ? Math.min(pptScale, Math.max(0.7, regionHeight / visible)) : pptScale;
   return (
     <StageScaleContext.Provider value={stageScale * scale}>
       <PresentationContext.Provider value={true}>
@@ -5450,7 +5451,7 @@ function FagomraderPage() {
           <DialogContent>
             <GradePreview />
           </DialogContent>
-          <DialogCloseButton aria-label="Lukk" />
+          <DialogCloseButton aria-label="Lukk" onClick={() => setShowGrades(false)} />
         </Dialog>
       </section>
 

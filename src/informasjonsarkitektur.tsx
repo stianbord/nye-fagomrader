@@ -2,17 +2,18 @@ import { Carousel, InsightPresentation, SummaryToc, summaryBox, summaryPartHeadi
 import { IaAction } from "./ia/actions";
 import { IaChallenge } from "./ia/challenges";
 import { IaOverview } from "./ia/overview";
+import { IaProcess } from "./ia/process";
 import { IaWhy } from "./ia/why";
 
 const iaToc: TocItem[] = [
   { id: "ia-utfordringer", label: "Utfordringer" },
-  { id: "ia-prosess", label: "Prosess" },
-  { id: "ia-hva-gjores", label: "Hva bør gjøres?" },
+    { id: "ia-hva-gjores", label: "Hva bør gjøres?" },
   { id: "ia-hvorfor", label: "Hvorfor bør dette gjøres?" },
   { id: "ia-oversikt", label: "Hvordan ser dette ut?" },
+  { id: "ia-dentsu", label: "Dentsu forslag" },
 ];
 
-const iaDeckOrder = ["ia-utfordringer", "ia-hva-gjores", "ia-hvorfor", "ia-oversikt"];
+const iaDeckOrder = ["ia-utfordringer", "ia-hva-gjores", "ia-hvorfor", "ia-oversikt", "ia-dentsu"];
 
 export default function InformationArchitecturePage() {
   return (
@@ -33,35 +34,19 @@ export default function InformationArchitecturePage() {
                 </h3>
               }
               slides={[
-                { title: "Valg må bety noe", content: <IaChallenge only={0} /> },
+                { title: "Valg gjentas", content: <IaChallenge only={0} /> },
                 { title: "Listene blander ulike grupperinger", content: <IaChallenge only={1} /> },
-                { title: "Er dette heltid? Siden sier det ikke", content: <IaChallenge only={2} /> },
+                { title: "Gjettelek for brukeren: heltid eller deltid?", content: <IaChallenge only={2} /> },
                 { title: "Menyen blander prinsipper", content: <IaChallenge only={3} /> },
-                { title: "Videreutdanning er ordnet etter fem prinsipper", content: <IaChallenge only={4} /> },
-                { title: "Samme tilbud på flere veier", content: <IaChallenge only={5} /> },
-                { title: "Samme type tilbud, ulike merkelapper", content: <IaChallenge only={6} /> },
-                { title: "Kurs uten oversikt, med produktnavn", content: <IaChallenge only={7} /> },
-                { title: "Ett studium har flere navn, og flere sider har samme navn", content: <IaChallenge only={8} /> },
-                { title: "Finans finnes overalt, men ingen steder", content: <IaChallenge only={9} /> },
-                { title: "Ingen brødsmule og ujevn programdata", content: <IaChallenge only={10} /> },
-                { title: "Adresser og titler uten felles regler", content: <IaChallenge only={11} /> },
-              ]}
-            />
-          </div>
-
-          <div style={summaryBox}>
-            {/* Uten deck-egenskapen er seksjonen ikke med i PPT-visningen. Legg den til og ta med «ia-prosess» i iaDeckOrder når slidene er på plass. */}
-            <Carousel
-              heading={
-                <h3 id="ia-prosess" style={{ ...summaryPartHeading, margin: 0 }}>
-                  Prosess
-                </h3>
-              }
-              slides={[
-                {
-                  title: "Slides kommer",
-                  content: <p style={{ margin: 0, color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.9375rem" }}>Her kommer slidene om prosessen.</p>,
-                },
+                { title: "Støtte ligger i feil seksjon", content: <IaChallenge only={4} /> },
+                { title: "Menyen speiler ikke sidene", content: <IaChallenge only={5} /> },
+                { title: "Strukturen gjemmer kurs og grader for søk", content: <IaChallenge only={6} /> },
+                { title: "Samme type tilbud, ulike merkelapper", content: <IaChallenge only={7} /> },
+                { title: "Kurs uten oversikt, med produktnavn", content: <IaChallenge only={8} /> },
+                { title: "Ett studium har flere navn", content: <IaChallenge only={9} /> },
+                { title: "Finans finnes overalt, men ingen steder", content: <IaChallenge only={10} /> },
+                { title: "Ingen brødsmule og ujevn programdata", content: <IaChallenge only={11} /> },
+                { title: "Adresser og titler uten felles regler", content: <IaChallenge only={12} /> },
               ]}
             />
           </div>
@@ -75,10 +60,13 @@ export default function InformationArchitecturePage() {
                 </h3>
               }
               slides={[
+                { title: "Valg må bety noe", content: <IaAction only={11} /> },
                 { title: "Studieform først, så nivå", content: <IaAction only={1} /> },
+                { title: "Nivåsidene beholder adressene sine", content: <IaAction only={12} /> },
                 { title: "Tilbudstype og studiepoeng over navnet", content: <IaAction only={2} /> },
                 { title: "Nettstudier får egne produktsider", content: <IaAction only={3} /> },
                 { title: "Deltid: kurs og grader etter nivå", content: <IaAction only={4} /> },
+                { title: "Videreutdanning: hvert prinsipp får sitt sted", content: <IaAction only={13} /> },
                 { title: "Temasider leder til programsidene", content: <IaAction only={5} /> },
                 { title: "Det som ikke er en gren, blir filter", content: <IaAction only={6} /> },
                 { title: "Ett navn per studium", content: <IaAction only={7} /> },
@@ -98,10 +86,12 @@ export default function InformationArchitecturePage() {
                 </h3>
               }
               slides={[
-                { title: "Studieform er det som avgjør mest", content: <IaWhy only={1} /> },
+                { title: "Hvorfor studieform må kommuniseres tydelig", content: <IaWhy only={1} /> },
                 { title: "Hvert valg fjerner alternativer", content: <IaWhy only={2} /> },
                 { title: "Brukerne lander på programsiden", content: <IaWhy only={3} /> },
                 { title: "Ett hjem per side gir tydeligere søkesignaler", content: <IaWhy only={4} /> },
+                { title: "Kjente nivåsider beholder rangeringen", content: <IaWhy only={8} /> },
+                { title: "Videreutdanning betyr videreutdanning", content: <IaWhy only={9} /> },
                 { title: "Fagområdesider samler lenkekraft", content: <IaWhy only={5} /> },
                 { title: "Færre valg gir lik plassering", content: <IaWhy only={6} /> },
                 { title: "Bygger på fagområdeforslaget", content: <IaWhy only={7} /> },
@@ -120,6 +110,7 @@ export default function InformationArchitecturePage() {
               slides={[
                 { title: "Oversikt over strukturen", content: <IaOverview only={0} /> },
                 { title: "Dagens og foreslått struktur", content: <IaOverview only={1} /> },
+                { title: "URL-strukturen før og etter", content: <IaOverview only={10} /> },
                 { title: "Hvor havner programsidene?", content: <IaOverview only={2} /> },
                 { title: "Eksempel: Finans", content: <IaOverview only={3} /> },
                 { title: "Skisse: Oversikter for heltid og deltid", content: <IaOverview only={4} /> },
@@ -128,6 +119,34 @@ export default function InformationArchitecturePage() {
                 { title: "Navneregler", content: <IaOverview only={7} /> },
                 { title: "Hvor skal en ny side ligge?", content: <IaOverview only={8} /> },
                 { title: "Veikart i tre faser", content: <IaOverview only={9} /> },
+              ]}
+            />
+          </div>
+
+          <div style={summaryBox}>
+            <Carousel
+              deck={{ id: "ia-dentsu", title: "Dentsu forslag" }}
+              heading={
+                <h3 id="ia-dentsu" style={{ ...summaryPartHeading, margin: 0 }}>
+                  Dentsu forslag
+                </h3>
+              }
+              slides={[
+                { title: "Dentsu forslag: hele strukturen på én side", content: <IaProcess only={0} /> },
+                { title: "Dentsus egen vurdering", content: <IaProcess only={13} /> },
+                { title: "Færre innganger enn i det nåværende forslaget", content: <IaProcess only={2} /> },
+                { title: "Søkeord som mister en egen side", content: <IaProcess only={3} /> },
+                { title: "Nettstudier blir gjemt", content: <IaProcess only={4} /> },
+                { title: "Heltid og deltid finnes ikke", content: <IaProcess only={5} /> },
+                { title: "URL-strukturen i Dentsu forslag", content: <IaProcess only={6} /> },
+                { title: "Nåværende forslag: studieform først", content: <IaProcess only={7} /> },
+                { title: "Nåværende forslag: dette fungerer", content: <IaProcess only={8} /> },
+                { title: "Nåværende forslag: dette bør vurderes", content: <IaProcess only={9} /> },
+                { title: "Temasider og fagområdesider konkurrerer", content: <IaProcess only={14} /> },
+                { title: "Egne sider for nettkurs: regler for søk", content: <IaProcess only={15} /> },
+                { title: "URL-strukturen i nåværende forslag", content: <IaProcess only={10} /> },
+                { title: "Adresser som forsvinner i Dentsu forslag", content: <IaProcess only={12} /> },
+                { title: "Sammenligning av forslagene", content: <IaProcess only={11} /> },
               ]}
             />
           </div>
