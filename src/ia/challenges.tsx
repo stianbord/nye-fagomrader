@@ -15,6 +15,10 @@ import labelTeamledelse from "../assets/merkelapp-teamledelse.jpg";
 import nameMasterFinance from "../assets/navn-master-finance.jpg";
 import breadcrumbFinance from "../assets/brodsmule-finance.jpg";
 import nameMasterList from "../assets/navn-master-liste.jpg";
+import applyList from "../assets/sok-liste-bachelor.jpg";
+import applyButtonPartTime from "../assets/sok-knapp-deltid.jpg";
+import applyButtonOnline from "../assets/sok-knapp-nett.jpg";
+import applyDeadlines from "../assets/sok-frister-heltid.jpg";
 import { areaNames, areaSlug, courseFolders, financePages, sourceNote } from "./today";
 import { Caption, DsBadge, DsList, DsListRow, Paragraphs, TextAndVisual, TextThenWide, accent, line, mono, muted, softAccent, type DsColor } from "./ui";
 
@@ -555,7 +559,7 @@ const projectSides = [
     next: [
       { name: "Prosjektledelse", detail: "Kurs på masternivå · 30 stp" },
       { name: "Prosjektledelse", detail: "Kurs på bachelornivå · 30 stp" },
-      { name: "Nettstudier – Prosjektledelse", detail: "Nettstudier – Kurs på bachelornivå · 15 stp" },
+      { name: "Prosjektledelse", detail: "Nettstudier – Kurs på bachelornivå · 15 stp" },
     ],
   },
 ];
@@ -849,6 +853,41 @@ function UrlRulesSlide() {
   );
 }
 
+/** Søknadsstatus finnes bare på produktsiden, og fristene på en egen side: brukeren må åpne studiene ett og ett. Skjermbildene er fra bi.no. */
+function ApplyStatusSlide() {
+  const shot = { display: "block", width: "100%", height: "auto", borderRadius: "var(--bi-radius-medium)", boxShadow: "0 0 0 var(--bi-stroke-thin) var(--bi-color-primary-stroke)" } as const;
+  const note = { fontSize: "0.8125rem", color: "var(--bi-color-primary-text)" } as const;
+  return (
+    <TextThenWide
+      text={[
+        "Svaret finnes bare på hver enkelt produktside.",
+        "Listene viser ingen søknadsstatus. Det eneste tegnet er knappen på produktsiden: «Søk nå» når studiet er åpent, og «Når kan jeg søke?» når det ikke er det. Ingen produktside sier når fristen er.",
+        "Fristene står på egne sider om hvordan man søker studieplass. Der står det også at BI har løpende opptak etter de prioriterte fristene, men at linjer eller hele campus kan stenge. Den som vil vite hva som er åpent nå, må derfor sjekke studiene ett og ett.",
+      ]}
+    >
+      <div data-ppt-static style={{ display: "grid", gridTemplateColumns: "minmax(0, 0.9fr) minmax(0, 1.2fr) minmax(0, 0.9fr)", gap: 20, alignItems: "start" }}>
+        <div style={{ display: "grid", gap: 6 }}>
+          <Caption>1. Listen</Caption>
+          <img src={applyList} alt="Utsnitt av siden Bachelorstudier på bi.no: en liste med navn på studiene, uten noe om søknad eller frist" style={shot} />
+          <span style={note}>Bare navnet. Ingen frist og ingen status.</span>
+        </div>
+        <div style={{ display: "grid", gap: 6 }}>
+          <Caption>2. Produktsiden</Caption>
+          <img src={applyButtonPartTime} alt="Faktalinjen på produktsiden Prosjektledelse på deltid, med knappen Når kan jeg søke?" style={shot} />
+          <img src={applyButtonOnline} alt="Faktalinjen på produktsiden Prosjektledelse på nett, med knappen Søk nå" style={shot} />
+          <span style={note}>Knappen er det eneste tegnet: «Når kan jeg søke?» på deltid og «Søk nå» på nett.</span>
+        </div>
+        <div style={{ display: "grid", gap: 6 }}>
+          <Caption>3. Hvordan søke studieplass</Caption>
+          <img src={applyDeadlines} alt="Søknadsfrister på siden Hvordan søke studieplass for heltid på bi.no: løpende opptak, prioriterte frister 1. mars og 15. april, og at linjer eller hele campus kan stenge" style={shot} />
+          <span style={note}>Fristene står her, på en egen side.</span>
+        </div>
+      </div>
+      <div data-ppt-hide style={{ fontSize: "0.75rem", color: muted }}>Skjermbilder fra bi.no: /studier-og-kurs/bachelorstudier/, produktsidene for Prosjektledelse på deltid og nett, og /studier-og-kurs/soknad-og-opptak/hvordan-soke-studieplass-heltid/, desember 2026.</div>
+    </TextThenWide>
+  );
+}
+
 const challengeSlides: Record<number, () => React.ReactElement> = {
   0: RepeatedChoiceSlide,
   1: IncompleteListsSlide,
@@ -865,6 +904,7 @@ const challengeSlides: Record<number, () => React.ReactElement> = {
   12: UrlRulesSlide,
   13: () => <CompetingPagesSlide />,
   14: () => <CompetingPagesSlide part="solution" />,
+  15: ApplyStatusSlide,
 };
 
 export function IaChallenge({ only }: { only: number }) {

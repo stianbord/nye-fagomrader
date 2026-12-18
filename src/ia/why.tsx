@@ -7,7 +7,7 @@ import { ArrowRight, Caption, Panel, Tag, TextAndVisual, TextThenWide, accent, i
 
 /** Hvorfor studieform må kommuniseres tydelig: studieformen avgjør om tilbudet passer i livet til brukeren. */
 /** Laptop-ikonet fra Phosphor Icons (regular, MIT-lisens), uten hakket øverst, slik Nettstudier ser ut i strukturbildet. */
-function LaptopIcon(props: SVGProps<SVGSVGElement>) {
+export function LaptopIcon(props: SVGProps<SVGSVGElement>) {
   return (
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="1em" height="1em" fill="currentColor" {...props}>
       <path d="M232,168h-8V72a24,24,0,0,0-24-24H56A24,24,0,0,0,32,72v96H24a8,8,0,0,0-8,8v16a24,24,0,0,0,24,24H216a24,24,0,0,0,24-24V176A8,8,0,0,0,232,168ZM48,72a8,8,0,0,1,8-8H200a8,8,0,0,1,8,8v96H48ZM224,192a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8v-8H224Z" />
@@ -24,7 +24,7 @@ const studyFormReasons: { title: string; icon: ReactNode; text: string; heltid: 
     deltid: "For dem som vil kombinere studier med jobb, reising eller familieliv, med samlinger på campus",
     nett: "For dem som vil studere når og hvor det passer, uten fast oppmøte på campus. Webinarer på kveldstid, ofte med opptak",
   },
-  { title: "Tid", icon: <ClockIcon aria-hidden="true" />, text: "Velger man feil, passer ikke studiet inn i hverdagen.", heltid: "Som en vanlig arbeidsuke, ofte 35–40 timer", deltid: "Ofte 15–20 timer, ved siden av jobb", nett: "Heltid eller deltid, ofte 10–20 timer i uken på deltid" },
+  { title: "Tid", icon: <ClockIcon aria-hidden="true" />, text: "Velger man feil, passer ikke studiet inn i hverdagen.", heltid: "Som en vanlig arbeidsuke, ofte 35–40 timer", deltid: "Ofte 10–20 timer, ved siden av jobb", nett: "Heltid eller deltid, ofte 10–20 timer i uken på deltid" },
   { title: "Finansiering", icon: <CreditCardIcon aria-hidden="true" />, text: "Studieformen påvirker hvordan studiet kan finansieres.", heltid: "Lån og stipend fra Lånekassen", deltid: "Finansiering via jobb, Lånekassen, NAV m.m.", nett: "Lån og stipend fra Lånekassen hvis vilkårene er oppfylt" },
   { title: "Søknad", icon: <DocumentIcon aria-hidden="true" />, text: "Heltid og deltid har ulike krav til dokumentasjon.", heltid: "Som oftest generell studiekompetanse eller nylig utdanning, som BI kan hente inn automatisk", deltid: "Dokumentasjon av arbeidserfaring m.m.", nett: "Opptakskravene varierer mellom enkeltkurs, årsstudier og bachelorgrader" },
   { title: "Oppstart", icon: <CalendarStartDateIcon aria-hidden="true" />, text: "Frister og oppstart er ulike.", heltid: "Oppstart om høsten, med prioriterte søknadsfrister for bachelor og master", deltid: "Høst og vår, og man kan søke gjennom hele året", nett: "Fristene varierer mellom enkeltkurs, årsstudier og bachelorgrader" },
@@ -540,7 +540,7 @@ function BreadcrumbUrlSlide() {
   return (
     <TextThenWide
       text={[
-        "Brødsmulestien sier Studier og kurs › Heltid › Bachelor, men adressen er /bachelorstudier/. Det samme gjelder Master. Gradene på deltid, som Executive MBA og Master of Management, flyttes uansett til /deltid/grader/. Spørsmålet gjelder bare heltid: skal adressene der også følge brødsmulestien, slik Deltid og Nettstudier gjør?",
+        "Brødsmulestien sier Studier og kurs › Heltid › Bachelor, men adressen er /bachelorstudier/. Det samme gjelder Master. Gradene på deltid, som Executive MBA og Master of Management, flyttes uansett til /deltid/grader-og-spesialiseringer/. Spørsmålet gjelder bare heltid: skal adressene der også følge brødsmulestien, slik Deltid og Nettstudier gjør?",
         "Søkemotorene leser brødsmulestien fra BreadcrumbList, så plassen i treet når fram selv om adressen ikke viser den. Det at adressen og brødsmulestien er like, er derfor mest en fordel for brukerne og redaktørene. For søk betyr det lite, så lenge adressen ikke endres.",
       ]}
     >
@@ -586,6 +586,73 @@ function BreadcrumbUrlSlide() {
   );
 }
 
+const seoNavRows = [
+  {
+    element: "Tittel",
+    search: "Vises som overskrift i søkeresultatet. Bærer ordene folk søker på, med nivå og studieform.",
+    nav: "Navnet på fanen i nettleseren.",
+    example: "Master og bachelor på deltid – grader og spesialiseringer | BI",
+  },
+  {
+    element: "H1",
+    search: "Sterkt signal om hva siden handler om. Nivå og studieform skiller den fra like sider.",
+    nav: "Bekrefter at brukeren kom riktig. Samme navn som menyvalget og brødsmulen.",
+    example: "Grader og spesialiseringer på deltid",
+  },
+  {
+    element: "Mellomoverskrifter",
+    search: "Dekker flere søk på én side, så det ikke trengs egne sider som konkurrerer.",
+    nav: "Deler lange lister i grupper brukeren kan skanne.",
+    example: "Mastergrader på deltid · Bachelor på deltid",
+  },
+  {
+    element: "Adresse",
+    search: "Svakt signal. Det viktigste er at den står stille, fordi en ny adresse må bygge opp rangeringen igjen.",
+    nav: "Viser hvor siden ligger, og kan leses og deles.",
+    example: "/studier-og-kurs/deltid/grader-og-spesialiseringer/",
+  },
+  {
+    element: "Brødsmule",
+    search: "BreadcrumbList viser hierarkiet og kan vises i søkeresultatet i stedet for adressen.",
+    nav: "Viser hvor brukeren er, og gir veien ett nivå opp.",
+    example: "Studier og kurs › Deltid › Grader og spesialiseringer",
+  },
+  {
+    element: "Menyvalg",
+    search: "Interne lenker med tydelig lenketekst samler lenkekraft på én side.",
+    nav: "Kort navn som skiller valgene fra hverandre.",
+    example: "Grader og spesialiseringer",
+  },
+];
+
+function SeoNavigationSlide() {
+  const cell = { padding: "8px 10px", borderTop: line, fontSize: "0.8125rem", color: ink } as const;
+  const head = { padding: "6px 10px", fontSize: "0.75rem", fontWeight: 700, color: muted } as const;
+  return (
+    <TextThenWide
+      text={[
+        "Menyvalg, brødsmule og H1 bruker samme navn, så brukeren kjenner igjen hvor hen er. Tittelen og H1 legger til det folk søker på, som nivå og studieform, uten at menyen blir lang.",
+        "Hver søkeintensjon får én side. Det som ligner, samles med mellomoverskrifter i stedet for egne sider som konkurrerer. Adressen følger strukturen, men endres bare når gevinsten er større enn tapet av rangering.",
+      ]}
+    >
+      <div data-ppt-static style={{ display: "grid", gridTemplateColumns: "150px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.1fr)", background: "var(--bi-basic-white)", border: line, borderRadius: "var(--bi-radius-medium)", overflow: "hidden" }}>
+        <span style={head}>Element</span>
+        <span style={head}>For søk</span>
+        <span style={head}>For navigasjon</span>
+        <span style={head}>Eksempel: Grader og spesialiseringer</span>
+        {seoNavRows.map(({ element, search, nav, example }) => (
+          <div key={element} style={{ display: "contents" }}>
+            <strong style={{ ...cell, color: accent }}>{element}</strong>
+            <span style={cell}>{search}</span>
+            <span style={cell}>{nav}</span>
+            <span style={{ ...cell, color: muted, overflowWrap: "anywhere" }}>{example}</span>
+          </div>
+        ))}
+      </div>
+    </TextThenWide>
+  );
+}
+
 const whySlides: Record<number, () => React.ReactElement> = {
   1: StudyFormMattersSlide,
   2: FunnelSlide,
@@ -597,6 +664,7 @@ const whySlides: Record<number, () => React.ReactElement> = {
   8: KeepLevelUrlsSlide,
   9: FurtherEducationSlide,
   10: BreadcrumbUrlSlide,
+  11: SeoNavigationSlide,
 };
 
 export function IaWhy({ only }: { only: number }) {

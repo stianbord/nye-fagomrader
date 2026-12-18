@@ -1,12 +1,20 @@
-import { Fragment, type ReactNode } from "react";
+import { Fragment, type ReactNode, type SVGProps } from "react";
+import campusProductPage from "../assets/produktside-campus-markedsforing.jpg";
+import onlineProductPage from "../assets/produktside-nett-markedsforingsledelse.jpg";
+import partTimeCoursePage from "../assets/produktside-deltid-prosjektledelse.jpg";
+import onlineCoursePage from "../assets/produktside-nett-prosjektledelse.jpg";
 import { filters, studieformer } from "./data";
+import { programs } from "./programs";
 import { videreutdanningAxes } from "./today";
-import { ArrowRight, Breadcrumb, Caption, Code, Panel, Paragraphs, Tag, TextThenWide, accent, ink, line, mono, muted } from "./ui";
+import { LaptopIcon } from "./why";
+import { Button } from "@bi-digital/react";
+import { CartIcon, MailIcon } from "@bi-digital/icons";
+import { ArrowRight, Breadcrumb, Caption, Code, DsBadge, Panel, Paragraphs, Tag, TextThenWide, accent, ink, line, mono, muted } from "./ui";
 
 /** Oppsettet for alle slidene i «Hva bør gjøres?»: forklaringen, og under den sliden sin egen illustrasjon av tiltaket. I PPT-visningen vises illustrasjonen med en gang (data-ppt-static). */
-function ActionLayout({ text, children, narrow = false }: { text: string[]; children?: ReactNode; narrow?: boolean }) {
+function ActionLayout({ text, children, narrow = false, pptTop }: { text: string[]; children?: ReactNode; narrow?: boolean; pptTop?: number }) {
   return (
-    <div style={{ display: "grid", gap: 16, maxWidth: 1200 }}>
+    <div data-ppt-top={pptTop} style={{ display: "grid", gap: 16, maxWidth: 1200 }}>
       <div style={{ display: "grid", gap: 10, maxWidth: 820 }}>
         <Paragraphs items={text} />
       </div>
@@ -30,46 +38,75 @@ function TreeSlide() {
   );
 }
 
-/** Ekte eksempler fra programlisten: merkelappen og navnet i dag og i forslaget. */
-const labelExamples: { now: [string, string]; next: [string, string] }[] = [
-  { now: ["Videreutdanning · 90 stp", "Executive MBA"], next: ["Master · 90 stp", "Executive MBA"] },
-  { now: ["Videreutdanning · 30 stp", "Teamledelse"], next: ["Kurs på masternivå · 30 stp", "Teamledelse"] },
-  { now: ["Videreutdanning · 15 stp", "Prosjektledelse"], next: ["Nettstudier – Kurs på bachelornivå · 15 stp", "Nettstudier – Prosjektledelse"] },
-  { now: ["Master · 120 stp", "Major in Finance"], next: ["Major · 120 stp", "Master in Business – Major in Finance"] },
-  { now: ["Bachelor · 300 stp", "Siviløkonom (Bachelor + Master)"], next: ["Bachelor + Master · 300 stp", "Siviløkonom (bachelor + master)"] },
+/** Ekte eksempler fra programlisten, ett per type tilbud: merkelappen og navnet i dag og i forslaget. null betyr at siden ikke har merkelapp i dag. */
+const labelExamples: { now: [string | null, string]; next: [string, string]; form: string }[] = [
+  { now: ["Årsenhet · 60 stp", "Bedriftsøkonomi"], next: ["Årsstudium · 60 stp", "Årsstudium i bedriftsøkonomi"], form: "Heltid" },
+  { now: [null, "Finans"], next: ["Bachelor – Fordypning", "Business Administration – Finans"], form: "Heltid" },
+  { now: ["Bachelor · 300 stp", "Siviløkonom (Bachelor + Master)"], next: ["Bachelor + Master · 300 stp", "Siviløkonom"], form: "Heltid" },
+  { now: ["Master · 120 stp", "Major in Finance"], next: ["Master – Major · 120 stp", "Master in Business – Major in Finance"], form: "Heltid" },
+  { now: [null, "Finans"], next: ["Ph.D.", "Finans"], form: "Heltid" },
+  { now: ["Videreutdanning · 90 stp", "Executive MBA"], next: ["Master · 90 stp", "Executive MBA"], form: "Deltid" },
+  { now: [null, "Sikkerhetsledelse"], next: ["Master – Spesialisering · 90 stp", "Master of Management – Sikkerhetsledelse"], form: "Deltid" },
+  { now: ["Videreutdanning · 30 stp", "Teamledelse"], next: ["Kurs på masternivå · 30 stp", "Teamledelse"], form: "Deltid" },
+  { now: ["Videreutdanning · 7,5 stp", "Finans"], next: ["Kurs på bachelornivå · 7,5 stp", "Finans"], form: "Deltid" },
+  { now: ["Videreutdanning · 2,5 stp", "Regnskap for nyutdannede jurister"], next: ["Kurs for bedrifter · 2,5 stp", "Regnskap for nyutdannede jurister"], form: "Deltid" },
+  { now: [null, "Vil du bli statsautorisert regnskapsfører?"], next: ["Nettstudier – Bachelor – Spesialisering · 45 stp", "Statsautorisert regnskapsfører (ARF)"], form: "Nettstudier" },
+  { now: ["Videreutdanning · 15 stp", "Prosjektledelse"], next: ["Nettstudier – Kurs på bachelornivå · 15 stp", "Prosjektledelse"], form: "Nettstudier" },
 ];
 
-/** Merkelappen over navnet, slik den står på bi.no: tilbudstypen i blått og studiepoengene mindre og grå. */
-function LabelCard({ label, name, highlight = false }: { label: string; name: string; highlight?: boolean }) {
-  const [kind, credits] = label.split(" · ");
+/** Merkelappen over navnet, slik toppen av en programside ser ut på bi.no: mørkeblå flate, tilbudstypen i lyseblått og navnet i museo-slab. Størrelsene følger kortene i søket på bi.no: merkelappen er 14/18 av navnet, og prikken er en sirkel på 2 px med 4 px luft på hver side. */
+/** form er studieform-chipen (Heltid, Deltid eller Nettstudier). Den står til høyre for merkelappen. */
+export function LabelCard({ label, name, form }: { label: string | null; name: string; form?: string }) {
+  const [kind, credits] = label ? label.split(" · ") : [];
   return (
-    <div style={{ display: "grid", gap: 2, padding: "8px 12px", borderRadius: "var(--bi-radius-medium)", background: "var(--bi-basic-white)", border: highlight ? "1.5px solid var(--bi-color-primary-stroke-strong)" : line }}>
-      <span style={{ fontSize: "0.8125rem", fontWeight: 700, color: "var(--bi-primary-60)" }}>
-        {kind}
-        {credits && <span style={{ fontWeight: 400, color: muted }}> · {credits}</span>}
+    <div style={{ display: "grid", gap: 2, alignContent: "center", padding: "8px 12px", borderRadius: "var(--bi-radius-medium)", background: "var(--bi-primary-95)" }}>
+      <span style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "2px 0", fontSize: "0.75rem", lineHeight: 1.5, fontWeight: 500, color: "rgba(255, 255, 255, 0.7)" }}>
+        {label ? <span style={{ fontWeight: 700, color: "var(--bi-primary-30)" }}>{kind}</span> : <span style={{ fontStyle: "italic", color: "rgba(255, 255, 255, 0.55)" }}>Ingen merkelapp</span>}
+        {credits && (
+          <>
+            <span aria-hidden="true" style={{ width: 2, height: 2, margin: "0 4px", borderRadius: "50%", background: "currentColor", flex: "none" }} />
+            <span>{credits}</span>
+          </>
+        )}
+        {form && (
+          <span style={{ marginLeft: "auto", paddingLeft: 8 }}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "0 7px", borderRadius: 999, border: "1px solid rgba(255, 255, 255, 0.4)", color: "var(--bi-basic-white)", fontSize: "0.6875rem", lineHeight: 1.5, fontWeight: 500 }}>
+              {form === "Nettstudier" && <LaptopIcon aria-hidden="true" style={{ fontSize: "1.1em", flex: "none" }} />}
+              {form}
+            </span>
+          </span>
+        )}
       </span>
-      <strong style={{ fontSize: "1.0625rem", fontFamily: "var(--bi-font-family-brand)", fontWeight: 400, color: ink }}>{name}</strong>
+      <span style={{ fontFamily: "var(--bi-font-family-brand)", fontWeight: 500, fontSize: "0.9375rem", lineHeight: 1.25, color: "var(--bi-basic-white)" }}>{name}</span>
     </div>
   );
 }
 
-function LabelSlide() {
+/** Eksemplene deles på to lysbilder etter studieform: heltid på det første, deltid og nettstudier på det andre. To kolonner, I dag og I forslaget, ved siden av hverandre. */
+function LabelSlide({ part }: { part: 0 | 1 }) {
+  const examples = labelExamples.filter(({ form }) => (form === "Heltid") === (part === 0));
   return (
     <ActionLayout
-      text={[
-        "Hvert tilbud får en merkelapp over navnet med tilbudstype og studiepoeng, etter samme regel overalt. Ph.D. får «Ph.D.», nettstudier får «Nettstudier –» foran, og Siviløkonom får «Bachelor + Master» fordi det er to nivåer i ett løp.",
-        "Merkelappen er det som lar en liste skille tilbud som ellers ser like ut. Den erstatter «Videreutdanning», som ikke skiller bachelor og master, og gir majors og Siviløkonom en kategori de mangler i dag, med én regel som gjelder alle.",
-      ]}
+      text={
+        part === 0
+          ? [
+              "Hvert tilbud får en merkelapp over navnet med tilbudstype og studiepoeng, etter samme regel overalt. Siviløkonom får «Bachelor + Master» fordi det er to nivåer i ett løp. Majors og fordypninger får graden først, som «Master – Major», så man ser hva man ender med, og Ph.D. får «Ph.D.».",
+              "Merkelappen er det som lar en liste skille tilbud som ellers ser like ut.",
+            ]
+          : [
+              "Merkelappen erstatter «Videreutdanning», som ikke skiller bachelor og master. Kursene får nivået sitt, og spesialiseringer får graden først, som «Master – Spesialisering». Nettstudier får «Nettstudier –» foran i merkelappen, så navnet ikke trenger å si det. Studieformen står i tillegg i en egen chip ved siden av. Én regel gjelder alle.",
+            ]
+      }
     >
-      <div data-ppt-static style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 28px minmax(0, 1fr)", gap: "8px 12px", alignItems: "center" }}>
+      <div data-ppt-static style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 24px minmax(0, 1fr)", gap: "8px 12px", alignItems: "center", maxWidth: 980 }}>
         <Caption>I dag</Caption>
         <span />
         <Caption>I forslaget</Caption>
-        {labelExamples.map(({ now, next }) => (
-          <Fragment key={next[1]}>
+        {examples.map(({ now, next, form }) => (
+          <Fragment key={`${next[0]}-${next[1]}`}>
             <LabelCard label={now[0]} name={now[1]} />
             <ArrowRight size={20} />
-            <LabelCard label={next[0]} name={next[1]} highlight />
+            <LabelCard label={next[0]} name={next[1]} form={form} />
           </Fragment>
         ))}
       </div>
@@ -77,30 +114,136 @@ function LabelSlide() {
   );
 }
 
+/** Topp i lysbildet (scenepiksler) for produktsidebildene, så de fire eksemplene står på samme sted og i samme størrelse. Høy nok til den lengste innledningen. */
+const pageShotTop = 210;
+
+const pageShot = { display: "block", width: "100%", height: "auto", borderRadius: "var(--bi-radius-large)", boxShadow: "0 0 0 var(--bi-stroke-thin) var(--bi-color-primary-stroke)" } as const;
+
 function OnlineSlide() {
   return (
-    <ActionLayout narrow
+    <ActionLayout
+      pptTop={pageShotTop}
       text={[
-        "Nettstudier får en egen gren, og hvert nettstudium får en egen produktside med «Nettstudier –» foran navnet. Det synliggjør forskjellen fra campusversjonen, og holder strukturen ren: siden hører til ett sted i treet.",
-        "For søkemotorer er «bachelor på nett» en annen søkeintensjon enn «bachelor», så siden trenger egen H1, tittel og canonical. Begge versjonene lenker til hverandre, slik at de ikke konkurrerer, men hjelper brukeren å velge.",
+        "Nettstudier får en egen gren, og hvert nettstudium får en egen produktside. Merkelappen har «Nettstudier –» foran tilbudstype og studiepoeng, studieformen i faktalinjen sier «Nettstudier», og studiestedet sier «Digitalt». Det synliggjør forskjellen fra campusversjonen uten at navnet gjentar det, og holder strukturen ren: siden hører til ett sted i treet, som brødsmulen viser.",
+        "Øverst i innholdet står en blå alert med knappen «Jeg ønsker å studere på campus». For søkemotorer er «bachelor på nett» en annen søkeintensjon enn «bachelor», så siden trenger egen tittel og canonical.",
       ]}
     >
-      <Caption>Dedikert produktside</Caption>
-      <Panel style={{ display: "grid", gap: 8, padding: 10 }}>
-        <Breadcrumb items={["Studier og kurs", "Nettstudier", "Bachelor", "Nettstudier – Markedsføringsledelse"]} />
-        <strong style={{ fontSize: "1.125rem", fontFamily: "var(--bi-font-family-brand)" }}>Nettstudier – Markedsføringsledelse</strong>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
-          {["Nettstudier", "Vår 2027", "Norsk", "100 % digitalt"].map((tag) => (
-            <Tag key={tag} color="#6196f4">
-              {tag}
-            </Tag>
-          ))}
-        </div>
-        <div style={{ display: "grid", gap: 2, padding: 8, borderRadius: 5, background: "var(--bi-primary-5)", fontSize: "0.8125rem" }}>
-          <strong>Vil du heller studere på campus?</strong>
-          <span style={{ color: accent }}>Bachelor i markedsføringsledelse (heltid)</span>
-        </div>
-      </Panel>
+      <img
+        src={onlineProductPage}
+        alt="Produktsiden Markedsføringsledelse på nett, laget fra dagens side for Markedsføring på nett på bi.no med bildet fra Rettsvitenskap (student med laptop) og ny tekst: brødsmulen Studier og kurs › Nettstudier › Bachelor og spesialiseringer på nett › Markedsføringsledelse, merkelappen Nettstudier – Bachelor · 180 stp, studieform Nettstudier med laptop-ikon, studiested Digitalt, søkemuligheter Åpent så lenge det er ledige plasser med timeglass-ikon og en blå alert med knappen Jeg ønsker å studere på campus"
+        style={pageShot}
+      />
+    </ActionLayout>
+  );
+}
+
+/** Campusversjonen lenker tilbake til nettversjonen med den samme alerten. */
+function CampusLinkSlide() {
+  return (
+    <ActionLayout
+      pptTop={pageShotTop}
+      text={[
+        "Campussiden har den samme blå alerten, med knappen «Jeg ønsker å studere på nett». Begge versjonene lenker til hverandre, så de ikke konkurrerer, men hjelper brukeren å velge.",
+      ]}
+    >
+      <img
+        src={campusProductPage}
+        alt="Dagens side for bachelor i markedsføring, kommunikasjon og teknologi på bi.no med brødsmulen Studier og kurs › Heltid › Bachelor › Markedsføring, kommunikasjon og teknologi, søkemuligheter Åpent, prioritert frist 15. april (løpende opptak etter dette) med timeglass-ikon og en blå alert med knappen Jeg ønsker å studere på nett"
+        style={pageShot}
+      />
+    </ActionLayout>
+  );
+}
+
+/** Produktsiden for et kurs, med samme oppbygging som for gradene: brødsmule, merkelapp, studieform og faktalinje. */
+function CoursePageSlide({ form }: { form: "Deltid" | "Nettstudier" }) {
+  return form === "Deltid" ? (
+    <ActionLayout
+      pptTop={pageShotTop}
+      text={[
+        "Kurset får nivå og studiepoeng i merkelappen i stedet for «Videreutdanning».",
+        "Brødsmulen viser at Prosjektledelse ligger under Deltid › Kurs på bachelornivå, og merkelappen sier «Kurs på bachelornivå · 30 stp».",
+        "Teksten sier «kurs» og ikke «fordypning», siden fordypning bare brukes om valg inne i en heltidsgrad. En blå infoboks med knappen «Jeg ønsker å studere på nett» peker til nettkurset.",
+      ]}
+    >
+      <img
+        src={partTimeCoursePage}
+        alt="Dagens side for Prosjektledelse på deltid på bi.no med ny tekst: brødsmulen Studier og kurs › Deltid › Kurs på bachelornivå › Prosjektledelse, merkelappen Kurs på bachelornivå · 30 stp, studieform Deltid, semesterstart Vår 2027, studiested Bergen, Oslo, søkemuligheter Stengt, Vår 2027 har startet med timeglass-ikon, knappen Få varsel når du kan søke og en blå alert med knappen Jeg ønsker å studere på nett"
+        style={pageShot}
+      />
+    </ActionLayout>
+  ) : (
+    <ActionLayout
+      pptTop={pageShotTop}
+      text={[
+        "Nett står i merkelappen, brødsmulen og faktalinjen.",
+        "Merkelappen sier «Nettstudier – Kurs på bachelornivå · 15 stp», og brødsmulen viser Nettstudier › Nettkurs på bachelornivå. Studieformen er Nettstudier med laptop-ikonet, og studiestedet er Digitalt.",
+        "I dag står studieformen som Deltid og studiestedet som Nettstudier. Forslaget gjør nett til studieformen, slik den er i strukturen. Infoboksen med knappen «Jeg ønsker å studere på campus» peker tilbake til deltidskurset.",
+      ]}
+    >
+      <img
+        src={onlineCoursePage}
+        alt="Dagens side for Prosjektledelse på nett på bi.no med ny tekst: brødsmulen Studier og kurs › Nettstudier › Nettkurs på bachelornivå › Prosjektledelse, merkelappen Nettstudier – Kurs på bachelornivå · 15 stp, studieform Nettstudier med laptop-ikon, studiested Digitalt, søkemuligheter Åpent så lenge det er ledige plasser med timeglass-ikon og en blå alert med knappen Jeg ønsker å studere på campus"
+        style={pageShot}
+      />
+    </ActionLayout>
+  );
+}
+
+/** Timeglasset for søkemuligheter, samme ikon som i faktalinjen på produktsidene. */
+function HourglassIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" {...props}>
+      <path d="M16 16L8 10V4H24V10L16 16Z" />
+      <path strokeLinejoin="round" d="M16 16C12.4 17.3 8 19.9 8 23.35V27C8 27.5523 8.44771 28 9 28H23C23.5523 28 24 27.5523 24 27V23.35C24 19.9 19.6 17.3 16 16Z" />
+    </svg>
+  );
+}
+
+/** Feltet «Søkemuligheter» gjennom året: når på året til venstre, og til høyre faktalinjen med feltet og knappen slik de ser ut på produktsidene. */
+function ApplySlide() {
+  const variants: { when: string; value: string; open: boolean }[] = [
+    { when: "Bachelor på heltid, frem til den prioriterte fristen", value: "Åpent, prioritert frist 15. april (løpende opptak etter dette)", open: true },
+    { when: "Master på heltid, frem til den prioriterte fristen", value: "Åpent, prioritert frist 1. mars (løpende opptak etter dette)", open: true },
+    { when: "Etter den prioriterte fristen", value: "Åpent frem til studiestart så lenge det er ledige plasser", open: true },
+    { when: "Studier uten frist, som nettkurset Prosjektledelse", value: "Åpent så lenge det er ledige plasser", open: true },
+    { when: "Linjen eller campus har stengt for nye søkere før studiestart", value: "Stengt, ingen ledige plasser for Vår 2027", open: false },
+    { when: "Semesteret har startet, og neste oppstart er ikke åpnet ennå", value: "Stengt, Vår 2027 har startet", open: false },
+    { when: "Neste oppstart er senere, for eksempel Vår 2028", value: "Åpner 1. mars 2027", open: false },
+  ];
+  // Faktalinjen på bi.no: lyseblå flate, ikon 32 px, etikett i fet skrift og verdien under, mørkeblå tekst.
+  const factInk = "#042f5b";
+  return (
+    <ActionLayout
+      text={[
+        "Feltet heter alltid «Søkemuligheter», men teksten og knappen endrer seg etter når på året siden vises.",
+        "Når studiet er åpent, sier feltet hvor lenge det er åpent, og knappen er «Søk nå». Når det er stengt, sier feltet hvorfor: at det er fullt, at semesteret har startet, eller når søknaden åpner for neste oppstart. Da blir knappen «Få varsel når du kan søke».",
+        "Den samme statusen kan brukes som filter i listene, «Kan søkes nå», så brukeren ser hva som er åpent uten å gå inn på hver produktside. Frister for særskilte grupper, som søkere utenfor EU, står på søknadssiden og ikke i faktalinjen.",
+      ]}
+    >
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 0.8fr) auto minmax(0, 1.3fr)", columnGap: 20, rowGap: 10, alignItems: "center" }}>
+        <Caption>Når</Caption>
+        <span />
+        <Caption>Faktalinjen</Caption>
+        {variants.map(({ when, value, open }) => (
+          <Fragment key={value}>
+            <span style={{ fontSize: "0.9375rem", color: ink }}>{when}</span>
+            <ArrowRight />
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, padding: "12px 16px", background: "#d9e6f9", borderRadius: "var(--bi-radius-medium)", color: factInk }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
+                <HourglassIcon aria-hidden="true" width={32} height={32} style={{ flex: "none" }} />
+                <div style={{ display: "grid", fontSize: 16, lineHeight: "24px" }}>
+                  <span style={{ fontWeight: 700 }}>Søkemuligheter</span>
+                  <span style={{ fontWeight: 500 }}>{value}</span>
+                </div>
+              </div>
+              <Button tabIndex={-1} style={{ flex: "none", pointerEvents: "none" }} startIcon={open ? <CartIcon /> : <MailIcon />}>
+                {open ? "Søk nå" : "Få varsel når du kan søke"}
+              </Button>
+            </div>
+          </Fragment>
+        ))}
+      </div>
     </ActionLayout>
   );
 }
@@ -109,14 +252,15 @@ function DeltidSlide() {
   const cards = [
     { title: "Kurs på bachelornivå", text: "Alle bachelorkurs på deltid", color: accent },
     { title: "Kurs på masternivå", text: "Alle masterkurs, 30 og 15 stp.", color: "var(--bi-primary-80)" },
-    { title: "Grader", text: "Mastergrader og bachelorgrader på deltid", color: "#6196f4" },
+    { title: "Grader og spesialiseringer", text: "Mastergrader og bachelorgrader på deltid, med spesialiseringene", color: "#6196f4" },
     { title: "Kurs for bedrifter", text: "Tilpasset sektoren, med bransje som filter", color: "var(--bi-primary-20)" },
   ];
   return (
     <ActionLayout narrow
       text={[
-        "Deltid deles på nivå og type i stedet for på produktnavn. «Executive» som skilte bachelor og master dårlig, blir ordinære kurs og grader med riktig nivå. Kurs på bachelornivå og masternivå, og Grader, får hver sin side.",
-        "I tillegg kommer verktøyet «Bygg din egen grad» (Management, master 90 stp. og bachelor 180 stp.), som får en egen plass under Grader. Mastergradene som i dag står under Masterstudier, flyttes hit, siden de tas ved siden av jobb.",
+        "Deltid deles på nivå og type i stedet for på produktnavn. «Executive» som skilte bachelor og master dårlig, blir ordinære kurs og grader med riktig nivå. Kurs på bachelornivå og masternivå, og Grader og spesialiseringer, får hver sin side.",
+        "I tillegg kommer verktøyet «Bygg din egen grad» (Management, master 90 stp. og bachelor 180 stp.), som får en egen plass under Grader og spesialiseringer. Mastergradene som i dag står under Masterstudier, flyttes hit, siden de tas ved siden av jobb.",
+        "Oversiktssiden heter Grader og spesialiseringer i meny, brødsmule og H1. Tittelen i søkeresultatet begynner med «Master og bachelor på deltid», så siden treffer søk på master og bachelor på deltid uten å konkurrere med heltid, og mellomoverskriftene gir søket de samme ordene.",
       ]}
     >
       <Caption>Deltid</Caption>
@@ -136,6 +280,23 @@ function DeltidSlide() {
         </span>
         <strong style={{ fontSize: "0.8125rem" }}>Management – Bygg din egen grad</strong>
         <span style={{ fontSize: "0.75rem", color: muted }}>Master · 90 stp. og Bachelor · 180 stp.</span>
+      </div>
+      <Caption>Oversiktssiden Grader og spesialiseringer</Caption>
+      <div style={{ display: "grid", gap: 10, padding: "10px 12px", borderRadius: "var(--bi-radius-medium)", background: "var(--bi-basic-white)", border: line }}>
+        <div style={{ display: "grid", gap: 2 }}>
+          <span style={{ fontSize: "0.75rem", fontWeight: 700, color: muted }}>Tittel i søkeresultatet</span>
+          <span style={{ fontSize: "0.75rem", color: muted }}>bi.no › studier-og-kurs › deltid › grader-og-spesialiseringer</span>
+          <span style={{ fontSize: "1rem", color: "#1a0dab" }}>Master og bachelor på deltid – grader og spesialiseringer | BI</span>
+        </div>
+        <div style={{ display: "grid", gap: 4, paddingTop: 10, borderTop: line }}>
+          <span style={{ fontSize: "0.75rem", fontWeight: 700, color: muted }}>H1 og mellomoverskrifter på siden</span>
+          <span style={{ fontFamily: "var(--bi-font-family-brand)", fontWeight: 500, fontSize: "1.25rem", color: ink }}>Grader og spesialiseringer på deltid</span>
+          {["Mastergrader på deltid", "Spesialiseringer i Master of Management", "Bachelor på deltid"].map((heading) => (
+            <span key={heading} style={{ paddingLeft: 12, borderLeft: `3px solid var(--bi-color-primary-stroke-strong)`, fontSize: "0.875rem", fontWeight: 700, color: ink }}>
+              {heading}
+            </span>
+          ))}
+        </div>
       </div>
     </ActionLayout>
   );
@@ -388,8 +549,8 @@ function ChoicesMatterSlide() {
   ];
   const proposal: ChoiceStep[] = [
     { question: "Hvordan vil du studere?", options: [{ label: "Heltid" }, { label: "Deltid", chosen: true }, { label: "Nettstudier" }] },
-    { question: "Hva vil du ta på deltid?", options: [{ label: "Grader" }, { label: "Kurs på bachelornivå" }, { label: "Kurs på masternivå", chosen: true }, { label: "Kurs for bedrifter" }], note: "Bare det som finnes på deltid. Heltid og nett er borte." },
-    { question: "Kurs på masternivå", options: [{ label: "Filtrer på fagområde, oppstart og omfang" }], note: "Listen viser bare deltidskurs på masternivå." },
+    { question: "Hva vil du ta på deltid?", options: [{ label: "Grader og spesialiseringer" }, { label: "Kurs på bachelornivå" }, { label: "Kurs på masternivå", chosen: true }, { label: "Kurs for bedrifter" }], note: "Bare det som finnes på deltid. Heltid og nett er borte." },
+    { question: "Kurs på masternivå", options: [{ label: "Filtrer på fagområde, semesterstart, studiepoeng, språk og campus" }], note: "Listen viser bare deltidskurs på masternivå." },
   ];
   const column = (title: string, steps: ChoiceStep[], footer?: ReactNode) => (
     <Panel style={{ display: "grid", gap: 14, alignContent: "start", background: "var(--bi-color-primary-surface-subtle)" }}>
@@ -428,7 +589,7 @@ function LevelPagesSlide() {
     "Det lages ingen nye sider som /heltid/bachelorstudier/ eller /heltid/masterstudier/.",
     "Listene viser bare heltidsstudier, gruppert etter fagområde. Bryteren «Heltid | Deltid og nettstudier» og listen «i kombinasjon med jobb» flyttes til Deltid.",
     "Brødsmulen og BreadcrumbList viser Heltid, selv om adressen ikke gjør det.",
-    "Programsidene på heltid ligger fortsatt under /bachelorstudier/ og /masterstudier/. Gradene på deltid flyttes til /deltid/grader/.",
+    "Programsidene på heltid ligger fortsatt under /bachelorstudier/ og /masterstudier/. Gradene på deltid flyttes til /deltid/grader-og-spesialiseringer/.",
     "Heltid-siden /studier-og-kurs/heltid/ lenker til nivåsidene.",
   ];
   return (
@@ -493,11 +654,98 @@ function LevelPagesSlide() {
   );
 }
 
+/** Mappen en adresse ligger i, uten /studier-og-kurs/ foran og uten selve siden, kortet ned til de to første leddene. */
+function folderOf(url: string) {
+  const parts = url.replace(/^\/studier-og-kurs/, "").split("/").filter(Boolean);
+  return `/${parts.slice(0, -1).slice(0, 2).join("/")}/`;
+}
+
+/** Nivåene under Deltid og Nettstudier, med hvor mange sider som flyttes og hvor mange som er nye, regnet ut fra programlisten. */
+const formLevels: { form: "Deltid" | "Nettstudier"; levels: string[] }[] = [
+  { form: "Deltid", levels: ["Grader", "Kurs på bachelornivå", "Kurs på masternivå", "Kurs for bedrifter"] },
+  { form: "Nettstudier", levels: ["Årsstudium", "Bachelor", "Kurs på bachelornivå"] },
+];
+/** Navnene slik de står i menyen og H1 i forslaget. Dataene bruker de korte nivånavnene. */
+const levelNames: Record<string, Record<string, string>> = {
+  Deltid: { Grader: "Grader og spesialiseringer" },
+  Nettstudier: { Årsstudium: "Årsstudium på nett", Bachelor: "Bachelor og spesialiseringer på nett", "Kurs på bachelornivå": "Nettkurs på bachelornivå" },
+};
+
+function levelMoves(form: string, level: string) {
+  const pages = programs.filter((entry) => entry.form === form && entry.level === level && entry.next);
+  const moved = pages.filter((entry) => entry.now && entry.now !== entry.next);
+  const added = pages.filter((entry) => !entry.now);
+  // Mappen i forslaget er de to første leddene etter /studier-og-kurs/, som /deltid/kurs-pa-bachelorniva/.
+  const target = pages[0] ? `/${pages[0].next!.replace(/^\/studier-og-kurs/, "").split("/").filter(Boolean).slice(0, 2).join("/")}/` : "";
+  // Mappene sidene ligger i i dag, med flest sider først.
+  const counts = new Map<string, number>();
+  for (const entry of moved) counts.set(folderOf(entry.now!), (counts.get(folderOf(entry.now!)) ?? 0) + 1);
+  const fromFolders = [...counts].sort((first, second) => second[1] - first[1]);
+  return { moved: moved.length, added: added.length, target, fromFolders };
+}
+
+function FormUrlsSlide({ form }: { form: "Deltid" | "Nettstudier" }) {
+  const card = { display: "grid", gap: 6, padding: "10px 12px", borderRadius: "var(--bi-radius-medium)", background: "var(--bi-basic-white)", border: line, alignContent: "start" } as const;
+  return (
+    <ActionLayout
+      text={
+        form === "Deltid"
+          ? ["Deltid får en egen mappe i adressen, med nivået i neste ledd. Kursene og gradene flyttes fra mapper med interne navn, som /kurs/hoyskolekurs/ og /videreutdanning/, og de gamle adressene sendes videre med 301."]
+          : ["Nettstudier får en egen mappe i adressen, med nivået i neste ledd. Sidene som finnes i dag, flyttes med 301, og nettstudier som i dag bare står som et avsnitt på siden for campusstudiet, får en ny produktside."]
+      }
+    >
+      <div data-ppt-static style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 32px minmax(0, 1fr)", gap: "8px 12px", alignItems: "center" }}>
+        <Caption>Nåværende</Caption>
+        <span />
+        <Caption>
+          Nytt forslag: <Code>/studier-og-kurs/{form === "Deltid" ? "deltid" : "nettstudier"}/</Code>
+        </Caption>
+        {formLevels
+          .filter((entry) => entry.form === form)
+          .map(({ levels }) => (
+          <Fragment key={form}>
+            {levels.map((level) => {
+              const { moved, added, target, fromFolders } = levelMoves(form, level);
+              return (
+                <Fragment key={level}>
+                  <div style={fromFolders.length ? card : { ...card, border: `1px dashed var(--bi-color-primary-stroke-strong)`, background: "transparent" }}>
+                    {fromFolders.length ? (
+                      fromFolders.map(([folder, count]) => (
+                        <div key={folder} style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8, fontSize: "0.8125rem" }}>
+                          <Code>{folder}</Code>
+                          <span style={{ flexShrink: 0, color: muted }}>{count} {count === 1 ? "side" : "sider"}</span>
+                        </div>
+                      ))
+                    ) : (
+                      <span style={{ fontSize: "0.8125rem", color: muted }}>Finnes ikke som egne sider i dag</span>
+                    )}
+                  </div>
+                  <ArrowRight size={22} />
+                  <div style={{ ...card, border: "1.5px solid var(--bi-color-primary-stroke-strong)" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "start", gap: 8 }}>
+                      <strong style={{ fontSize: "0.9375rem", color: ink }}>{levelNames[form]?.[level] ?? level}</strong>
+                      <span style={{ display: "flex", gap: 4, flexShrink: 0 }}>
+                        {moved > 0 && <DsBadge color="primary">{moved} flyttes</DsBadge>}
+                        {added > 0 && <DsBadge color="success">{added} {added === 1 ? "ny" : "nye"}</DsBadge>}
+                      </span>
+                    </div>
+                    <Code>{target}</Code>
+                  </div>
+                </Fragment>
+              );
+            })}
+          </Fragment>
+        ))}
+      </div>
+    </ActionLayout>
+  );
+}
+
 /** Hvor hvert av de fem prinsippene i Videreutdanning havner i forslaget. */
 const videreutdanningTargets: Record<string, { target: string; kind: string; note: string }> = {
   Fag: { target: "Fagområder", kind: "Temaside og filter", note: "Fagsidene ligner allerede på fagområdene og blir en del av dem. Fagområde blir filter i alle lister." },
   Bransje: { target: "Deltid › Kurs for bedrifter", kind: "Gren og filter", note: "Tilbud tilpasset en sektor samles her, med bransje som filter." },
-  Nivå: { target: "Deltid › Kurs på bachelornivå, Kurs på masternivå og Grader på deltid", kind: "Gren", note: "Kurs på masternivå og mastergrader vises også på samlesiden Videreutdanning." },
+  Nivå: { target: "Deltid › Kurs på bachelornivå, Kurs på masternivå og Grader og spesialiseringer", kind: "Gren", note: "Kurs på masternivå og mastergrader vises også på samlesiden Videreutdanning." },
   "Format og sted": { target: "Nettstudier, Deltid og filteret Sted", kind: "Gren og filter", note: "Nett er en egen studieform, Oslo blir filter, og kurs på deltid er hele Deltid." },
   "Informasjon og hjelp": { target: "Oversiktssiden Deltid og Søknad og opptak", kind: "Slås sammen", note: "Det som er felles for deltid, står på oversiktssiden Deltid. Finansiering og veiledning går til Søknad og opptak." },
 };
@@ -564,7 +812,7 @@ function VidereutdanningRestructureSlide() {
 /** Begrepene i forslaget: hva hvert ord betyr, hvor det brukes, og hvor sidene på bi.no bruker det annerledes i dag. */
 const terms: { term: string; forms: string; meaning: string; cleanup: string }[] = [
   { term: "Grad", forms: "Alle", meaning: "Bachelor, master eller ph.d. man søker opptak til.", cleanup: "EMBA og Energy merket «Videreutdanning». BiM og MoM mangler merkelapp." },
-  { term: "Årsstudium", forms: "Heltid, nett", meaning: "60 stp, som første år av en bachelor. Kan tas alene.", cleanup: "Heter «Årsenhet» i H1, merkelapp og adresse." },
+  { term: "Årsstudium", forms: "Heltid, nett", meaning: "60 stp, ett år av en bachelor, for eksempel det første. Kan tas alene.", cleanup: "Heter «Årsenhet» i H1, merkelapp og adresse." },
   { term: "Fordypning", forms: "Heltid", meaning: "Valg inne i graden. Kan ikke søkes alene.", cleanup: "8 retninger i BBA og MKT heter «spesialisering»." },
   { term: "Major", forms: "Heltid", meaning: "Retning i Master in Business man søker opptak til.", cleanup: "Titlene blander «Major in» og «Major i»." },
   { term: "Spesialisering", forms: "Deltid, nett", meaning: "Kurs man setter sammen for en grad eller et krav, som ARF.", cleanup: "MoM-spesialiseringene ligger spredt. To ARF-sider." },
@@ -612,23 +860,23 @@ const partExamples: { kind: string; now: PartName; next: PartName }[] = [
   {
     kind: "Spesialisering",
     now: { h1: "Sikkerhetsledelse", label: "Ingen merkelapp", place: "Masterstudier, som en egen master" },
-    next: { h1: "Master of Management – Sikkerhetsledelse", label: "Spesialisering · 90 stp", place: "Deltid › Grader og spesialiseringer › Master of Management" },
+    next: { h1: "Master of Management – Sikkerhetsledelse", label: "Master – Spesialisering · 90 stp", place: "Deltid › Grader og spesialiseringer › Master of Management" },
   },
 
   {
     kind: "Spesialisering",
     now: { h1: "Vil du bli statsautorisert regnskapsfører?", label: "«Nettkurs» i tittelen", place: "Under heltidsbacheloren i økonomi og administrasjon" },
-    next: { h1: "Nettstudier – Bli statsautorisert regnskapsfører (ARF)", label: "Nettstudier – Spesialisering · 45 stp", place: "Nettstudier › Bachelor › Økonomi og administrasjon" },
+    next: { h1: "Statsautorisert regnskapsfører (ARF)", label: "Nettstudier – Bachelor – Spesialisering · 45 stp", place: "Nettstudier › Bachelor › Økonomi og administrasjon" },
   },
   {
     kind: "Major",
     now: { h1: "Major in Finance", label: "Master · 120 stp", place: "Masterstudier › Business. Tittelen sier «Major i Finance»" },
-    next: { h1: "Master in Business – Major in Finance", label: "Major · 120 stp", place: "Heltid › Master › Master in Business" },
+    next: { h1: "Master in Business – Major in Finance", label: "Master – Major · 120 stp", place: "Heltid › Master › Master in Business" },
   },
   {
     kind: "Fordypning",
     now: { h1: "Finans", label: "Samme H1 som Bachelor i finans. Kalles «spesialisering»", place: "Bachelorstudier › Business Administration" },
-    next: { h1: "Business Administration – Finans", label: "Fordypning", place: "Bare på siden for BBA, ikke i listene" },
+    next: { h1: "Business Administration – Finans", label: "Bachelor – Fordypning", place: "Bare på siden for BBA, ikke i listene" },
   },
   {
     kind: "Kurs",
@@ -651,7 +899,7 @@ function PartsSlide() {
   return (
     <TextThenWide
       text={[
-        "Delene av en grad får gradens navn først, så man ser hva man får og hvor de hører til, også i søk. Merkelappen sier hva slags del det er, og siden ligger under graden i strukturen. Kurs som søkes alene, heter kurs, selv om de ligger i en mappe som heter «fordypning».",
+        "Delene av en grad får gradens navn først, så man ser hva man får og hvor de hører til, også i søk. Merkelappen sier graden først og så hva slags del det er, som «Master – Major», og siden ligger under graden i strukturen. Kurs som søkes alene, heter kurs, selv om de ligger i en mappe som heter «fordypning».",
       ]}
     >
       <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.8125rem", color: ink }}>
@@ -678,91 +926,153 @@ function PartsSlide() {
   );
 }
 
-/** Hva en produktside for nettstudier bør si, så den skiller seg fra deltidsversjonen. Faktaene er hentet fra bi.no der de finnes. */
-const onlineTopics: { topic: string; online: string; deltid: string }[] = [
-  { topic: "Undervisning", online: "Webinarer, videoer og oppgaveløsning", deltid: "Samlinger over hele dager, med forelesninger, gruppearbeid og diskusjon" },
-  { topic: "Når", online: "Webinarer normalt kl. 17–21, mandag til torsdag", deltid: "Datoene for samlingene" },
-  { topic: "Hvor", online: "Hjemmefra, uten fast undervisning på campus", deltid: "Hvilken campus samlingene er på" },
-  { topic: "Mellom undervisningen", online: "Selvstendig arbeid og digitale verktøy for samarbeid med medstudenter", deltid: "Oppgaver mellom samlingene, gjerne fra egen arbeidsplass" },
-  { topic: "Arbeidsmengde", online: "Ofte 10–20 timer i uken på deltid, eller hele året på heltid", deltid: "Ofte 15–20 timer i uken, ved siden av jobb" },
-  { topic: "Eksamen", online: "Eksamen i nærheten av der man bor. Bor man i Nord-Norge, kan den for eksempel tas i Alta", deltid: "Eksamensform, og hvilken campus den tas på" },
-  { topic: "Grad og diplom", online: "Samme grad som på campus. Diplomet viser ikke at studiet eller kurset er tatt på nett", deltid: "Samme grad og samme diplom" },
-  { topic: "Oppstart og frister", online: "Fristene for nett, som varierer mellom kurs, årsstudier og bachelor", deltid: "Høst og vår, med opptak gjennom året" },
+/** Seksjonene på en produktside for deltid (fra Prosjektledelse på bi.no), og hva hver seksjon bør si på deltid og på nett. Nettsidene sier i tillegg at kvaliteten er den samme som med fysisk oppmøte, med funnet fra Merkle som begrunnelse. Deltidssidene sammenligner ikke med nett, så de ikke leder brukeren til nett på grunn av prisen. */
+const pageSections: { section: string; deltid: string; online: string; merkle: string }[] = [
+  { section: "Hva lærer du?", deltid: "Læringsmålene for faget.", online: "Læringsmålene for faget, **og at de er de samme som med fysisk oppmøte.**", merkle: "Nettstudentene var bekymret for mindre læringsutbytte." },
+  { section: "Hvorfor velge dette kurset?", deltid: "Hva du kan gjøre etter kurset, og læringen på samlingene: caser og erfaringsutveksling med medstudentene.", online: "Hva du kan gjøre etter kurset, **og fleksibiliteten: du studerer hjemmefra, uten reise, ved siden av jobb. Erfaringer fra nettstudenter om å kombinere studiene med jobb og familie.**", merkle: "Fleksibilitet er det viktigste enkeltkriteriet, for eksempel å se opptak av forelesninger når det passer." },
+  { section: "Forelesere", deltid: "Hvem som underviser, og hvilken erfaring de har.", online: "Hvem som underviser, **og at det er de samme foreleserne og det samme fagmiljøet som med fysisk oppmøte.**", merkle: "Mange tror at de beste foreleserne og fagmiljøene er forbeholdt campus." },
+  { section: "Hvem passer dette kurset for?", deltid: "Deg som jobber med faget og kan sette av hele dager til samlinger på campus.", online: "Deg som jobber med faget **og vil studere hjemmefra, for eksempel fordi du bor langt fra campus.**", merkle: "Nettstudentene bor langt fra campus eller har en hverdag uten rom for fysisk oppmøte." },
+  { section: "Kursplan", deltid: "Heldagssamlinger på campus, med datoene og hvilken campus. **Hvor mange webinarer det er mellom samlingene, og når. Eksamensform og hvor eksamen tas.**", online: "**Hvor mange webinarer det er, på 1–2 timer kl. 17–21 mandag til torsdag, og om de tas opp. Eksamensform, for eksempel hjemmeeksamen, hvor eksamen kan tas, som Alta, og om noe krever oppmøte.**", merkle: "Det er vanskelig å vurdere nettstudier uten å vite hvordan de foregår i praksis, og informasjonen om oppmøtekrav og eksamen mangler." },
+  { section: "Forventet tidsbruk", deltid: "Fulle arbeidsdager til samlingene, i tillegg til lesing og oppgaver du legger opp selv.", online: "**En vanlig studieuke i kalenderen: webinarer, videoer, oppgaver og frister, og selvstudier du legger rundt jobben.**", merkle: "Informasjonen om arbeidsbelastning er mangelfull, og mange er redde for at det krever mer selvdisiplin." },
+  { section: "Slik studerer du på nett", deltid: "Ikke en egen seksjon.", online: "**Utstyr og programmer du trenger, hvem du spør om fag og praktiske ting, studiegrupper og hvordan du blir kjent med medstudentene, og om du kan studere og ta eksamen fra utlandet.**", merkle: "Nettstudentene ønsket bedre informasjon om utstyr og programvare, og å bli kjent med medstudentene før studiestart." },
+  { section: "Ta kurset alene eller som del av en grad", deltid: "Hvilke grader kurset kan inngå i, og hva det ikke kan kombineres med.", online: "Hvilke grader kurset kan inngå i, **og at det gir like mange studiepoeng og teller i graden på samme måte som med fysisk oppmøte. At kurset er på nett, begrenser ikke hva det kan kombineres med, også kurs med fysisk oppmøte på campus.**", merkle: "Mange visste ikke at nettstudier gir like mange studiepoeng." },
+  { section: "Studieavgift", deltid: "Prisen og hva den dekker. !!Prisen for nettstudier fjernes fra seksjonen.!!", online: "Prisen og hva den dekker, og om kurset gir støtte fra Lånekassen. **Vilkårene i Lånekassen når du studerer på nett.** Ingen sammenligning med prisen for fysisk oppmøte.", merkle: "Prisen oppleves høy, og nettstudentene manglet informasjon om støtte fra Lånekassen." },
+  { section: "Opptakskrav", deltid: "Opptakskravene og eventuelle forkunnskaper.", online: "Opptakskravene, **og at de er de samme som med fysisk oppmøte. Du får samme diplom når du fullfører.**", merkle: "Mange er usikre på verdien av vitnemålet for nettstudier." },
 ];
 
+const marks = {
+  new: { background: "var(--bi-color-success-surface)", color: "var(--bi-color-success-text-accent)" },
+  remove: { background: "var(--bi-color-alert-surface)", color: "var(--bi-color-alert-text-accent)" },
+};
+
+/** Tekst der **dette** er nytt innhold som må lages (grønt), og !!dette!! er noe som må fjernes fra sidene i dag (rødt). */
+function NewContent({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/(\*\*.+?\*\*|!!.+?!!)/).map((part, index) => {
+        const mark = part.startsWith("**") ? marks.new : part.startsWith("!!") ? marks.remove : null;
+        return mark ? (
+          <span key={index} style={{ ...mark, boxShadow: `0 0 0 2px ${mark.background}`, borderRadius: 2, boxDecorationBreak: "clone", WebkitBoxDecorationBreak: "clone" }}>
+            {part.slice(2, -2)}
+          </span>
+        ) : (
+          part
+        );
+      })}
+    </>
+  );
+}
+
 function OnlinePagesSlide() {
-  const cell = { padding: "6px 10px", borderTop: line, textAlign: "left", verticalAlign: "top" } as const;
+  const cell = { padding: "8px 12px", borderTop: line, textAlign: "left", verticalAlign: "top" } as const;
   const head = { ...cell, borderTop: "none", fontSize: "0.75rem", fontWeight: 700, color: muted } as const;
   return (
     <TextThenWide
+      pptLead={false}
       text={[
-        "Fagbeskrivelsen kan være lik, men det som skiller nett fra deltid, må stå øverst på siden. Det er det brukeren trenger for å velge, og det som gjør at de to sidene svarer på hvert sitt søk i stedet for å konkurrere. Begge sier også det som er likt: samme faglige kvalitet, samme studieavgift og de samme mulighetene for valgfag, internship og utveksling.",
+        "Nettsidene må i tillegg vise at kvaliteten er den samme som med fysisk oppmøte.",
+        "Utgangspunktet er seksjonene på produktsiden for Prosjektledelse på deltid. Hver seksjon skrives for sin studieform: hvorfor man velger det, hvem det passer for, kursplanen og tidsbruken er ulike, og i resten sier nettsiden i tillegg at det er det samme som med fysisk oppmøte. Det en nettstudent lurer på før de søker, som studieuken, eksamenssteder og utstyr, får også plass i seksjonene.",
+        "Merkle fant en tydelig skepsis til nettstudier: de oppfattes som mindre verdt, mange er usikre på vitnemålet og tror at de beste foreleserne er på campus. Skepsisen forsvinner ofte når studentene først har begynt (Merkle, 2026). Derfor viser nettsidene at læringsmålene, foreleserne, studiepoengene, opptakskravene og diplomet er de samme.",
+        "Deltidssidene sammenligner ikke med nett. Nett er noen ganger billigere, og sidene skal ikke lede brukeren bort fra fysisk oppmøte på grunn av prisen.",
       ]}
     >
-      <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.8125rem", color: ink }}>
-        <thead>
-          <tr>
-            <th scope="col" style={{ ...head, width: "18%" }}>Skriv om</th>
-            <th scope="col" style={{ ...head, width: "44%" }}>Nettstudier</th>
-            <th scope="col" style={head}>Deltid på campus</th>
-          </tr>
-        </thead>
-        <tbody>
-          {onlineTopics.map(({ topic, online, deltid }) => (
-            <tr key={topic}>
-              <th scope="row" style={{ ...cell, fontWeight: 700, color: accent }}>
-                {topic}
-              </th>
-              <td style={cell}>{online}</td>
-              <td style={cell}>{deltid}</td>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px 24px", fontSize: "0.875rem", color: ink }}>
+        {[
+          { color: marks.new.background, text: "Nytt innhold som må lages." },
+          { color: marks.remove.background, text: "Må fjernes fra sidene i dag." },
+        ].map(({ color, text }) => (
+          <span key={text} style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
+            <span style={{ width: 20, height: 20, flex: "none", borderRadius: 2, background: color }} />
+            {text}
+          </span>
+        ))}
+        <span>Resten finnes på sidene i dag.</span>
+      </div>
+      {[pageSections.slice(0, 5), pageSections.slice(5)].map((rows, part) => (
+        <table key={part} style={{ width: "100%", tableLayout: "fixed", borderCollapse: "collapse", fontSize: "0.8125rem", lineHeight: 1.4, color: ink, marginTop: part ? -16 : 0 }}>
+          <colgroup>
+            <col style={{ width: "16%" }} />
+            <col style={{ width: "28%" }} />
+            <col style={{ width: "32%" }} />
+            <col />
+          </colgroup>
+          {/* Del 2 gjentar overskriftene bare i PPT-visningen, der tabellen deles på to lysbilder. */}
+          <thead data-ppt-only={part ? "" : undefined} style={part ? { display: "none" } : undefined}>
+            <tr>
+              <th scope="col" style={head}>Seksjon</th>
+              <th scope="col" style={head}>Deltid</th>
+              <th scope="col" style={head}>Nettstudier</th>
+              <th scope="col" style={head}>Innsikt fra Merkle</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-      <div data-ppt-hide style={{ fontSize: "0.75rem", color: muted }}>Kilde: bi.no, sidene om nettbasert gjennomføring av bachelorene i økonomi og administrasjon og markedsføring, Bachelor in Management og Nettstudier. Eksamenslokalene er ikke beskrevet på disse sidene.</div>
+          </thead>
+          <tbody>
+            {rows.map(({ section, deltid, online, merkle }) => (
+              <tr key={section}>
+                <th scope="row" style={{ ...cell, fontWeight: 700, color: accent }}>
+                  {section}
+                </th>
+                <td style={cell}>
+                  <NewContent text={deltid} />
+                </td>
+                <td style={cell}>
+                  <NewContent text={online} />
+                </td>
+                <td style={{ ...cell, color: ink }}>
+                  {merkle.replace(/\.$/, "")} (Merkle, 2026).
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ))}
+      <div data-ppt-hide style={{ fontSize: "0.75rem", color: muted }}>Kilde: bi.no, produktsidene for Prosjektledelse på deltid (30 stp) og på nett (15 stp), desember 2026, og Merkles innsikt om nettstudier.</div>
     </TextThenWide>
   );
 }
 
-/** Det en nettstudent lurer på før de søker, men som ikke står på bi.no i dag. BI har stort sett ikke egne sider for nettstudier. */
-const onlineGaps: { topic: string; text: string }[] = [
-  { topic: "En vanlig studieuke", text: "Webinarer, videoer, oppgaver og frister, satt opp som en uke i kalenderen." },
-  { topic: "Opptak av webinarer", text: "Om undervisningen kan ses senere, for den som ikke rekker kl. 17." },
-  { topic: "Eksamenssteder", text: "Hvilke steder eksamen kan tas, som Alta, og hvordan man velger sted." },
-  { topic: "Oppmøte", text: "Om noe krever at man møter opp, og i så fall hvor ofte og hvor." },
-  { topic: "Utstyr og verktøy", text: "Hva man trenger av PC, nett, kamera og mikrofon, og hvilke programmer som brukes." },
-  { topic: "Hjelp underveis", text: "Hvem man spør om fag og om praktiske ting, og hvor raskt man får svar." },
-  { topic: "Studiefellesskap", text: "Studiegrupper, og hvordan man blir kjent med medstudenter på nett." },
-  { topic: "Studere fra utlandet", text: "Om man kan følge undervisningen og ta eksamen fra et annet land." },
-  { topic: "Lån og stipend", text: "Vilkårene i Lånekassen når man studerer på nett, på heltid eller deltid." },
-  { topic: "Erfaringer fra nettstudenter", text: "Hvordan det er å kombinere studiene med jobb og familie." },
-];
+/** Nettsidene som selger ett studieår i en bachelor. Forslaget er å gjøre dem til årsstudier med egen side, siden studieåret kan søkes alene. */
+const studyYearPages = programs.filter((entry) => ["Høyskolekandidat i økonomi og administrasjon", "Bachelor i markedsføringsledelse, 3. studieår", "Markedskandidat"].includes(entry.title));
+const studyYearNotes: Record<string, string> = {
+  "Høyskolekandidat i økonomi og administrasjon": "«Høyskolekandidat» er tittelen man får, ikke navnet på studiet, og forklares ikke på siden. Den står i parentes etter navnet.",
+  "Bachelor i markedsføringsledelse, 3. studieår": "H1 sier ikke hvilket år det er. Gjelder bare studenter i det tidligere løpet.",
+  Markedskandidat: "«Markedskandidat» er tittelen man får, ikke navnet på studiet. Den står i parentes etter navnet. Gjelder bare studenter i det tidligere løpet.",
+};
 
-function OnlineGapsSlide() {
+function StudyYearPagesSlide() {
   return (
-    <TextThenWide
+    <ActionLayout
       text={[
-        "BI har stort sett ikke egne sider for nettstudier. Nettvarianten står som en setning eller et avsnitt på siden for campusstudiet. Derfor mangler mye av det en nettstudent lurer på før de søker. Dette bør stå på produktsidene for nett, eller på oversiktssiden Nettstudier som alle sidene lenker til.",
+        "Studieåret kan søkes alene, uten resten av bacheloren, så det trenger en egen side og en egen plass.",
+        "Tre sider under Nettstudier selger ett studieår i en bachelor. I dag heter de «Høyskolekandidat», «Markedskandidat» og «Bachelor i markedsføringsledelse», og merkelappen sier «Årsenhet».",
+        "Forslaget er å kalle dem årsstudium, som de andre studiene på ett år som kan søkes alene, og la navnet si hvilken bachelor det gjelder. Gir studieåret en tittel, som høyskolekandidat, står den i parentes. Ellers sier navnet hvilket år det er, for eksempel «3. året i markedsføringsledelse». Da er det tydelig hva man søker på, og begrepene er de samme overalt.",
       ]}
     >
-      <div data-ppt-static style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "10px 24px" }}>
-        {onlineGaps.map(({ topic, text }, index) => (
-          <div key={topic} style={{ display: "grid", gridTemplateColumns: "28px minmax(0, 1fr)", gap: 10, alignItems: "start", paddingTop: 10, borderTop: line }}>
-            <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 28, height: 28, borderRadius: "50%", background: "var(--bi-color-primary-surface)", color: accent, fontSize: "0.8125rem", fontWeight: 700 }}>{index + 1}</span>
-            <div style={{ display: "grid", gap: 2 }}>
-              <strong style={{ fontSize: "0.875rem", color: ink }}>{topic}</strong>
-              <span style={{ fontSize: "0.8125rem", color: muted }}>{text}</span>
-            </div>
-          </div>
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 32px minmax(0, 1fr)", gap: "8px 12px", alignItems: "stretch", maxWidth: 1100 }}>
+        <Caption>I dag</Caption>
+        <span />
+        <Caption>Forslag: årsstudium med egen side</Caption>
+        {studyYearPages.map((entry) => (
+          <Fragment key={entry.title}>
+            {/* Kortene står på samme rad, så de blir like høye, og pilen står midt mellom dem. Adressene står på raden under. */}
+            <LabelCard label={entry.labelNow ?? null} name={entry.h1Now ?? entry.title} />
+            <span style={{ alignSelf: "center", display: "flex", justifyContent: "center" }}>
+              <ArrowRight size={22} />
+            </span>
+            <LabelCard label={entry.labelNext ?? null} name={entry.h1Next ?? entry.title} />
+            <Code>{(entry.now ?? "").replace(/^\/studier-og-kurs/, "")}</Code>
+            <span />
+            <Code>{(entry.next ?? "").replace(/^\/studier-og-kurs/, "")}</Code>
+            <span style={{ gridColumn: "1 / -1", marginTop: -2, marginBottom: 6, fontSize: "0.8125rem", color: muted }}>{studyYearNotes[entry.title]}</span>
+          </Fragment>
         ))}
       </div>
-    </TextThenWide>
+    </ActionLayout>
   );
 }
 
 const actionSlides: Record<number, () => React.ReactElement> = {
   1: TreeSlide,
-  2: LabelSlide,
+  2: () => <LabelSlide part={0} />,
   3: OnlineSlide,
   4: DeltidSlide,
   5: AreaPagesSlide,
@@ -777,7 +1087,14 @@ const actionSlides: Record<number, () => React.ReactElement> = {
   14: TermsSlide,
   15: PartsSlide,
   16: OnlinePagesSlide,
-  17: OnlineGapsSlide,
+  18: () => <FormUrlsSlide form="Deltid" />,
+  19: () => <FormUrlsSlide form="Nettstudier" />,
+  20: () => <LabelSlide part={1} />,
+  21: StudyYearPagesSlide,
+  22: CampusLinkSlide,
+  23: () => <CoursePageSlide form="Deltid" />,
+  24: () => <CoursePageSlide form="Nettstudier" />,
+  25: ApplySlide,
 };
 
 export function IaAction({ only }: { only: number }) {

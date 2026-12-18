@@ -4,6 +4,8 @@ import { Carousel, Feedback, GradePreview, InsightPresentation, SummaryToc, summ
 import { IaAction } from "./ia/actions";
 import { IaChallenge } from "./ia/challenges";
 import { IaOverview } from "./ia/overview";
+import { IaMerkle } from "./ia/merkle";
+import { IaMethod } from "./ia/method";
 import { IaProcess } from "./ia/process";
 import { IaWhy } from "./ia/why";
 import { ProgramList, programToc } from "./ia/programList";
@@ -16,11 +18,12 @@ const iaToc: TocItem[] = [
   { id: "ia-hva-gjores", label: "Hva bør gjøres?" },
   { id: "ia-hvorfor", label: "Hvorfor bør dette gjøres?" },
   { id: "ia-oversikt", label: "Hvordan ser dette ut?" },
-  { id: "ia-dentsu", label: "Dentsu forslag" },
+  { id: "ia-prosess", label: "Prosess" },
+  { id: "ia-merkle", label: "Merkle" },
   ...programToc,
 ];
 
-const iaDeckOrder = ["ia-utfordringer", "ia-hva-gjores", "ia-hvorfor", "ia-oversikt", "ia-dentsu"];
+const iaDeckOrder = ["ia-utfordringer", "ia-hva-gjores", "ia-hvorfor", "ia-oversikt", "ia-prosess", "ia-merkle"];
 
 export default function InformationArchitecturePage() {
   const [showGrades, setShowGrades] = useState(false);
@@ -82,6 +85,7 @@ export default function InformationArchitecturePage() {
                 { title: "Ett studium har flere navn", content: <IaChallenge only={9} /> },
                 { title: "Ingen brødsmule og ujevn programdata", content: <IaChallenge only={11} /> },
                 { title: "Adresser og titler uten felles regler", content: <IaChallenge only={12} /> },
+                { title: "Brukeren ser ikke hva som kan søkes på nå", content: <IaChallenge only={15} /> },
               ]}
             />
           </div>
@@ -96,16 +100,19 @@ export default function InformationArchitecturePage() {
               }
               slides={[
                 { title: "Valg må bety noe", content: <IaAction only={11} /> },
-                { title: "Nivåsidene beholder adressene sine", content: <IaAction only={12} /> },
-                { title: "Tilbudstype og studiepoeng over navnet", content: <IaAction only={2} /> },
+                { title: "Adresser: Heltid beholder nåværende", content: <IaAction only={12} /> },
+                { title: "Adresser: Deltid får egen mappe", content: <IaAction only={18} /> },
+                { title: "Adresser: Nettstudier får egen mappe", content: <IaAction only={19} /> },
+                { title: "Tilbudstype heltid", content: <IaAction only={2} /> },
+                { title: "Tilbudstype deltid og nett", content: <IaAction only={20} /> },
                 { title: "Nettstudier får egne produktsider", content: <IaAction only={3} /> },
-                { title: "Slik skiller nettsidene seg fra deltid", content: <IaAction only={16} /> },
-                { title: "Det nettsidene også bør svare på", content: <IaAction only={17} /> },
-                { title: "Deltid: kurs og grader etter nivå", content: <IaAction only={4} /> },
+                { title: "Campussiden peker til nettversjonen", content: <IaAction only={22} /> },
+                { title: "Produktside for et deltidskurs", content: <IaAction only={23} /> },
+                { title: "Produktside for et nettkurs", content: <IaAction only={24} /> },
+                { title: "Søkemuligheter", content: <IaAction only={25} /> },
+                { title: "Produktsidene for deltid og nett", content: <IaAction only={16} /> },
+                { title: "Enkelte studieår blir årsstudier", content: <IaAction only={21} /> },
                 { title: "Videreutdanning: hvert prinsipp får sitt sted", content: <IaAction only={13} /> },
-                { title: "Temasider leder til programsidene", content: <IaAction only={5} /> },
-                { title: "Det som ikke er en gren, blir filter", content: <IaAction only={6} /> },
-                { title: "Ett navn per studium", content: <IaAction only={7} /> },
                 { title: "Begreper og definisjoner", content: <IaAction only={14} /> },
                 { title: "Spesialiseringer, majors og fordypninger", content: <IaAction only={15} /> },
                 { title: "Brødsmule og studievei på programsidene", content: <IaAction only={8} /> },
@@ -127,6 +134,7 @@ export default function InformationArchitecturePage() {
                 { title: "Hvorfor studieform må kommuniseres tydelig", content: <IaWhy only={1} /> },
                 { title: "Hvert valg fjerner alternativer", content: <IaWhy only={2} /> },
                 { title: "Brukerne lander på programsiden", content: <IaWhy only={3} /> },
+                { title: "Søk og navigasjon: hvert element har sin jobb", content: <IaWhy only={11} /> },
                 { title: "Ett hjem per side gir tydeligere søkesignaler", content: <IaWhy only={4} /> },
                 { title: "Bedre kategorisering forhindrer at sider konkurrerer om samme søk", content: <IaChallenge only={14} /> },
                 { title: "Kjente nivåsider beholder rangeringen", content: <IaWhy only={8} /> },
@@ -165,13 +173,17 @@ export default function InformationArchitecturePage() {
 
           <div style={summaryBox}>
             <Carousel
-              deck={{ id: "ia-dentsu", title: "Dentsu forslag" }}
+              deck={{ id: "ia-prosess", title: "Prosess" }}
               heading={
-                <h3 id="ia-dentsu" style={{ ...summaryPartHeading, margin: 0 }}>
-                  Dentsu forslag
+                <h3 id="ia-prosess" style={{ ...summaryPartHeading, margin: 0 }}>
+                  Prosess
                 </h3>
               }
               slides={[
+                { title: "Strukturen bygges nedenfra og opp", content: <IaMethod only={0} /> },
+                { title: "Gode grupper har tydelige skiller", content: <IaMethod only={1} /> },
+                { title: "Tankeeksperiment: alt heter Master", content: <IaMethod only={2} /> },
+                { title: "Når ordet bestemmer gruppen", content: <IaMethod only={3} /> },
                 { title: "Dentsu forslag: hele strukturen på én side", content: <IaProcess only={0} /> },
                 { title: "Dentsus egen vurdering", content: <IaProcess only={13} /> },
                 { title: "Færre innganger enn i det nåværende forslaget", content: <IaProcess only={2} /> },
@@ -187,6 +199,26 @@ export default function InformationArchitecturePage() {
                 { title: "URL-strukturen i nåværende forslag", content: <IaProcess only={10} /> },
                 { title: "Adresser som forsvinner i Dentsu forslag", content: <IaProcess only={12} /> },
                 { title: "Sammenligning av forslagene", content: <IaProcess only={11} /> },
+              ]}
+            />
+          </div>
+
+          <div style={summaryBox}>
+            <Carousel
+              deck={{ id: "ia-merkle", title: "Merkle" }}
+              heading={
+                <h3 id="ia-merkle" style={{ ...summaryPartHeading, margin: 0 }}>
+                  Merkle
+                </h3>
+              }
+              slides={[
+                { title: "Hva Merkle-arbeidet sier om strukturen", content: <IaMerkle only={0} /> },
+                { title: "Brukerne ser ikke hva tilbudene er", content: <IaMerkle only={1} /> },
+                { title: "Nettstudier må synes som eget tilbud", content: <IaMerkle only={2} /> },
+                { title: "Brukerne tenker i temaer", content: <IaMerkle only={3} /> },
+                { title: "AI leser strukturen vår", content: <IaMerkle only={4} /> },
+                { title: "Det programsidene må svare på", content: <IaMerkle only={5} /> },
+                { title: "Slik kan innsikten brukes", content: <IaMerkle only={6} /> },
               ]}
             />
           </div>

@@ -54,11 +54,11 @@ export function TextAndVisual({ text, pptLead, children }: { text: string[]; ppt
 }
 
 /** Tekst over en bred illustrasjon. */
-export function TextThenWide({ text, children }: { text: string[]; children: ReactNode }) {
+export function TextThenWide({ text, pptLead, children }: { text: string[]; pptLead?: boolean; children: ReactNode }) {
   return (
     <div style={{ display: "grid", gap: 14, maxWidth: 980 }}>
       <div style={{ display: "grid", gap: 10, maxWidth: 820 }}>
-        <Paragraphs items={text} />
+        <Paragraphs items={text} pptLead={pptLead} />
       </div>
       {children}
     </div>

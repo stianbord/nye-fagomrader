@@ -524,7 +524,7 @@ function CurrentWorksSlide() {
               { title: "Det største valget kommer først", text: "Heltid, deltid eller nett avgjør tid, økonomi og opptak. Når det valget er tatt, ser brukeren bare tilbud som passer." },
               { title: "Tre tydelige valg", text: "Studieformene utelukker hverandre, så brukeren slipper å lure på hvilken kolonne et tilbud hører til i." },
               { title: "Gradvis mer detaljer", text: "Studieform, så nivå, så program. Hvert steg har få valg, og studiepoeng står ved hvert nivå." },
-              { title: "Navnene sier studieformen", text: "Grader på deltid, Årsstudium på nett, Kurs på bachelornivå på nett og Bachelor på nett. Samme nivå i ulike kolonner har ulike navn, så brukeren ser hvor de er, og sidene konkurrerer ikke om samme navn." },
+              { title: "Navnene sier studieformen", text: "Grader og spesialiseringer på deltid, Årsstudium på nett, Nettkurs på bachelornivå og Bachelor og spesialiseringer på nett. Samme nivå i ulike kolonner har ulike navn, så brukeren ser hvor de er, og sidene konkurrerer ikke om samme navn." },
               { title: "Kurs etter nivå", text: "Kurs på bachelor- og masternivå har ulike opptakskrav, fra generell studiekompetanse til bachelorgrad og flere års arbeidserfaring. Egne sider gir plass til å forklare kravene og til «Bygg din egen grad»." },
               { title: "Videreutdanning betyr videreutdanning", text: "Samlesiden viser bare kurs på masternivå og mastergrader på deltid, som krever utdanning fra før. Kurs og grader på bachelornivå ligger under Deltid, så den som ikke har utdanning fra før, ikke tror tilbudet er for andre." },
               { title: "Samlesider for andre behov", text: "Campus, engelsk, fag og videreutdanning gir andre veier inn, uten å lage kopier av programsidene." },
@@ -560,7 +560,7 @@ function CurrentConsiderSlide() {
           {
             heading: "UX/UI",
             items: [
-              { title: "Eksemplene i bildet", text: "Master in Management står som eksempel under Kurs på bachelornivå på nett, og eksempelet under Årsstudium på nett heter fortsatt Årsenhet i Markedsøkonomi.", advice: "Bytt til et kurs på bachelornivå og «Årsstudium i markedsøkonomi», som under Heltid." },
+              { title: "Eksemplene i bildet", text: "Master in Management står som eksempel under Nettkurs på bachelornivå, og eksempelet under Årsstudium på nett heter fortsatt Årsenhet i Markedsøkonomi.", advice: "Bytt til et kurs på bachelornivå og «Årsstudium i markedsøkonomi», som under Heltid." },
               { title: "Kurs for bedrifter er en målgruppe", text: "De andre boksene under Deltid er nivåer, mens denne sier hvem tilbudet er for.", advice: "Vurder en samleside for bedrifter ved siden av treet." },
               { title: "Mange valg på første nivå", text: "Tre studieformer og seks samlesider konkurrerer om oppmerksomheten.", advice: "Vis studieformene som hovedvalg, med en kort forklaring, og samlesidene som snarveier under." },
             ],
@@ -568,7 +568,7 @@ function CurrentConsiderSlide() {
           {
             heading: "Søk (SEO)",
             items: [
-              { title: "Adresse og brødsmule spriker", text: "Programmene beholder /bachelorstudier/ og /masterstudier/, mens brødsmulen sier Heltid › Bachelor eller Deltid › Grader.", advice: "Behold adressene nå, merk opp brødsmulen som BreadcrumbList, og lag en plan for om adressene skal følge treet senere." },
+              { title: "Adresse og brødsmule spriker", text: "Programmene på heltid beholder /bachelorstudier/ og /masterstudier/, mens brødsmulen sier Heltid › Bachelor eller Heltid › Master.", advice: "Behold adressene nå, merk opp brødsmulen som BreadcrumbList, og lag en plan for om adressene skal følge treet senere." },
               { title: "Deltid og Videreutdanning må deles tydelig", text: "Både Deltid og samlesiden Videreutdanning kan svare på «videreutdanning» (1 000 i søkevolum). I dag rangerer siden under /videreutdanning/ på plass 30 for «prosjektledelse», mens kurset ligger på plass 3.", advice: "La /videreutdanning/ rangere på ordet og bare vise kurs på masternivå og mastergrader på deltid. Deltid bruker ordet «deltid» i tittel og H1, og de to lenker til hverandre." },
               { title: "Adresser for samlesidene", text: "Bildet viser ikke adressene til samlesidene.", advice: "Korte, norske adresser som matcher søket, for eksempel /studere-pa-engelsk/ og /fagomrader/finans/." },
               { title: "Egne sider for nettkurs", text: "71 kurs får egne produktsider på nett ved siden av kursene på campus. Det er riktig når innholdet er ulikt, men to nesten like sider konkurrerer om samme søk.", advice: "«på nett» i tittel og H1, eget innhold om undervisning, oppstart og pris, lenker mellom de to versjonene, og kursdata som sier om kurset går på nett eller på campus." },
@@ -585,7 +585,7 @@ function CurrentUrlSlide() {
     { url: "/studier-og-kurs/heltid/, /deltid/, /nettstudier/", verdict: "yes", ux: "Tre tydelige startpunkter som sier hvordan man studerer.", seo: "Egne sider for «heltid», «deltid» og «nettstudier», ett nivå under /studier-og-kurs/." },
     { url: "/studier-og-kurs/bachelorstudier/, /masterstudier/, /phd/", verdict: "yes", ux: "Kjente adresser. Brødsmulen viser Heltid › Bachelor, Master eller Ph.D.", seo: "Beholder rangering og klikk uten omdirigering, og det blir bare én side per nivå." },
     { url: "/bachelorstudier/markedsforingsledelse/", verdict: "partly", ux: "Kjent adresse, men den sier ikke studieform.", seo: "Beholder lenkekraft og slipper omdirigeringer, men adressen følger ikke treet. Brødsmule og intern lenking må vise plassen." },
-    { url: "/masterstudier/master-of-management/utdanningsledelse/", verdict: "partly", ux: "Brødsmulen sier Deltid › Grader, mens adressen sier masterstudier.", seo: "Fungerer så lenge canonical og BreadcrumbList er konsekvente." },
+    { url: "/masterstudier/master-of-management/utdanningsledelse/", verdict: "partly", ux: "Brødsmulen sier Deltid › Grader og spesialiseringer, mens adressen sier masterstudier.", seo: "Fungerer så lenge canonical og BreadcrumbList er konsekvente." },
     { url: "/studier-og-kurs/arsstudium/", verdict: "yes", ux: "Samme ord i bildet, menyen og adressen, på første nivå som de andre nivåsidene under Heltid.", seo: "«Årsstudium» har 2 470 i søkevolum, mot 70 for «årsenhet». Samme adresse som samlesiden i Dentsus forslag." },
     { url: "/fagomrader/finans/", verdict: "yes", ux: "Kort, og sier hva siden handler om.", seo: "Landingsside for «studere finans» og lignende søk, med lenker til alle nivåer i faget." },
     { url: "/studier-og-kurs/deltid/kurs-pa-masterniva/, /grader/, /kurs-pa-bachelorniva/", verdict: "yes", ux: "Alle nivåene under Deltid ligger samme sted, som i bildet.", seo: "Flyttes fra /videreutdanning/ med 301. «Kurs på masternivå» har ikke søkevolum, så flyttingen koster lite." },
@@ -596,7 +596,7 @@ function CurrentUrlSlide() {
     <TextThenWide
       text={[
         "Det nåværende forslaget gir flere sider som kan rangere på brede søk, og oversiktene ligger grunt under /studier-og-kurs/. Det er en god utgangsposisjon for søk.",
-        "Det viktigste å avklare er forholdet mellom adresse og plass i treet. Programmene beholder adressene sine, og det er riktig på kort sikt. Da må brødsmule, canonical og intern lenking gjøre jobben med å vise hvor siden hører hjemme.",
+        "Det viktigste å avklare er forholdet mellom adresse og plass i treet. Programmene på heltid beholder adressene sine, og det er riktig på kort sikt. Da må brødsmule, canonical og intern lenking gjøre jobben med å vise hvor siden hører hjemme.",
       ]}
     >
       <UrlTable rows={rows} note="Adressene er hentet fra bildet av forslaget og fra kartleggingen av dagens sider. Vurderingen gjelder struktur og navn, ikke målte søkevolumer." />
@@ -625,7 +625,7 @@ const urlGroups: { group: string; rows: UrlMatch[] }[] = [
     group: "Deltid",
     rows: [
       { current: "/deltid/", verdict: "no" },
-      { current: "/deltid/grader/", verdict: "no" },
+      { current: "/deltid/grader-og-spesialiseringer/", verdict: "no" },
       { current: "/deltid/kurs-pa-bachelorniva/", dentsu: "/kurs/ (filter)", verdict: "partly" },
       { current: "/deltid/kurs-pa-masterniva/", dentsu: "/kurs/ (filter)", verdict: "partly" },
       { current: "/deltid/kurs-for-bedrifter/", verdict: "no" },
@@ -928,7 +928,7 @@ function ThemeCompetitionSlide() {
 function OnlineCoursePagesSlide() {
   const rules = [
     { title: "Egen side bare når innholdet er ulikt", text: "Skiller bare datoen, holder det med én side der man velger nett eller campus. Da er det ingenting for to sider å konkurrere om." },
-    { title: "«på nett» i tittel, H1 og adresse", text: "Brukeren ser forskjellen i søkeresultatet, og søk med «nett» eller «nettbasert» lander på riktig side." },
+    { title: "«på nett» i tittel og adresse, «Nettstudier» i merkelappen og studieformen", text: "Brukeren ser forskjellen i søkeresultatet og på kortet og siden, og søk med «nett» eller «nettbasert» lander på riktig side. H1 er navnet, så det ikke gjentar merkelappen." },
     { title: "Det som skiller, står øverst", text: "Undervisning, oppstart, pris, eksamen og arbeidsmengde. Fagbeskrivelse og læringsmål kan være like, men skal ikke være hele siden." },
     { title: "Hver side peker på seg selv som canonical", text: "Peker nettsiden på campussiden, tar Google den ut av søket. Begge sidene skal være egne originaler." },
     { title: "Lenk mellom versjonene", text: "«Finnes også på campus» og «Finnes også på nett» høyt på siden. Det hjelper brukeren som har landet feil, og viser Google at sidene hører sammen." },
@@ -937,8 +937,10 @@ function OnlineCoursePagesSlide() {
     { title: "Følg med i Search Console", text: "Bytter de to sidene plass på samme søk, konkurrerer de. Da må forskjellen bli tydeligere, eller sidene slås sammen." },
   ];
   const example: { element: string; campus: string; online: string }[] = [
-    { element: "Tittel", campus: "Prosjektledelse | BI", online: "Prosjektledelse på nett | BI" },
-    { element: "H1", campus: "Prosjektledelse", online: "Prosjektledelse på nett" },
+    { element: "Tittel", campus: "Prosjektledelse – kurs på bachelornivå | BI", online: "Prosjektledelse – nettkurs på bachelornivå | BI" },
+    { element: "Merkelapp", campus: "Kurs på bachelornivå · 30 stp", online: "Nettstudier – Kurs på bachelornivå · 15 stp" },
+    { element: "Studieform-chip", campus: "Deltid", online: "Nettstudier" },
+    { element: "H1", campus: "Prosjektledelse", online: "Prosjektledelse" },
     { element: "Adresse", campus: "…/kurs/prosjektledelse/", online: "…/nettstudier/…/prosjektledelse/" },
     { element: "Øverst på siden", campus: "Samlinger på campus, oppstart og sted", online: "Webinarer på kveldstid med opptak, oppstart og pris" },
     { element: "Canonical", campus: "Seg selv", online: "Seg selv" },

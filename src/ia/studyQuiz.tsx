@@ -32,7 +32,7 @@ const structure: { form: Form; categories: { level: string; label: string }[] }[
     categories: [
       { level: "Årsstudium", label: "Årsstudium på nett" },
       { level: "Bachelor", label: "Bachelor og spesialiseringer på nett" },
-      { level: "Kurs på bachelornivå", label: "Kurs på bachelornivå på nett" },
+      { level: "Kurs på bachelornivå", label: "Nettkurs på bachelornivå" },
     ],
   },
 ];

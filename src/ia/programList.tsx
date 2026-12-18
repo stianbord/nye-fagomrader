@@ -15,7 +15,7 @@ const groups: { form: ProgramEntry["form"] | "Avklares"; levels: string[] }[] = 
 /** Nivånavnene slik de står i strukturbildet. Dataene bruker de korte navnene. */
 const levelNames: Record<string, Record<string, string>> = {
   Deltid: { Grader: "Grader og spesialiseringer" },
-  Nettstudier: { Årsstudium: "Årsstudium på nett", Bachelor: "Bachelor og spesialiseringer på nett", "Kurs på bachelornivå": "Kurs på bachelornivå på nett" },
+  Nettstudier: { Årsstudium: "Årsstudium på nett", Bachelor: "Bachelor og spesialiseringer på nett", "Kurs på bachelornivå": "Nettkurs på bachelornivå" },
 };
 const levelName = (form: string | undefined, level: string) => levelNames[form ?? ""]?.[level] ?? level;
 
@@ -328,7 +328,7 @@ export function ProgramList() {
           {stats.rows} studier og kurs fra fagområdetabellen, koblet til sidene på bi.no. Hver rad viser hvor siden havner i strukturen, adressen, H1, sidetittelen og merkelappen i dag og i forslaget, og hvorfor. {stats.added} sider står ikke i fagområdetabellen, men er lagt til fordi de finnes på bi.no: bachelorgrader og årsstudier på nett, og spesialiseringer i gradene. Spesialiseringer og majors står rett under graden de hører til.
         </p>
         <p style={{ margin: 0 }}>
-          Studieformen og nivået bestemmer plasseringen, og adressen følger den. Kursene flyttes inn under Deltid og Nettstudier, med 301 fra de gamle adressene. Gradene på deltid flyttes til /deltid/grader/. Gradene på heltid beholder adressene under /bachelorstudier/ og /masterstudier/, som er sterke innganger fra søk.
+          Studieformen og nivået bestemmer plasseringen, og adressen følger den. Kursene flyttes inn under Deltid og Nettstudier, med 301 fra de gamle adressene. Gradene på deltid flyttes til /deltid/grader-og-spesialiseringer/. Gradene på heltid beholder adressene under /bachelorstudier/ og /masterstudier/, som er sterke innganger fra søk.
         </p>
       </div>
 

@@ -1238,6 +1238,7 @@ const pptContentCss = `
 .ppt-content :is([style*="color: var(--bi-color-neutral-text-secondary)"], [style*="color: var(--bi-color-primary-text-secondary)"])[style*="font-size: 0.9375rem"] { font-size: 1.25rem !important; line-height: 1.5 !important; color: var(--bi-color-primary-text) !important; }
 .ppt-content p[data-ppt-lead] { display: none !important; }
 .ppt-content [data-ppt-hide] { display: none !important; }
+.ppt-content thead[data-ppt-only] { display: table-header-group !important; }
 .ppt-content .bi-badge[data-size="small"] { font-size: 0.9375rem; }
 .ppt-content :is(:has(> img), :has(> div > img), :has(> div > div > img))[style*="border: 1px solid var(--bi-color-primary-stroke"] { border-color: transparent !important; }
 .ppt-content :is(:has(> img), :has(> div > img))[style*="padding: 12px"] { padding: 0 !important; background: transparent !important; }
@@ -1445,8 +1446,38 @@ function revealUnits(root: HTMLElement, range: PageRange | undefined): HTMLEleme
   return Array.from({ length: groups }, (_, index) => rest.slice(Math.round((index * rest.length) / groups), Math.round(((index + 1) * rest.length) / groups)));
 }
 
-function FitSlideContent({ stageScale, range, top, fill = false, revealRef, startRevealed = false, onLead, children }: { stageScale: number; range?: PageRange; top: number; fill?: boolean; revealRef?: React.MutableRefObject<RevealControl | null>; startRevealed?: boolean; onLead?: (lead: string | null) => void; children: React.ReactNode }) {
+function FitSlideContent({ stageScale, range, top: leadTop, fill = false, revealRef, startRevealed = false, onLead, scrollFrom, children }: { stageScale: number; range?: PageRange; top: number; fill?: boolean; revealRef?: React.MutableRefObject<RevealControl | null>; startRevealed?: boolean; onLead?: (lead: string | null) => void; scrollFrom?: PageRange; children: React.ReactNode }) {
   const innerRef = useRef<HTMLDivElement>(null);
+  /** Kommer man fra en annen side av det samme lysbildet, starter innholdet der forrige side sto og ruller dit denne siden starter, så man ser at det er samme tabell eller liste. */
+  /** Rullingen kjøres av nettleseren på et eget lag (Web Animations), uavhengig av React, så den ikke hakker når lysbildet måles og tegnes på nytt like etter at det vises. */
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const clipRef = useRef<HTMLDivElement>(null);
+  const scrollStart = useRef(scrollFrom);
+  useLayoutEffect(() => {
+    const from = scrollStart.current;
+    const element = scrollRef.current;
+    const clip = clipRef.current;
+    if (!from || !element || !clip || !range || typeof element.animate !== "function") return;
+    const distance = range.start - from.start;
+    if (Math.abs(distance) < 1) return;
+    const timing = { duration: 750, delay: 120, easing: "cubic-bezier(0.45, 0, 0.2, 1)", fill: "backwards" } as const;
+    // Det synlige feltet går fra høyden til forrige side til høyden til denne, så ingenting hopper i starten eller slutten.
+    const clipScale = clip.offsetHeight / Math.max(range.end - range.start, 1);
+    const animations = [
+      element.animate([{ transform: `translateY(${distance}px)` }, { transform: "translateY(0)" }], timing),
+      clip.animate([{ height: `${(from.end - from.start) * clipScale}px` }, { height: `${clip.offsetHeight}px` }], timing),
+    ];
+    return () => animations.forEach((animation) => animation.cancel());
+    // Bare når lysbildet vises første gang.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  /** Lysbilder som skal sammenlignes i overgangen (f.eks. samme skjermbilde før og etter), kan låse toppen med data-ppt-top, så innholdet får samme plass og størrelse uansett hvor lang innledningen er. */
+  const [fixedTop, setFixedTop] = useState(0);
+  useLayoutEffect(() => {
+    const marked = innerRef.current?.querySelector<HTMLElement>("[data-ppt-top]");
+    setFixedTop(marked ? Number(marked.dataset.pptTop) || 0 : 0);
+  });
+  const top = Math.max(leadTop, fixedTop);
   const customSteps = useRef<PptSteps | null>(null);
   const registerSteps = useCallback((steps: PptSteps | null) => {
     customSteps.current = steps;
@@ -1564,9 +1595,11 @@ function FitSlideContent({ stageScale, range, top, fill = false, revealRef, star
       <PresentationContext.Provider value={true}>
       <style>{pptContentCss + revealCss}</style>
       <div className="ppt-content" style={{ position: "absolute", left: slideContentRegion.left, top, width: slideContentRegion.width, height: regionHeight, overflowY: "auto", overflowX: "hidden", display: "flex", flexDirection: "column" }}>
-        <div style={{ width: slideContentRegion.width, height: shownHeight * scale, flexShrink: 0, margin: "0 0 auto", overflow: range && !fit ? "hidden" : undefined }}>
+        <div ref={clipRef} style={{ width: slideContentRegion.width, height: shownHeight * scale, flexShrink: 0, margin: range && !fit ? "0 0 auto" : "auto 0", overflow: range && !fit ? "hidden" : undefined }}>
           <div ref={innerRef} data-ppt-root style={{ width: slideContentWidth, transform: `translateX(${fit ? fit.left : 0}px) scale(${scale}) translateY(${-shift}px)`, transformOrigin: "top left" }}>
-            <PptStepsContext.Provider value={registerSteps}>{children}</PptStepsContext.Provider>
+            <div ref={scrollRef} style={scrollStart.current !== undefined ? { willChange: "transform" } : undefined}>
+              <PptStepsContext.Provider value={registerSteps}>{children}</PptStepsContext.Provider>
+            </div>
           </div>
         </div>
       </div>
@@ -1624,9 +1657,11 @@ export function InsightPresentation({ order = insightOrder, coverTitle = "Forsla
   /** Delene av lysbildet som kommer frem ett trykk om gangen, og om lysbildet ble åpnet bakfra, så alt vises med en gang. */
   const revealRef = useRef<RevealControl | null>(null);
   const fromEnd = useRef(false);
-  const go = (next: number) => {
-    fromEnd.current = next < index;
-    setIndex(Math.min(count - 1, Math.max(0, next)));
+  /** Ett trykk framover eller bakover: først trinnene på lysbildet (karuseller og bokser), så neste lysbilde. Tastene og pilknappene gjør det samme. */
+  const stepBy = (delta: 1 | -1) => {
+    if (delta > 0 ? revealRef.current?.next() : revealRef.current?.prev()) return;
+    fromEnd.current = delta < 0;
+    setIndex((value) => Math.min(count - 1, Math.max(0, value + delta)));
   };
   const [viewport, setViewport] = useState({ width: window.innerWidth, height: window.innerHeight });
   useEffect(() => {
@@ -1654,14 +1689,10 @@ export function InsightPresentation({ order = insightOrder, coverTitle = "Forsla
       if (event.key === "Escape") setOpen(false);
       else if (["ArrowRight", "ArrowDown", "PageDown", " ", "Enter"].includes(event.key)) {
         event.preventDefault();
-        if (revealRef.current?.next()) return;
-        fromEnd.current = false;
-        setIndex((value) => Math.min(count - 1, value + 1));
+        stepBy(1);
       } else if (["ArrowLeft", "ArrowUp", "PageUp", "Backspace"].includes(event.key)) {
         event.preventDefault();
-        if (revealRef.current?.prev()) return;
-        fromEnd.current = true;
-        setIndex((value) => Math.max(0, value - 1));
+        stepBy(-1);
       }
     };
     document.addEventListener("fullscreenchange", onFullscreenChange);
@@ -1674,6 +1705,16 @@ export function InsightPresentation({ order = insightOrder, coverTitle = "Forsla
   }, [open, count]);
   const frame = frames[current];
   const shown = frame;
+  /** Forrige side som ble vist, så en overgang mellom to sider av samme lysbilde kan rulle i stedet for å bytte brått. */
+  const previousShown = useRef<SlideFrame | undefined>(undefined);
+  const previous = previousShown.current;
+  const scrollFrom =
+    previous && previous !== shown && previous.kind === "slide" && shown?.kind === "slide" && previous.title === shown.title && previous.section === shown.section && previous.page !== shown.page && previous.range
+      ? previous.range
+      : undefined;
+  useEffect(() => {
+    previousShown.current = open ? shown : undefined;
+  });
   /** Logoen i malen er beskåret til firkanten og «BI» (venstre 44,5 % av bildet). */
   const logoAt = (left: number) => (
     <div style={{ position: "absolute", left, top: 42, width: 139, height: 142, overflow: "hidden" }}>
@@ -1746,7 +1787,7 @@ export function InsightPresentation({ order = insightOrder, coverTitle = "Forsla
                         const range = document.createRange();
                         range.selectNodeContents(element);
                         setTitleWidth(Math.max(...[...range.getClientRects()].map((rect) => rect.right)) - element.getBoundingClientRect().left);
-                      }} style={{ ...frameTitleStyle, color: "#093F82" }}>{shown.pages > 1 ? `${shown.title} (${shown.page + 1}/${shown.pages})` : shown.title}</h1>
+                      }} style={{ ...frameTitleStyle, color: "#093F82", fontVariantNumeric: "tabular-nums" }}>{shown.pages > 1 ? `${shown.title} (${shown.page + 1}/${shown.pages})` : shown.title}</h1>
                     </div>
                     {lead && (() => {
                       // Innledningen står øverst til høyre ved siden av tittelen. Er tittelen for lang, står den rett under tittelen, til venstre.
@@ -1763,7 +1804,7 @@ export function InsightPresentation({ order = insightOrder, coverTitle = "Forsla
                         </p>
                       );
                     })()}
-                    <FitSlideContent revealRef={revealRef} startRevealed={fromEnd.current} stageScale={stageScale} range={shown.range} fill={shown.pages === 1} onLead={setLead} top={Math.max(titleHeight ? Math.min(slideContentRegion.top, 108 + titleHeight + 24) : slideContentRegion.top, lead && leadHeight ? leadHeight + 24 : 0)}>{shown.content}</FitSlideContent>
+                    <FitSlideContent revealRef={revealRef} startRevealed={fromEnd.current} stageScale={stageScale} range={shown.range} fill={shown.pages === 1} onLead={setLead} scrollFrom={scrollFrom} top={Math.max(titleHeight ? Math.min(slideContentRegion.top, 108 + titleHeight + 24) : slideContentRegion.top, lead && leadHeight ? leadHeight + 24 : 0)}>{shown.content}</FitSlideContent>
                     <div style={{ position: "absolute", left: 111, top: 1033, fontSize: 16, color: "var(--bi-color-primary-text-secondary)" }}>{current + 1}</div>
                     <div style={{ position: "absolute", left: 172, top: 1034, fontSize: 16, color: "var(--bi-color-primary-text-secondary)" }}>Innsikt · {shown.section}</div>
                   </>
@@ -1774,13 +1815,13 @@ export function InsightPresentation({ order = insightOrder, coverTitle = "Forsla
               <style>{pptControlsCss}</style>
               <div className="ppt-controls" style={{ display: "flex", alignItems: "center", gap: 12 }}>
               <div style={{ display: "flex", alignItems: "center", gap: "var(--bi-scale-2x)", padding: "4px 10px", borderRadius: 999, background: "rgba(0, 25, 50, 0.7)" }}>
-                <button type="button" className="ppt-control" data-icon aria-label="Forrige lysbilde" disabled={current === 0} onClick={() => go(current - 1)}>
+                <button type="button" className="ppt-control" data-icon aria-label="Forrige lysbilde" disabled={current === 0} onClick={() => stepBy(-1)}>
                   <ChevronLeftIcon aria-hidden="true" />
                 </button>
                 <span style={{ color: "#FFFFFF", fontSize: "1rem", minWidth: 64, textAlign: "center" }}>
                   {current + 1} / {count}
                 </span>
-                <button type="button" className="ppt-control" data-icon aria-label="Neste lysbilde" disabled={current === count - 1} onClick={() => go(current + 1)}>
+                <button type="button" className="ppt-control" data-icon aria-label="Neste lysbilde" disabled={current === count - 1} onClick={() => stepBy(1)}>
                   <ChevronRightIcon aria-hidden="true" />
                 </button>
               </div>

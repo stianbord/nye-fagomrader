@@ -1,6 +1,7 @@
 import { AreaIcon } from "../areaIcons";
 import structureImage from "../assets/struktur.jpg";
 import { areaNames, areaSlug, changeOrder, pages, type Change, type Group } from "./data";
+import { programs } from "./programs";
 import { sectionCounts } from "./today";
 import { ArrowRight, Breadcrumb, Caption, Code, ImageWithText, Panel, Tag, TextThenWide, accent, ink, line, muted } from "./ui";
 
@@ -72,7 +73,7 @@ function StructureSlide() {
           <TreeLine depth={1} label="Deltid" note="/deltid/" tag={added.tag} color={added.color} strong />
           <TreeLine depth={2} label="Kurs på bachelornivå" note="94 kurs" />
           <TreeLine depth={2} label="Kurs på masternivå" note="66 kurs" />
-          <TreeLine depth={2} label="Grader på deltid" note="+ Bygg din egen grad" />
+          <TreeLine depth={2} label="Grader og spesialiseringer" note="+ Bygg din egen grad" />
           <TreeLine depth={2} label="Kurs for bedrifter" note="26 + 21 bransjeprogram + 4" />
           <TreeLine depth={1} label="Nettstudier" note="/nettstudier/ · egne produktsider" strong />
           <TreeLine depth={1} label="Fagområder" note="9 nye + 4 flyttet · på tvers" tag="stiplet vei inn" color="var(--bi-primary-60)" strong />
@@ -128,9 +129,9 @@ function ProgramPagesSlide() {
 
 function FinanceExampleSlide() {
   const groups = [
-    { level: "Heltid", items: ["Bachelor i finans", "Bachelor in Business Administration (BBA)", "Siviløkonom (bachelor + master)", "Master in Finance", "Master in Quantitative Finance", "Master i bærekraft og finans", "Master in Business – Major in Finance", "Ph.D. i finans, regnskap og samfunnsøkonomi"] },
+    { level: "Heltid", items: ["Bachelor i finans", "Bachelor in Business Administration (BBA)", "Siviløkonom", "Master in Finance", "Master in Quantitative Finance", "Master i bærekraft og finans", "Master in Business – Major in Finance", "Ph.D. i finans, regnskap og samfunnsøkonomi"] },
     { level: "Deltid", items: ["Finans og økonomi (fagside)", "Kurs på bachelornivå: Finansiell analyse og verdsettelse, Finansiell styring m.fl.", "Kurs på masternivå: Finansiell strategi"] },
-    { level: "Nettstudier", items: ["Nettstudier – Økonomi og administrasjon", "Årsstudium i bedriftsøkonomi"] },
+    { level: "Nettstudier", items: ["Økonomi og administrasjon (bachelor på nett)", "Årsstudium i bedriftsøkonomi"] },
     { level: "Artikler og bedrift", items: ["Hvorfor studere økonomi ved BI?", "Kurs for bedrifter: Finans", "Bransjeprogram for finansnæringen"] },
   ];
   return (
@@ -315,7 +316,7 @@ function ProgramSketchSlide() {
 function AreaSketchSlide() {
   const subs: { name: string; items: { title: string; level: string }[] }[] = [
     { name: "Finans og investering", items: [{ title: "Master in Finance", level: "Heltid · Master" }, { title: "Bachelor i finans", level: "Heltid · Bachelor" }, { title: "Finansiell analyse og verdsettelse", level: "Deltid · Kurs" }] },
-    { name: "Regnskap og revisjon", items: [{ title: "Master i regnskap og revisjon", level: "Heltid · Master" }, { title: "Bli statsautorisert regnskapsfører (ARF)", level: "Nettstudier · Spesialisering" }, { title: "Finansregnskap og regnskapsanalyse", level: "Deltid · Kurs" }] },
+    { name: "Regnskap og revisjon", items: [{ title: "Master i regnskap og revisjon", level: "Heltid · Master" }, { title: "Statsautorisert regnskapsfører (ARF)", level: "Nettstudier · Spesialisering" }, { title: "Finansregnskap og regnskapsanalyse", level: "Deltid · Kurs" }] },
     { name: "Bærekraftig finans", items: [{ title: "Master i bærekraft og finans", level: "Heltid · Master" }, { title: "Bærekraftig finans", level: "Deltid · Kurs" }] },
   ];
   const levelColor = (level: string) => (level.startsWith("Heltid") ? accent : level.startsWith("Deltid") ? "var(--bi-primary-80)" : "#6196f4");
@@ -378,11 +379,11 @@ function AreaSketchSlide() {
 function NamingSlide() {
   const rules = [
     { element: "Navn", rule: "Det offisielle navnet, likt i oversikt, brødsmule, H1 og tittel", example: "«Finance», «Finans», «Master i finans» → «Master in Finance»" },
-    { element: "Merkelapp", rule: "Tilbudstype og studiepoeng over navnet, etter samme regel for alle. «Nettstudier –» foran for nett", example: "«Master · 120 stp.», «Nettstudier – Bachelor · 180 stp.»" },
+    { element: "Merkelapp", rule: "Tilbudstype og studiepoeng over navnet, etter samme regel for alle. «Nettstudier –» foran for nett, og studieformen står også i en egen chip", example: "«Master · 120 stp.», «Nettstudier – Bachelor · 180 stp.»" },
     { element: "H1", rule: "Nivå og fag, eller det offisielle engelske navnet", example: "«Finans» → «Bachelor i finans»" },
     { element: "Tittel", rule: "«{H1} | BI», kort nok til å vises, aldri «| BI | BI». Engelske navn kan få en norsk søkefrase", example: "«Master in Finance – master i finans | BI»" },
     { element: "URL", rule: "Små bokstaver, ingen tall bak, ingen parametere. Eksisterende adresser beholdes", example: "/phd/Strategi-… → /phd/strategi-…" },
-    { element: "Brødsmule", rule: "Samme navn som H1: studieform, nivå og program, maks fire nivåer under Studier og kurs", example: "Studier og kurs › Deltid › Grader › Master of Management › Skatte- og avgiftsrett" },
+    { element: "Brødsmule", rule: "Samme navn som H1: studieform, nivå og program, maks fire nivåer under Studier og kurs", example: "Studier og kurs › Deltid › Grader og spesialiseringer › Master of Management › Skatte- og avgiftsrett" },
     { element: "Lenketekst", rule: "Navnet på siden det lenkes til, uten «les mer»", example: "«Finance» → «Master in Finance»" },
   ];
   return (
@@ -407,7 +408,7 @@ function NamingSlide() {
 function DecisionSlide() {
   const steps = [
     { q: "Er det noe man kan søke på?", a: "Nei: støtteinnhold (Søknad og opptak, Stipender, informasjon om studieformene). Ja: gå videre." },
-    { q: "Hvilken studieform?", a: "Heltid, deltid eller nettstudier (100 % digitalt). Én, aldri to. Finnes tilbudet i to former, får det en side per form, slik Markedsføringsledelse har." },
+    { q: "Hvilken studieform?", a: "Heltid, deltid eller nettstudier (digitalt). Én, aldri to. Finnes tilbudet i to former, får det en side per form, slik Markedsføringsledelse har." },
     { q: "Hvilket nivå?", a: "Heltid: årsstudium, bachelor, master, Ph.D. Deltid: kurs på bachelornivå, kurs på masternivå, grader, kurs for bedrifter. Nettstudier: årsstudium, kurs på bachelornivå, bachelor." },
     { q: "Er det en spesialisering av et program?", a: "Ja: legg den under programmet, maks ett nivå ned (Major, spesialisering). Nei: rett under nivået." },
     { q: "Hvilket hovedfagområde?", a: "Ett. Ekstra fagområder gir lenker og vises på de fagområdesidene, men flytter ikke siden." },
@@ -447,7 +448,7 @@ function RoadmapSlide() {
       title: "Fase 2: Studieform og oversikter",
       urls: "Nye sider, få flyttinger",
       color: "#0b4db4",
-      items: ["Heltid, Deltid og Nettstudier som første valg", "Nivåsider med filtre, og bryterne fjernes", "Gradene på deltid flyttes til /deltid/grader/ (7)", "Produktsider for nettstudier", "Ni fagområdesider og ny meny"],
+      items: ["Heltid, Deltid og Nettstudier som første valg", "Nivåsider med filtre, og bryterne fjernes", "Gradene på deltid flyttes til /deltid/grader-og-spesialiseringer/ (7)", "Produktsider for nettstudier", "Ni fagområdesider og ny meny"],
     },
     {
       title: "Fase 3: Rydd adressene",
@@ -487,6 +488,14 @@ type UrlRow = { name: string; url: string; level?: 1 | 2; status: UrlStatus; bef
 
 const urlStatusStyle: Record<UrlStatus, Change> = { Beholdes: "Samme sted", "Ny side": "Ny side", Flyttes: "Flyttes", "Slås sammen": "Slås sammen", "Blir filter": "Blir filter" };
 
+/** Hvor mange program- og kurssider i en studieform som flyttes, og hvor mange som er nye, regnet ut fra programlisten. */
+function formMoves(form: "Deltid" | "Nettstudier") {
+  const pages = programs.filter((entry) => entry.form === form && entry.next);
+  return { moved: pages.filter((entry) => entry.now && entry.now !== entry.next).length, added: pages.filter((entry) => !entry.now).length };
+}
+const partTime = formMoves("Deltid");
+const online = formMoves("Nettstudier");
+
 /** Oversiktssidene i forslaget, hentet fra strukturbildet og kartleggingen av dagens sider. */
 const urlOverview: { group: string; rows: UrlRow[] }[] = [
   {
@@ -503,7 +512,7 @@ const urlOverview: { group: string; rows: UrlRow[] }[] = [
     group: "Deltid",
     rows: [
       { name: "Deltid", url: "/studier-og-kurs/deltid/", level: 1, status: "Ny side", before: "Finnes ikke. /videreutdanning/ gjør jobben i dag, men rommer også tilbud som ikke er videreutdanning" },
-      { name: "Grader på deltid", url: "/studier-og-kurs/deltid/grader/", level: 2, status: "Flyttes", before: "/videreutdanning/grader/ (301). Deltidsgradene under /masterstudier/ flyttes hit" },
+      { name: "Grader og spesialiseringer", url: "/studier-og-kurs/deltid/grader-og-spesialiseringer/", level: 2, status: "Flyttes", before: "/videreutdanning/grader/ (301). Deltidsgradene under /masterstudier/ flyttes hit" },
       { name: "Kurs på bachelornivå", url: "/studier-og-kurs/deltid/kurs-pa-bachelorniva/", level: 2, status: "Flyttes", before: "/videreutdanning/bachelorniva/ (301). 94 kurs i fire mapper under /kurs/ får brødsmule hit" },
       { name: "Kurs på masternivå", url: "/studier-og-kurs/deltid/kurs-pa-masterniva/", level: 2, status: "Flyttes", before: "/videreutdanning/masterniva/ (301). 66 kurs i fire mapper under /kurs/ får brødsmule hit" },
       { name: "Kurs for bedrifter", url: "/studier-og-kurs/deltid/kurs-for-bedrifter/", level: 2, status: "Flyttes", before: "/kurs-for-bedrifter-og-virksomheter/, 26 sider ved siden av treet" },
@@ -515,9 +524,9 @@ const urlOverview: { group: string; rows: UrlRow[] }[] = [
     rows: [
       { name: "Nettstudier", url: "/studier-og-kurs/nettstudier/", level: 1, status: "Beholdes", before: "Samme adresse" },
       { name: "Andre nettinnganger", url: "Til /nettstudier/", status: "Slås sammen", before: "/bachelorstudier/deltid-og-nettstudier/ og /videreutdanning/nettstudier/" },
-      { name: "Årsstudium på nett", url: "/nettstudier/nettbaserte-arsenheter-og-fordypninger/", level: 2, status: "Beholdes", before: "Samme adresse, som fortsatt sier «arsenheter»" },
-      { name: "Kurs på bachelornivå på nett", url: "/nettstudier/enkeltkurs-pa-nett/", level: 2, status: "Beholdes", before: "Samme adresse. Kursene får egne produktsider for nett" },
-      { name: "Bachelor på nett", url: "/nettstudier/hele-bachelorgrader-pa-nett/", level: 2, status: "Beholdes", before: "Samme adresse" },
+      { name: "Årsstudium på nett", url: "/studier-og-kurs/nettstudier/arsstudium/", level: 2, status: "Flyttes", before: "/nettstudier/nettbaserte-arsenheter-og-fordypninger/ (301), som sier «arsenheter»" },
+      { name: "Nettkurs på bachelornivå", url: "/studier-og-kurs/nettstudier/kurs-pa-bachelorniva/", level: 2, status: "Flyttes", before: "/nettstudier/enkeltkurs-pa-nett/ (301). Kursene får egne produktsider for nett" },
+      { name: "Bachelor og spesialiseringer på nett", url: "/studier-og-kurs/nettstudier/bachelorstudier/", level: 2, status: "Flyttes", before: "/nettstudier/hele-bachelorgrader-pa-nett/ (301)" },
     ],
   },
   {
@@ -533,7 +542,9 @@ const urlOverview: { group: string; rows: UrlRow[] }[] = [
   {
     group: "Programsider og støttesider",
     rows: [
-      { name: "Alle program- og kurssider", url: "Samme adresser som i dag", status: "Beholdes", before: "Brødsmulen viser den nye plassen" },
+      { name: "Programsider på heltid", url: "Samme adresser som i dag", status: "Beholdes", before: "Under /bachelorstudier/, /masterstudier/ og /phd/. Brødsmulen viser den nye plassen" },
+      { name: "Kurs og grader på deltid", url: "/studier-og-kurs/deltid/{nivå}/{side}/", status: "Flyttes", before: `${partTime.moved} sider fra /kurs/, /videreutdanning/, /masterstudier/, /bachelorstudier/ og /kurs-for-bedrifter-og-virksomheter/ (301)` },
+      { name: "Nettstudier", url: "/studier-og-kurs/nettstudier/{nivå}/{side}/", status: "Flyttes", before: `${online.moved} sider flyttes (301), og ${online.added} får en ny produktside, fordi de i dag bare er et avsnitt på campussiden` },
       { name: "Søknad og opptak, Stipender", url: "/soknad-og-opptak/, /stipender/", level: 1, status: "Beholdes", before: "38 sider. Hører egentlig hjemme i Studere ved BI" },
     ],
   },
@@ -608,7 +619,7 @@ function UrlOverviewSlide() {
   return (
     <TextThenWide
       text={[
-        "Oversikten viser hver oversiktsside i forslaget, hvor den ligger i adressen, og hva som finnes i dag. De fleste adressene beholdes: nivåsidene under Heltid, samlesiden Videreutdanning, oversiktene under Nettstudier, og alle program- og kurssider. Det som er nytt, er Heltid, Deltid, Årsstudium og samlesidene for campus, engelsk og fagområder. Oversiktene som i dag ligger under /videreutdanning/, flyttes til /deltid/ med 301, fordi bare noen av dem er videreutdanning.",
+        "Oversikten viser hver oversiktsside i forslaget, hvor den ligger i adressen, og hva som finnes i dag. Heltid beholder adressene sine: nivåsidene, programsidene og samlesiden Videreutdanning. Deltid og nettstudier får egne mapper, og oversiktene, kursene og gradene der flyttes til /deltid/ og /nettstudier/ med 301. Det som er nytt, er Heltid, Deltid, Årsstudium og samlesidene for campus, engelsk og fagområder.",
         "Tallet foran adressen viser posisjonen under /studier-og-kurs/, slik som i strukturbildet: 1 er rett under, 2 er ett nivå lenger ned.",
       ]}
     >
@@ -628,7 +639,7 @@ function UrlOverviewSlide() {
           {table(urlOverview.slice(0, 2))}
           {table(urlOverview.slice(2))}
         </div>
-        <div data-ppt-hide style={{ fontSize: "0.75rem", color: muted }}>Adressene til Campuser og Studere på engelsk er ikke bestemt. Programsidene og kursene er ikke listet enkeltvis. De står i tabellen under Forslag.</div>
+        <div data-ppt-hide style={{ fontSize: "0.75rem", color: muted }}>Adressene til Campuser og Studere på engelsk er ikke bestemt. Programsidene og kursene er ikke listet enkeltvis. De står i listene under Heltid, Deltid og Nettstudier.</div>
       </div>
     </TextThenWide>
   );
