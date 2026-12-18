@@ -1,5 +1,5 @@
-import { Fragment, useContext, type ReactNode } from "react";
-import { PresentationContext } from "../result";
+import { Fragment, useContext, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { PresentationContext, usePptStep } from "../result";
 import choiceFrontpage from "../assets/valg-forside.jpg";
 import choiceMaster from "../assets/valg-master.jpg";
 import formBachelor from "../assets/studieform-bachelor.jpg";
@@ -12,18 +12,13 @@ import labelBusiness from "../assets/merkelapp-business.jpg";
 import labelExecutiveMba from "../assets/merkelapp-executive-mba.jpg";
 import labelMasterOfManagement from "../assets/merkelapp-master-of-management.jpg";
 import labelTeamledelse from "../assets/merkelapp-teamledelse.jpg";
-import course404 from "../assets/kurs-404.jpg";
-import courseEffektiveTeam from "../assets/kurs-effektive-team.jpg";
-import courseMarketingAnalytics from "../assets/kurs-marketing-analytics.jpg";
-import courseGrunnutdanning from "../assets/kurs-grunnutdanning-i-ledelse.jpg";
 import nameMasterFinance from "../assets/navn-master-finance.jpg";
-import nameSecurity from "../assets/navn-sikkerhetsledelse.jpg";
-import nameSpecialisations from "../assets/navn-mom-spesialiseringer.jpg";
+import breadcrumbFinance from "../assets/brodsmule-finance.jpg";
 import nameMasterList from "../assets/navn-master-liste.jpg";
-import { courseFolders, financePages, sourceNote } from "./today";
-import { Caption, Code, Panel, Paragraphs, TextAndVisual, TextThenWide, accent, line, mono, muted, softAccent } from "./ui";
+import { areaNames, areaSlug, courseFolders, financePages, sourceNote } from "./today";
+import { Caption, DsBadge, DsList, DsListRow, Paragraphs, TextAndVisual, TextThenWide, accent, line, mono, muted, softAccent, type DsColor } from "./ui";
 
-const sourceLine = <div style={{ fontSize: "0.75rem", color: muted }}>{sourceNote}</div>;
+const sourceLine = <div data-ppt-hide style={{ fontSize: "0.75rem", color: muted }}>{sourceNote}</div>;
 
 /** Det som er feil eller mangler, i samme røde som merknadene på skjermbildene av menyen. */
 const warn = { padding: "4px 8px", border: "1.5px dashed var(--bi-color-alert-stroke-strong)", background: "var(--bi-color-alert-surface)", color: "var(--bi-color-alert-text-accent)", borderRadius: 5, fontSize: "0.8125rem", fontWeight: 700 } as const;
@@ -40,22 +35,25 @@ const notes = {
   problem: { background: "var(--bi-color-alert-surface)", color: "var(--bi-color-alert-text-accent)", stroke: "var(--bi-color-alert-stroke-strong)" },
 };
 type Note = (typeof notes)[keyof typeof notes];
+/** Adresse i større skrift, for slidene der adressen er en viktig del av poenget. */
+function Url({ children }: { children: ReactNode }) {
+  return <span style={{ ...mono, fontSize: "0.9375rem", fontWeight: 600, color: "var(--bi-color-primary-text)" }}>{children}</span>;
+}
 /** Svak fyllfarge i rammen, så skjermbildet under fortsatt kan leses. */
 const tint = (stroke: string) => `color-mix(in srgb, ${stroke} 14%, transparent)`;
 /** Etikett med lys bakgrunn og mørk tekst. */
-const chipStyle = ({ background, color }: { background: string; color: string }, inPresentation: boolean) => ({ padding: "1px 8px", borderRadius: 999, background, color, fontSize: inPresentation ? "0.625rem" : "0.75rem", fontWeight: 700, lineHeight: 1.5, whiteSpace: "nowrap" }) as const;
+const chipStyle = ({ background, color }: { background: string; color: string }, inPresentation: boolean) => ({ padding: "1px 8px", borderRadius: "var(--bi-radius-medium)", background, color, fontSize: inPresentation ? "0.875rem" : "0.75rem", fontWeight: 700, lineHeight: 1.5, whiteSpace: "nowrap" }) as const;
 
 /** Skjermbilder fra bi.no: etter at man har valgt Masterstudier på forsiden, må man velge på nytt. */
 function RepeatedChoiceSlide() {
-  /** I PPT-visningen ligger bildene ved siden av hverandre, slik at hele sliden får plass på én side. */
   const inPresentation = useContext(PresentationContext);
   const shot = { display: "block", width: "100%", height: "auto" } as const;
-  const frame = { position: "relative", overflow: "hidden", borderRadius: 8, border: line, background: "#fff" } as const;
+  const frame = { position: "relative", overflow: "hidden", borderRadius: "var(--bi-radius-large)", border: line, background: "#fff" } as const;
   const master = notes.level;
   const further = notes.form;
   /** Ramme med en merkelapp i samme farge, så man ser hvilke deler av bildene som hører sammen. */
   const mark = (note: Note, label: string, box: { left: string; top: string; width: string; height: string }, labelAtEnd = false) => (
-    <span aria-hidden="true" style={{ position: "absolute", ...box, boxSizing: "border-box", border: `3px solid ${note.stroke}`, borderRadius: 6, background: tint(note.stroke) }}>
+    <span aria-hidden="true" style={{ position: "absolute", ...box, boxSizing: "border-box", border: `3px solid ${note.stroke}`, borderRadius: "var(--bi-radius-medium)", background: tint(note.stroke) }}>
       <span style={{ position: "absolute", ...(labelAtEnd ? { right: 8, bottom: -1, transform: "translateY(50%)" } : { left: 8, top: -1, transform: "translateY(-50%)" }), ...chipStyle(note, inPresentation) }}>{label}</span>
     </span>
   );
@@ -91,34 +89,19 @@ function RepeatedChoiceSlide() {
   const text = (
     <Paragraphs
       items={[
-        "Et valg skal bety noe. Når man har valgt, skal man ikke få de samme valgene presentert på nytt. På bi.no skjer det likevel.",
+        "Når man har valgt, skal man ikke få de samme valgene presentert på nytt. På bi.no skjer det likevel.",
         "På forsiden velger brukeren mellom Masterstudier og Videreutdanning. Da kommer et nytt valg på siden: «Masterstudier på heltid» eller «Masterstudier i kombinasjon med jobb». Videreutdanning på forsiden og masterstudier i kombinasjon med jobb er det samme tilbudet, så brukeren får presentert det samme valget en gang til.",
       ]}
     />
   );
-  const source = <div style={{ fontSize: "0.75rem", color: muted }}>Skjermbilder fra bi.no.</div>;
-  if (inPresentation) {
-    return (
-      <div style={{ display: "grid", gap: 16 }}>
-        <div style={{ display: "grid", gap: 8 }}>{text}</div>
-        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 36px minmax(0, 1fr)", alignItems: "center", gap: 10 }}>
-          {shot1}
-          <svg aria-hidden="true" width="36" height="28" viewBox="0 0 36 28" style={{ color: "#475e75", marginTop: 24 }}>
-            <line x1="0" y1="14" x2="30" y2="14" stroke="currentColor" strokeWidth="2" />
-            <polyline points="22,5 32,14 22,23" fill="none" stroke="currentColor" strokeWidth="2" />
-          </svg>
-          {shot2}
-        </div>
-        {source}
-      </div>
-    );
-  }
+  const source = <div data-ppt-hide style={{ fontSize: "0.75rem", color: muted }}>Skjermbilder fra bi.no.</div>;
   return (
-    <div style={{ display: "grid", gap: 14, maxWidth: 980 }}>
+    // I PPT-visningen er bildene smalere, så begge får plass over hverandre på én side og kan forstørres til å fylle lysbildet.
+    <div style={{ display: "grid", gap: inPresentation ? 8 : 14, ...(inPresentation ? { width: 760 } : { maxWidth: 980 }) }}>
       <div style={{ display: "grid", gap: 10, maxWidth: 820 }}>{text}</div>
       {shot1}
-      <div aria-hidden="true" style={{ display: "flex", justifyContent: "center", color: "#475e75" }}>
-        <svg width="28" height="36" viewBox="0 0 28 36">
+      <div aria-hidden="true" style={{ display: "flex", justifyContent: "center", color: "var(--bi-primary-80)" }}>
+        <svg width="28" height={inPresentation ? 24 : 36} viewBox="0 0 28 36">
           <line x1="14" y1="0" x2="14" y2="30" stroke="currentColor" strokeWidth="2" />
           <polyline points="5,22 14,32 23,22" fill="none" stroke="currentColor" strokeWidth="2" />
         </svg>
@@ -133,10 +116,10 @@ function RepeatedChoiceSlide() {
 function IncompleteListsSlide() {
   /** Bare det som mangler på forsiden. Fargene følger grupperingen: blå for studienivå, lilla for studieform. */
   const missingCards = [
-    { name: "Ph.D.", kind: "Studienivå som mangler", note: notes.level },
-    { name: "Årsstudium", kind: "Studienivå som mangler", note: notes.level },
-    { name: "Heltid", kind: "Studieform som mangler", note: notes.form },
-    { name: "Deltid", kind: "Studieform som mangler", note: notes.form },
+    { name: "Ph.D.", kind: "Studienivå", note: notes.level },
+    { name: "Årsstudium", kind: "Studienivå", note: notes.level },
+    { name: "Heltid", kind: "Studieform", note: notes.form },
+    { name: "Deltid", kind: "Studieform", note: notes.form },
   ];
   const inPresentation = useContext(PresentationContext);
   /** Samme utsnitt av forsiden som på sliden «Valg gjentas», med hvert kort merket med hva slags gruppering det er. */
@@ -157,27 +140,28 @@ function IncompleteListsSlide() {
     >
       <div style={{ display: "grid", gap: 6 }}>
         <Caption>Kortene på forsiden</Caption>
-        <div style={{ position: "relative", overflow: "hidden", borderRadius: 8, border: line, background: "#fff" }}>
+        <div style={{ position: "relative", overflow: "hidden", borderRadius: "var(--bi-radius-large)", border: line, background: "#fff" }}>
           <img src={choiceFrontpage} alt="Forsiden på bi.no med kortene Bachelorstudier, Masterstudier, Videreutdanning og Nettstudier" style={{ display: "block", width: "100%", height: "auto" }} />
           {frontpageMarks.map(({ left, kind, note }) => (
-            <span key={left} aria-hidden="true" style={{ position: "absolute", left, top: "6%", width: "24%", height: "88%", boxSizing: "border-box", border: `3px solid ${note.stroke}`, borderRadius: 6, background: tint(note.stroke) }}>
+            <span key={left} aria-hidden="true" style={{ position: "absolute", left, top: "6%", width: "24%", height: "88%", boxSizing: "border-box", border: `3px solid ${note.stroke}`, borderRadius: "var(--bi-radius-medium)", background: tint(note.stroke) }}>
               <span style={{ position: "absolute", left: 8, top: -1, transform: "translateY(-50%)", ...chipStyle(note, inPresentation) }}>{kind}</span>
             </span>
           ))}
         </div>
       </div>
-      <Caption>Det som mangler på forsiden</Caption>
+      <Caption>Det som mangler</Caption>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 10 }}>
         {missingCards.map(({ name, kind, note }) => (
           <div key={name} style={{ display: "grid", gap: 6, alignContent: "start" }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 84, padding: "8px 10px", boxSizing: "border-box", textAlign: "center", fontWeight: 700, fontSize: "0.9375rem", lineHeight: 1.25, borderRadius: 8, border: `2px dashed ${note.stroke}`, background: tint(note.stroke), color: note.color }}>{name}</div>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 84, padding: "8px 10px", boxSizing: "border-box", textAlign: "center", fontWeight: 700, fontSize: "0.9375rem", lineHeight: 1.25, borderRadius: "var(--bi-radius-large)", border: `2px dashed ${note.stroke}`, background: tint(note.stroke), color: note.color }}>{name}</div>
             <div style={{ textAlign: "center" }}>
               <span style={chipStyle(note, inPresentation)}>{kind}</span>
             </div>
           </div>
         ))}
       </div>
-      <div style={{ fontSize: "0.75rem", color: muted }}>Forsiden på bi.no.</div>
+      {/* Overskriftene sier allerede at det er forsiden, så kilden står bare på nettsiden. */}
+      {!inPresentation && <div data-ppt-hide style={{ fontSize: "0.75rem", color: muted }}>Forsiden på bi.no.</div>}
     </TextThenWide>
   );
 }
@@ -190,12 +174,14 @@ function StudyFormSlide() {
   const partTime = notes.form.stroke;
   const unclear = notes.problem.stroke;
   type Mark = { color: string; left: string; top: string; width: string; height: string };
-  const shots: { path: string; src: string; alt: string; says: string; marks: Mark[] }[] = [
+  /** width er bildets bredde i piksler delt på linjeavstanden i brødteksten, så teksten blir like stor i alle bildene. order styrer plasseringen i rutenettet. */
+  const shots: { path: string; src: string; alt: string; width: number; order: number; marks: Mark[] }[] = [
     {
       path: "/bachelorstudier/",
+      width: 29.9,
+      order: 0,
       src: formBachelor,
       alt: "Siden Bachelorstudier med en bryter mellom Heltid og Deltid og Nettstudier",
-      says: "Heltid og deltid er en bryter under ingressen. Står man på Heltid, ser siden ut som om den bare handler om bachelor.",
       marks: [
         { color: fullTime, left: "49.6%", top: "77%", width: "14.6%", height: "18%" },
         { color: partTime, left: "64%", top: "77%", width: "29.4%", height: "18%" },
@@ -203,9 +189,10 @@ function StudyFormSlide() {
     },
     {
       path: "/masterstudier/",
+      width: 59.3,
+      order: 3,
       src: choiceMaster,
       alt: "Siden Masterstudier med to lister: Masterstudier på heltid og Masterstudier i kombinasjon med jobb",
-      says: "To lister ved siden av hverandre. Deltid heter her «i kombinasjon med jobb».",
       marks: [
         { color: fullTime, left: "0.6%", top: "5%", width: "48.9%", height: "90%" },
         { color: partTime, left: "50.4%", top: "5%", width: "49%", height: "90%" },
@@ -213,16 +200,18 @@ function StudyFormSlide() {
     },
     {
       path: "/videreutdanning/",
+      width: 29.9,
+      order: 1,
       src: formFurther,
       alt: "Siden Videreutdanning med en bryter mellom Kurs og Studier og grader på deltid",
-      says: "Deltid står i overskriften, men bryteren skiller på «Kurs» og «Studier og grader på deltid», som om kursene ikke også var deltid.",
       marks: [{ color: partTime, left: "59.8%", top: "77%", width: "35.4%", height: "18%" }],
     },
     {
       path: "/videreutdanning/masterniva/",
+      width: 43.0,
+      order: 4,
       src: formMasterLevel,
       alt: "Siden Masternivå med listen Mastergrader på deltid og en lenke til mastergrader på heltid nederst",
-      says: "Heltid er bare en lenke nederst i en liste om deltid.",
       marks: [
         { color: partTime, left: "36%", top: "1%", width: "28%", height: "11%" },
         { color: fullTime, left: "18.5%", top: "86.5%", width: "43%", height: "11%" },
@@ -230,9 +219,10 @@ function StudyFormSlide() {
     },
     {
       path: "/nettstudier/",
+      width: 27.7,
+      order: 2,
       src: formOnline,
       alt: "Avsnitt på siden Nettstudier: Du kan studere på heltid eller deltid, avhengig av hvilket studium eller kurs du velger",
-      says: "Om det er heltid eller deltid, står i en bisetning langt nede i brødteksten.",
       marks: [{ color: unclear, left: "0.5%", top: "52%", width: "91%", height: "25%" }],
     },
   ];
@@ -242,6 +232,42 @@ function StudyFormSlide() {
       {label}
     </span>
   );
+  /** I PPT-visningen glir eksemplene inn ett og ett i stort format, og på siste trykk zoomer bildet ut så alle står i rutenettet. */
+  const step = usePptStep(shots.length + 1);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const [animate, setAnimate] = useState(false);
+  const [layout, setLayout] = useState<{ width: number; height: number; items: { left: number; top: number; width: number; height: number }[] } | null>(null);
+  useLayoutEffect(() => {
+    const grid = gridRef.current;
+    if (!grid || !inPresentation) return;
+    const measure = () =>
+      setLayout({
+        width: grid.offsetWidth,
+        height: grid.offsetHeight,
+        items: [...grid.children].map((item) => {
+          const element = item as HTMLElement;
+          return { left: element.offsetLeft, top: element.offsetTop, width: element.offsetWidth, height: element.offsetHeight };
+        }),
+      });
+    const observer = new ResizeObserver(measure);
+    observer.observe(grid);
+    measure();
+    // Overgangen slås på først etter at første eksempel står på plass, så sliden ikke starter med å zoome inn.
+    const frame = requestAnimationFrame(() => setAnimate(!matchMedia("(prefers-reduced-motion: reduce)").matches));
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [inPresentation]);
+  const focus = (index: number) => {
+    const item = layout?.items[index];
+    if (!layout || !item || step >= shots.length) return undefined;
+    // Samme skala for alle eksemplene, så teksten er like stor når de glir inn.
+    const scale = Math.min(...layout.items.map((each) => Math.min(layout.width / each.width, layout.height / each.height)));
+    const left = (layout.width - item.width * scale) / 2 + (index - step) * (layout.width + 48);
+    const top = (layout.height - item.height * scale) / 2;
+    return `translate(${left - item.left}px, ${top - item.top}px) scale(${scale})`;
+  };
   return (
     <TextThenWide text={["Fem sider snakker om studieform på fem ulike måter, og ingen av dem sier tydelig hvor brukeren er. For brukeren blir det en gjettelek: «Er vi ikke på deltid, må vi vel være på heltid?»"]}>
       <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 16px", fontSize: "0.8125rem" }}>
@@ -249,23 +275,29 @@ function StudyFormSlide() {
         {legend(partTime, "Deltid")}
         {legend(unclear, "Begge, uten å si hvilken")}
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: `repeat(${inPresentation ? 3 : 2}, minmax(0, 1fr))`, gap: 16 }}>
-        {shots.map(({ path, src, alt, says, marks }) => (
-          <div key={path} style={{ display: "grid", gap: 6, alignContent: "start" }}>
-            <Code>{path}</Code>
-            <div style={{ overflow: "hidden", padding: 12, borderRadius: 8, border: line, background: "#fff" }}>
+      <div
+        ref={gridRef}
+        data-ppt-carousel={inPresentation ? "" : undefined}
+        style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: 16, ...(inPresentation && { position: "relative", overflow: "hidden" }) }}
+      >
+        {shots.map(({ path, src, alt, width, order, marks }, index) => (
+          <div
+            key={path}
+            style={{ display: "grid", gap: 6, alignContent: "start", width: `${width * 0.92}%`, order, ...(inPresentation && { transform: focus(index) ?? "none", transformOrigin: "top left", transition: animate ? "transform 700ms cubic-bezier(0.4, 0, 0.2, 1)" : "none" }) }}
+          >
+            <Url>{path}</Url>
+            <div style={{ overflow: "hidden", padding: 12, borderRadius: "var(--bi-radius-large)", border: line, background: "#fff" }}>
               <div style={{ position: "relative" }}>
                 <img src={src} alt={alt} style={{ display: "block", width: "100%", height: "auto" }} />
                 {marks.map(({ color, left, top, width, height }) => (
-                  <span key={left + top} aria-hidden="true" style={{ position: "absolute", left, top, width, height, boxSizing: "border-box", border: `3px solid ${color}`, borderRadius: 6, background: tint(color) }} />
+                  <span key={left + top} aria-hidden="true" style={{ position: "absolute", left, top, width, height, boxSizing: "border-box", border: `3px solid ${color}`, borderRadius: "var(--bi-radius-medium)", background: tint(color) }} />
                 ))}
               </div>
             </div>
-            <span style={{ fontSize: "0.875rem" }}>{says}</span>
           </div>
         ))}
       </div>
-      <div style={{ fontSize: "0.75rem", color: muted }}>Skjermbilder fra bi.no, desember 2026.</div>
+      <div data-ppt-hide style={{ fontSize: "0.75rem", color: muted }}>Skjermbilder fra bi.no, desember 2026.</div>
     </TextThenWide>
   );
 }
@@ -293,7 +325,7 @@ const kindStyle: Record<string, { background: string; color: string }> = {
   Form: { background: "var(--bi-color-info-surface-strong)", color: "var(--bi-color-info-text-accent)" },
   /** Både nivå og form, så etiketten har fargene til begge. */
   "Nivå og form": { background: "linear-gradient(90deg, var(--bi-color-primary-surface) 50%, var(--bi-color-info-surface-strong) 50%)", color: "var(--bi-color-primary-text-accent)" },
-  Enkeltprogram: { background: "var(--bi-color-neutral-surface)", color: "var(--bi-color-neutral-text)" },
+  Enkeltprogram: { background: "var(--bi-color-primary-background)", color: "var(--bi-color-primary-text)" },
   Målgruppe: { background: "var(--bi-color-success-surface)", color: "var(--bi-color-success-text-accent)" },
   Støtte: { background: "var(--bi-color-warning-surface)", color: "var(--bi-color-warning-text-accent)" },
 };
@@ -301,10 +333,10 @@ const kindStyle: Record<string, { background: string; color: string }> = {
 function MenuSlide() {
   const percentX = (value: number) => `${(value / menuShotSize.width) * 100}%`;
   return (
-    <TextAndVisual text={["Menyknappen «Studier og kurs» i toppen går til /studiesok/, et søk som ikke har noen H1 i HTML-en. Kategorien «Studier og kurs» inne i menyen går derimot til /studier-og-kurs/. Det er to forskjellige steder med samme navn."]}>
+    <TextAndVisual pptLead={false} text={["Menyknappen «Studier og kurs» i toppen går til /studiesok/, et søk som ikke har noen H1 i HTML-en. Kategorien «Studier og kurs» inne i menyen går derimot til /studier-og-kurs/. Det er to forskjellige steder med samme navn."]}>
       <Caption>«Studier og kurs» i hamburgermenyen på bi.no, med hva hvert valg egentlig er</Caption>
       <div style={{ position: "relative", containerType: "inline-size" }}>
-        <img src={menuShotLeft} alt="Kolonnen Studier og kurs i hamburgermenyen på bi.no" style={{ display: "block", width: "100%", height: "auto", borderRadius: 8, border: line }} />
+        <img src={menuShotLeft} alt="Kolonnen Studier og kurs i hamburgermenyen på bi.no" style={{ display: "block", width: "100%", height: "auto", borderRadius: "var(--bi-radius-large)", border: line }} />
         {menuNow.map(({ label, kind, x, y }) => {
           const top = `${(y / menuShotSize.height) * 100}%`;
           return (
@@ -313,7 +345,7 @@ function MenuSlide() {
               <span aria-hidden="true" style={{ position: "absolute", left: percentX(x + 6), width: percentX(menuTagX - x - 10), top, height: 1, background: "rgba(255, 255, 255, 0.45)" }} />
               <span style={{ position: "absolute", left: percentX(menuTagX), top, transform: "translateY(-50%)", lineHeight: 0 }}>
                 {/* Skrifta følger bredden på bildet, så etikettene ikke overlapper når bildet er lite. */}
-                <span style={{ display: "inline-block", padding: "0.1em 0.6em", borderRadius: 999, ...kindStyle[kind], fontSize: `min(0.8125rem, ${(13 / menuShotSize.width) * 100}cqw)`, fontWeight: 700, lineHeight: 1.4, whiteSpace: "nowrap" }}>{kind}</span>
+                <span style={{ display: "inline-block", padding: "0.1em 0.6em", borderRadius: "var(--bi-radius-medium)", ...kindStyle[kind], fontSize: `min(0.8125rem, ${(13 / menuShotSize.width) * 100}cqw)`, fontWeight: 700, lineHeight: 1.4, whiteSpace: "nowrap" }}>{kind}</span>
               </span>
             </Fragment>
           );
@@ -322,10 +354,10 @@ function MenuSlide() {
       <div style={warn}>Kurs: 164 sider, ikke i menyen</div>
       <div style={{ display: "grid", gap: 2, fontSize: "0.75rem", color: muted }}>
         <span>
-          Menyknappen: <Code>/studiesok/</Code>
+          Menyknappen: <Url>/studiesok/</Url>
         </span>
         <span>
-          Kategorien i menyen: <Code>/studier-og-kurs/</Code>
+          Kategorien i menyen: <Url>/studier-og-kurs/</Url>
         </span>
       </div>
     </TextAndVisual>
@@ -363,7 +395,7 @@ function MenuChip({ note, text, left, top, maxWidth, imageWidth }: { note: keyof
 
 /** Ramme rundt en del av menybildet. */
 function menuMark(color: string, box: { left: string; top: string; width: string; height: string }, dashed = false) {
-  return <span aria-hidden="true" style={{ position: "absolute", ...box, boxSizing: "border-box", border: `3px ${dashed ? "dashed" : "solid"} ${color}`, borderRadius: 6 }} />;
+  return <span aria-hidden="true" style={{ position: "absolute", ...box, boxSizing: "border-box", border: `3px ${dashed ? "dashed" : "solid"} ${color}`, borderRadius: "var(--bi-radius-medium)" }} />;
 }
 
 function SupportSlide() {
@@ -376,7 +408,7 @@ function SupportSlide() {
     >
       <div style={{ display: "grid", gap: 8, maxWidth: 760 }}>
         <Caption>Hamburgermenyen på bi.no</Caption>
-        <div style={{ position: "relative", borderRadius: 8, overflow: "hidden", border: line, containerType: "inline-size" }}>
+        <div style={{ position: "relative", borderRadius: "var(--bi-radius-large)", overflow: "hidden", border: line, containerType: "inline-size" }}>
           <img src={menuShot} alt="Hamburgermenyen på bi.no. Stipender og Hvordan søke studieplass er markert som støtte under Studier og kurs, kolonnen Studere ved BI er markert som stedet støtten hører hjemme, og Karriere etter videreutdanning er markert fordi adressen ligger under Studier og kurs" style={{ display: "block", width: "100%", height: "auto" }} />
           {menuMark(menuNotes.support.stroke, { left: "2%", top: "77%", width: "28%", height: "20%" })}
           {menuMark(menuNotes.home.stroke, { left: "49.5%", top: "2%", width: "30.5%", height: "77%" })}
@@ -393,7 +425,7 @@ function SupportSlide() {
 function MenuMirrorSlide() {
   const inPresentation = useContext(PresentationContext);
   const percentX = (value: number) => `${(value / mirrorWidth) * 100}%`;
-  const okColors = { background: "var(--bi-color-neutral-surface)", color: "var(--bi-color-neutral-text)", stroke: "rgba(150, 160, 175, 0.8)" };
+  const okColors = { background: "var(--bi-color-primary-background)", color: "var(--bi-color-primary-text)", stroke: "var(--bi-primary-30)" };
   return (
     <TextThenWide
       text={[
@@ -407,7 +439,7 @@ function MenuMirrorSlide() {
           <img
             src={menuShotLeft}
             alt="Kolonnen Studier og kurs i hamburgermenyen. Executive MBA og Kurs for bedrifter finnes verken på forsiden eller oversiktssiden, Ph.d. mangler på forsiden, og Nettstudier er bare en lenke på oversiktssiden"
-            style={{ display: "block", width: percentX(menuShotSize.width), height: "auto", borderRadius: 8, border: line, boxSizing: "border-box" }}
+            style={{ display: "block", width: percentX(menuShotSize.width), height: "auto", borderRadius: "var(--bi-radius-large)", border: line, boxSizing: "border-box" }}
           />
           {menuNow
             .filter(({ label }) => menuVisibility[label])
@@ -424,60 +456,174 @@ function MenuMirrorSlide() {
               );
             })}
         </div>
-        <div style={{ fontSize: "0.75rem", color: muted }}>Oversikten er siden /studier-og-kurs/. «Bare lenke» betyr en lenke lenger ned på siden, ikke et kort. Sjekket på bi.no, desember 2026.</div>
+        <div data-ppt-hide style={{ fontSize: "0.75rem", color: muted }}>Oversikten er siden /studier-og-kurs/. «Bare lenke» betyr en lenke lenger ned på siden, ikke et kort. Sjekket på bi.no, desember 2026.</div>
       </div>
     </TextThenWide>
   );
 }
 
-/** Strukturen gjemmer kurs og grader for søk: kurs henger under en grad, og samme tilbud ligger flere steder. */
-const hiddenForSearch = [
-  { offer: "Kurs på masternivå, for eksempel Teamledelse", now: "Kurset: /kurs/masterprogram/teamledelse/, merket «Videreutdanning · 30 stp». Oversikten /videreutdanning/masterniva/ har tilbakelenke til Master of Management", effect: "Adressen sier masterprogram, merkelappen videreutdanning og oversikten Master of Management. Bare sidetittelen sier at det er et kurs" },
-  { offer: "Spesialiseringer i Master of Management", now: "/masterstudier/master-of-management/sikkerhetsledelse/, med H1 «Sikkerhetsledelse»", effect: "Verken adressen eller H1 sier at det er en master på deltid" },
-  { offer: "Utdanningsledelse", now: "Lenkes fra Master-oversikten til /videreutdanning/utdanningsledelse/", effect: "Graden ligger i feil gren og får lenker fra to steder" },
-  { offer: "Executive MBA", now: "Under Master, under Videreutdanning og som eget menyvalg", effect: "Ulike navn og veier inn gir et svakere signal om hva siden er" },
-  { offer: "Prosjektledelse", now: "«prosjektledelse»: /videreutdanning/ på plass 30, kurset på plass 3", effect: "Oversikten konkurrerer med kurset om samme søk" },
+/**
+ * Signalene søkemotoren leser på kurssiden Teamledelse, sjekket på bi.no. Kurset kan tas alene eller som en del av
+ * Master of Management, og er videreutdanning. De signalene stemmer også, men de konkurrerer med at det er et kurs.
+ */
+type SignalVerdict = "wrong" | "partly" | "right";
+const teamSignals: { signal: string; value: string; says: string; verdict: SignalVerdict }[] = [
+  { signal: "Adresse", value: "/kurs/masterprogram/teamledelse/", says: "Et masterprogram", verdict: "wrong" },
+  { signal: "Merkelapp", value: "Videreutdanning · 30 stp", says: "Videreutdanning", verdict: "partly" },
+  { signal: "H1", value: "Teamledelse", says: "Ingenting om typen", verdict: "wrong" },
+  { signal: "Programdata", value: "EducationalOccupationalProgram", says: "Et utdanningsprogram", verdict: "wrong" },
+  { signal: "Oversikten kurset ligger i", value: "/videreutdanning/masterniva/, med tilbakelenke til Master of Management", says: "En del av Master of Management", verdict: "partly" },
+  { signal: "Sidetittel", value: "Teamledelse – Kurs på masternivå | BI", says: "Et kurs på masternivå", verdict: "right" },
+];
+
+/** Plassering for søket «prosjektledelse» i Accuranker. */
+const projectRanks = [
+  { page: "Kurset Prosjektledelse", rank: 3 },
+  { page: "Siden under /videreutdanning/", rank: 30 },
 ];
 
 function HiddenForSearchSlide() {
+  /** På nettsiden står oversikten under kurssiden med en pil ned. I PPT-visningen står de side om side med en pil mot høyre, så begge blir store. */
   const inPresentation = useContext(PresentationContext);
-  const cell = { padding: "6px 10px", borderTop: line, textAlign: "left", verticalAlign: "top", fontSize: "0.8125rem" } as const;
+  const verdictColor: Record<SignalVerdict, DsColor> = { wrong: "alert", partly: "warning", right: "success" };
+  const verdictLabel: Record<SignalVerdict, string> = { wrong: "Feil eller mangler info", partly: "Stemmer, men konkurrerer med at det er et kurs", right: "Riktig" };
   return (
-    <TextThenWide
-      text={[
-        "Kurs får 66 664 klikk fra søk i året, nest flest etter bachelor, men strukturen gjemmer dem. Et kurs som Teamledelse ligger i en mappe som heter «masterprogram», og oversikten over kursene peker opp til Master of Management. For søkemotoren ser kurset da ut som en del av en grad, ikke som et kurs man kan ta alene. Det samme skjer med gradene når adressen og H1 ikke sier hva de er.",
-        "Når samme tilbud ligger flere steder, deles lenkekraften, og sidene konkurrerer med hverandre om samme søk.",
-      ]}
-    >
-      <div style={{ border: line, borderRadius: 8, overflow: "hidden", background: "var(--bi-color-neutral-surface-subtle)" }}>
-        <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed", color: "var(--bi-color-neutral-text)" }}>
-          <caption style={{ captionSide: "bottom", padding: "6px 10px", borderTop: line, textAlign: "left", fontSize: "0.75rem", color: muted }}>Adresser og merkelapper sjekket på bi.no, desember 2026. Klikk fra Google Search Console siste 12 måneder. Rangering fra Accuranker, september 2026.</caption>
-          <colgroup>
-            <col style={{ width: "22%" }} />
-            <col style={{ width: "42%" }} />
-            <col style={{ width: "36%" }} />
-          </colgroup>
-          <thead style={{ background: "var(--bi-color-neutral-surface)" }}>
-            <tr>
-              <th scope="col" style={{ ...cell, borderTop: "none", fontWeight: 700 }}>Tilbud</th>
-              <th scope="col" style={{ ...cell, borderTop: "none", fontWeight: 700 }}>Hvor det ligger i dag</th>
-              <th scope="col" style={{ ...cell, borderTop: "none", fontWeight: 700 }}>Hva søkemotoren ser</th>
-            </tr>
-          </thead>
-          <tbody>
-            {hiddenForSearch.map(({ offer, now, effect }) => (
-              <tr key={offer}>
-                <th scope="row" style={{ ...cell, fontWeight: 700 }}>{offer}</th>
-                <td style={{ ...cell, ...mono }}>{now}</td>
-                <td style={cell}>
-                  <span style={{ ...chipStyle(notes.problem, inPresentation), display: "inline-block", whiteSpace: "normal", borderRadius: 8, fontWeight: 400, color: notes.problem.color }}>{effect}</span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+    <div style={{ display: "grid", gap: 18, maxWidth: 1100 }}>
+      <div style={{ display: "grid", gap: 10, maxWidth: 820 }}>
+        <Paragraphs
+          items={[
+            "Søkemotoren finner ut hva en side er ved å lese signalene rundt den: adressen, merkelappen, H1, sidetittelen, programdataene og hvilke sider som lenker til den. Når signalene sier forskjellige ting, blir det uklart hva siden er, og den taper på søkene den burde vinne.",
+            "Kurs rammes mest. De får 66 664 klikk fra søk i året, nest flest etter bachelor. Teamledelse er et kurs på masternivå som kan tas alene, eller som en del av mastergraden Master of Management, og det er videreutdanning. Alt dette stemmer, men siden sier det ikke samlet. Bare sidetittelen sier at det er et kurs, merkelappen sier videreutdanning, oversikten peker opp til Master of Management, og adressen sier masterprogram.",
+            "Signalene konkurrerer derfor med hverandre, og søkemotoren får ikke et klart svar på om siden er et kurs eller en del av en grad. Siden bør si tydelig at det er et kurs, og at kurset også kan inngå i Master of Management.",
+          ]}
+        />
       </div>
-    </TextThenWide>
+      {/* Kurssiden øverst, og en pil ned til det søkemotoren leser den som. */}
+      <div style={{ display: "grid", gap: inPresentation ? 16 : 8, ...(inPresentation ? { gridTemplateColumns: "minmax(0, 1fr) 32px minmax(0, 1.15fr)", alignItems: "center" } : { maxWidth: 680 }) }}>
+        <div style={{ display: "grid", gap: 6 }}>
+          <Caption>Kurssiden Teamledelse</Caption>
+          <img src={labelTeamledelse} alt="Toppen av kurssiden Teamledelse på bi.no, merket Videreutdanning · 30 stp" style={{ display: "block", width: "100%", height: "auto", borderRadius: "var(--bi-radius-medium)", boxShadow: "0 0 0 var(--bi-stroke-thin) var(--bi-color-primary-stroke)" }} />
+          <span style={{ fontSize: "0.8125rem" }}>
+            Hva det egentlig er: <strong>et kurs på masternivå, 30 stp</strong>, som kan tas alene eller som en del av Master of Management
+          </span>
+        </div>
+        <div aria-hidden="true" style={{ display: "flex", justifyContent: "center", color: "var(--bi-color-primary-text-secondary)" }}>
+          <svg width="28" height="32" viewBox="0 0 28 32" style={inPresentation ? { transform: "rotate(-90deg)" } : undefined}>
+            <line x1="14" y1="0" x2="14" y2="26" stroke="currentColor" strokeWidth="2" />
+            <polyline points="5,18 14,28 23,18" fill="none" stroke="currentColor" strokeWidth="2" />
+          </svg>
+        </div>
+        <div style={{ display: "grid", gap: 6 }}>
+          <Caption>Hva søk leser det som</Caption>
+          <DsList>
+            {teamSignals.map(({ signal, value, says, verdict }) => (
+              <DsListRow key={signal} title={signal} description={value} badge={<DsBadge color={verdictColor[verdict]}>{says}</DsBadge>} />
+            ))}
+          </DsList>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 16px", fontSize: "0.75rem", color: muted }}>
+            {(["wrong", "partly", "right"] as const).map((verdict) => (
+              <span key={verdict} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: "var(--bi-radius-small)", background: `var(--bi-color-${verdictColor[verdict]}-surface)`, border: `1px solid var(--bi-color-${verdictColor[verdict]}-text-accent)` }} />
+                {verdictLabel[verdict]}
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div data-ppt-hide style={{ fontSize: "0.75rem", color: muted }}>Signalene er sjekket på bi.no, desember 2026. Klikk fra Google Search Console siste 12 måneder.</div>
+    </div>
+  );
+}
+
+/** Prosjektledelse som kategori og som kurs, i dag og i forslaget. Navn, merkelapper og adresser fra bi.no og programlisten. */
+const projectSides = [
+  {
+    heading: "Prosjektledelse som kategori",
+    today: [
+      { name: "Fagområdet Prosjektledelse", detail: "Ett av fagområdene på bi.no i dag, ved siden av Ledelse" },
+      { name: "Siden Prosjektledelse under Videreutdanning", detail: "/studier-og-kurs/videreutdanning/prosjektledelse/, ved siden av Lede mennesker og prosjekter" },
+    ],
+    next: [{ name: `${areaNames.ledelse} › Prosjektledelse`, detail: `Underkategori på fagområdesiden /fagomrader/${areaSlug(areaNames.ledelse)}/, som lister alle studier og kurs i prosjektledelse` }],
+  },
+  {
+    heading: "Prosjektledelse som kurs",
+    today: [
+      { name: "Prosjektledelse", detail: "Videreutdanning · 30 stp (kurs på masternivå)" },
+      { name: "Prosjektledelse", detail: "Videreutdanning · 30 stp (kurs på bachelornivå)" },
+      { name: "Prosjektledelse", detail: "Videreutdanning · 15 stp (på nett)" },
+    ],
+    next: [
+      { name: "Prosjektledelse", detail: "Kurs på masternivå · 30 stp" },
+      { name: "Prosjektledelse", detail: "Kurs på bachelornivå · 30 stp" },
+      { name: "Nettstudier – Prosjektledelse", detail: "Nettstudier – Kurs på bachelornivå · 15 stp" },
+    ],
+  },
+];
+
+/**
+ * Prosjektledelse som kategori og som kurs. problem: bare situasjonen i dag, til Utfordringer.
+ * solution: i dag og i forslaget side om side, til Hvorfor.
+ */
+function CompetingPagesSlide({ part = "problem" }: { part?: "problem" | "solution" }) {
+  const solution = part === "solution";
+  const maxRank = 32;
+  return (
+    <div style={{ display: "grid", gap: 18, maxWidth: 1100 }}>
+      <div style={{ display: "grid", gap: 10, maxWidth: 820 }}>
+        <Paragraphs
+          items={
+            solution
+              ? [
+                  "Når kategorien er tydelig en kategori, og hvert kurs sier hvilket kurs det er, slutter sidene å konkurrere. Prosjektledelse blir en underkategori i Ledelse og strategi, som samler studiene og kursene i faget og svarer på brede søk som «prosjektledelse».",
+                  "Kursene svarer på søk etter selve kurset, fordi merkelappen sier nivå, studieform og studiepoeng. Kategorien lenker til kursene, og kursene lenker tilbake til kategorien, så sidene forsterker hverandre i stedet for å dele signalene.",
+                ]
+              : [
+                  "Når kategorien og kurset heter det samme, og ingenting sier hva som er kategori og hva som er kurs, konkurrerer de om det samme søket. På «prosjektledelse» (880 i søkevolum) ligger kurset på plass 3, mens siden under /videreutdanning/ ligger på plass 30.",
+                  "Prosjektledelse er i dag både et fagområde, en side under Videreutdanning og navnet på tre kurs. Alle tre kursene har H1 Prosjektledelse og merkelappen Videreutdanning, så verken brukeren eller søkemotoren ser hva som er kategorien og hva som er kurset.",
+                ]
+          }
+        />
+      </div>
+      <div data-ppt-static style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 20, alignItems: "start" }}>
+        {projectSides.map(({ heading, today, next }) => (
+          <div key={heading} style={{ display: "grid", gap: 8, alignContent: "start" }}>
+            <strong style={{ fontSize: "1rem" }}>{heading}</strong>
+            <div style={{ display: "grid", gap: 6 }}>
+              <DsBadge color="alert">I dag</DsBadge>
+              <DsList>{today.map(({ name, detail }) => <DsListRow key={name + detail} title={name} description={detail} />)}</DsList>
+            </div>
+            {solution && (
+              <div style={{ display: "grid", gap: 6 }}>
+                <DsBadge color="success">I forslaget</DsBadge>
+                <DsList>{next.map(({ name, detail }) => <DsListRow key={name + detail} title={name} description={detail} />)}</DsList>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+      {!solution && (
+      <div data-ppt-static style={{ display: "grid", gap: 8, maxWidth: 640 }}>
+        <Caption>Plassering for «prosjektledelse» (880 i søkevolum)</Caption>
+        <div style={{ position: "relative", height: 64, margin: "0 12px" }}>
+          <span aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: 30, height: 4, borderRadius: 2, background: "var(--bi-primary-40)" }} />
+          {[1, 10, 20, 30].map((rank) => (
+            <span key={rank} style={{ position: "absolute", left: `${((rank - 1) / (maxRank - 1)) * 100}%`, top: 40, transform: "translateX(-50%)", fontSize: "0.6875rem", color: muted }}>
+              {rank}
+            </span>
+          ))}
+          {projectRanks.map(({ page, rank }, index) => (
+            <Fragment key={page}>
+              <span aria-hidden="true" style={{ position: "absolute", left: `${((rank - 1) / (maxRank - 1)) * 100}%`, top: 25, width: 14, height: 14, borderRadius: "50%", transform: "translateX(-50%)", background: index === 0 ? notes.level.stroke : notes.problem.stroke, border: "2px solid var(--bi-basic-white)" }} />
+              <span style={{ position: "absolute", left: `${((rank - 1) / (maxRank - 1)) * 100}%`, top: 0, transform: index === 0 ? "translateX(-12px)" : "translateX(calc(-100% + 12px))", fontSize: "0.75rem", fontWeight: 700, whiteSpace: "nowrap" }}>
+                {page}: plass {rank}
+              </span>
+            </Fragment>
+          ))}
+        </div>
+              </div>
+      )}
+      <div data-ppt-hide style={{ fontSize: "0.75rem", color: muted }}>{solution ? "Navn og merkelapper i dag fra bi.no, desember 2026." : "Plassering og søkevolum fra Accuranker (10.09.2026), hentet fra Dentsus rapport. Navn og merkelapper fra bi.no, desember 2026."}</div>
+    </div>
   );
 }
 
@@ -489,11 +635,11 @@ function LabeledShot({ src, alt, box, chip, note, dashed = false, path, caption 
   const colors = notes[note];
   return (
     <div style={{ display: "grid", gap: 6, alignContent: "start" }}>
-      {path && <Code>{path}</Code>}
-      <div style={{ position: "relative", borderRadius: 8, overflow: "hidden", border: line, containerType: "inline-size" }}>
+      {path && <Url>{path}</Url>}
+      <div style={{ position: "relative", borderRadius: "var(--bi-radius-large)", overflow: "hidden", border: line, containerType: "inline-size" }}>
         <img src={src} alt={alt} style={{ display: "block", width: "100%", height: "auto" }} />
         <span aria-hidden="true" style={{ position: "absolute", ...box, boxSizing: "border-box", border: `2.5px ${dashed ? "dashed" : "solid"} ${colors.stroke}`, borderRadius: 5 }} />
-        <span style={{ position: "absolute", left: `calc(${box.left} + ${box.width} + 2%)`, top: `calc(${box.top} + ${box.height} / 2)`, transform: "translateY(-50%)", ...chipStyle(colors, inPresentation), fontSize: "min(0.75rem, 3cqw)" }}>{chip}</span>
+        <span style={{ position: "absolute", left: `calc(${box.left} + ${box.width} + 2%)`, top: `calc(${box.top} + ${box.height} / 2)`, transform: "translateY(-50%)", ...chipStyle(colors, inPresentation), fontSize: inPresentation ? "min(0.875rem, 3.4cqw)" : "min(0.75rem, 3cqw)" }}>{chip}</span>
       </div>
       {caption && <span style={{ fontSize: "0.8125rem" }}>{caption}</span>}
     </div>
@@ -522,57 +668,52 @@ function LabelsSlide() {
           <LabeledShot key={name} src={src} alt={`Toppen av siden ${name} på bi.no`} path={path} box={box} chip={chip} note={note} dashed={missing} caption={says} />
         ))}
       </div>
-      <div style={{ fontSize: "0.75rem", color: muted }}>Skjermbilder fra bi.no, desember 2026.</div>
+      <div data-ppt-hide style={{ fontSize: "0.75rem", color: muted }}>Skjermbilder fra bi.no, desember 2026.</div>
     </TextThenWide>
   );
 }
 
-/** Tre kurs på bachelornivå i tre ulike mapper, med ulik merkelapp og ulik tittel. */
-const courseShots = [
-  { path: "/kurs/spesialkurs/effektive-team/", src: courseEffektiveTeam, name: "Effektive team", title: "Effektive team – bachelorkurs på deltid | BI", width: "45%" },
-  { path: "/kurs/hoyskolekurs/marketing-analytics/", src: courseMarketingAnalytics, name: "Marketing Analytics", title: "Marketing Analytics | Bachelor Course | BI", width: "57.5%" },
-  { path: "/kurs/bachelorprogram/grunnutdanning-i-ledelse/", src: courseGrunnutdanning, name: "Grunnutdanning i ledelse", title: "Grunnutdanning i ledelse – samlingsbasert | BI", width: "45%" },
+
+
+
+
+/** Hva kursene egentlig er, og mappene de ligger i under /kurs/ i dag. Antall sider fra sitemap. */
+const courseKinds: { kind: string; description: string; folders: string[] }[] = [
+  { kind: "Kurs på bachelornivå", description: "Kurs på 7,5 til 30 stp som kan tas alene", folders: ["hoyskolekurs", "spesialkurs", "fordypning", "bachelorprogram"] },
+  { kind: "Kurs på masternivå", description: "Kurs på masternivå, ofte også en del av en mastergrad på deltid", folders: ["masterprogram", "masterprogram-skole", "masterprogram-skatt", "masterprogram-sikkerhet"] },
+  { kind: "Kurs for bedrifter", description: "Program laget for en oppdragsgiver", folders: ["customised"] },
 ];
 
 function CoursesSlide() {
-  const max = courseFolders[0].count;
+  const count = Object.fromEntries(courseFolders.map(({ folder, count }) => [folder, count]));
+  const pages = (folders: string[]) => folders.reduce((sum, folder) => sum + (count[folder] ?? 0), 0);
   return (
-    <TextThenWide
-      text={[
-        "Under /kurs/ ligger 164 sider, 39 % av alt under Studier og kurs. Adressen /studier-og-kurs/kurs/ gir 404, så det finnes ingen oversikt, og kurs er ikke et valg i menyen.",
-        "Kursene ligger i ni mapper som følger interne produktnavn, ikke nivå. De tre kursene under er alle på bachelornivå, men ligger i hver sin mappe, har ulik merkelapp og beskriver nivået på tre ulike måter i tittelen. Ett av dem sier ikke nivået i det hele tatt.",
-      ]}
-    >
-      <div style={{ display: "grid", gap: 5, maxWidth: 560 }}>
-        <Caption>Sider per mappe under /kurs/</Caption>
-        {courseFolders.map(({ folder, count }) => (
-          <div key={folder} style={{ display: "grid", gridTemplateColumns: "minmax(0, 150px) minmax(0, 1fr) 24px", alignItems: "center", gap: 8 }}>
-            <Code>{folder}</Code>
-            <div style={{ height: 12, borderRadius: 3, background: notes.level.stroke, width: `${(count / max) * 100}%`, minWidth: 4 }} />
-            <span style={{ fontSize: "0.75rem", color: muted, textAlign: "right" }}>{count}</span>
-          </div>
+    <TextThenWide text={["Kursene er bare tre ting, men ligger i ni mapper under /kurs/ med interne produktnavn som brukeren ikke kjenner."]}>
+      {/* To sider med en pil i midten: hva kurset er til venstre, og mappenavnene vi bruker i dag til høyre. Alt vises med en gang i PPT-visningen. */}
+      <div data-ppt-static style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 40px minmax(0, 1fr)", gap: "12px 16px", alignItems: "center" }}>
+        <Caption>Hva det egentlig er</Caption>
+        <span />
+        <Caption>Hva vi velger å kalle det</Caption>
+        {courseKinds.map(({ kind, description, folders }) => (
+          <Fragment key={kind}>
+            <DsList>
+              <DsListRow title={kind} description={`${description} · ${pages(folders)} sider`} />
+            </DsList>
+            <div aria-hidden="true" style={{ display: "flex", justifyContent: "center", color: "var(--bi-color-primary-text-secondary)" }}>
+              <svg width="32" height="20" viewBox="0 0 32 20">
+                <line x1="0" y1="10" x2="28" y2="10" stroke="currentColor" strokeWidth="2" />
+                <polyline points="20,2 30,10 20,18" fill="none" stroke="currentColor" strokeWidth="2" />
+              </svg>
+            </div>
+            <DsList>
+              {folders.map((folder) => (
+                <DsListRow key={folder} title={<Url>/kurs/{folder}/</Url>} badge={<DsBadge color="primary">{count[folder]} sider</DsBadge>} />
+              ))}
+            </DsList>
+          </Fragment>
         ))}
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 16 }}>
-        <LabeledShot src={course404} alt="Siden /studier-og-kurs/kurs/ på bi.no viser Oops! 404" path="/studier-og-kurs/kurs/" box={{ left: "1%", top: "8%", width: "16%", height: "52%" }} chip="Ingen oversikt over kurs" note="problem" caption="Adressen som skulle samlet alle kursene, finnes ikke." />
-        {courseShots.map(({ path, src, name, title, width }) => (
-          <LabeledShot
-            key={path}
-            src={src}
-            alt={`Toppen av kurssiden ${name} på bi.no`}
-            path={path}
-            box={{ left: "1%", top: "14%", width, height: "27%" }}
-            chip="Kurs på bachelornivå"
-            note="problem"
-            caption={
-              <>
-                Tittel i søkeresultatet: <strong>{title}</strong>
-              </>
-            }
-          />
-        ))}
-      </div>
-      <div style={{ fontSize: "0.75rem", color: muted }}>Skjermbilder og titler fra bi.no, desember 2026.</div>
+      <div data-ppt-hide style={{ fontSize: "0.75rem", color: muted }}>Mapper og antall sider fra sitemap på bi.no, desember 2026.</div>
     </TextThenWide>
   );
 }
@@ -581,7 +722,7 @@ function CoursesSlide() {
 function SerpCard({ crumbs, title }: { crumbs: string; title: string }) {
   return (
     <div style={{ display: "grid", gap: 6, alignContent: "start" }}>
-      <div style={{ display: "grid", gap: 2, padding: "10px 12px", borderRadius: 8, border: line, background: "var(--bi-basic-white)" }}>
+      <div style={{ display: "grid", gap: 2, padding: "10px 12px", borderRadius: "var(--bi-radius-large)", border: line, background: "var(--bi-basic-white)" }}>
         <span style={{ fontSize: "0.75rem", color: muted, overflowWrap: "anywhere" }}>{crumbs}</span>
         <span style={{ fontSize: "1rem", color: "var(--bi-color-primary-text-accent)" }}>{title}</span>
       </div>
@@ -591,31 +732,29 @@ function SerpCard({ crumbs, title }: { crumbs: string; title: string }) {
 }
 
 function NamesSlide() {
+  /** De tre navnene står i to kolonner, og alt vises med en gang (data-ppt-static), så bildene blir store nok i PPT-visningen. */
+  const row = { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 16, alignItems: "start" } as const;
   return (
     <TextThenWide
       text={[
         "Samme side har ulike navn avhengig av hvor man ser. Master in Finance heter «Finance» i Master-oversikten, «Finans» som H1 og «Master i finans | BI» som tittel. Brukeren møter tre navn på ett studium.",
-        "Spesialiseringene i Master of Management skifter navn på samme måte. På Master of Management heter lenken «Sikkerhetsledelse og kulturforståelse». Siden den leder til, har H1 «Sikkerhetsledelse», og i søkeresultatet heter den «Master of Management i sikkerhetsledelse | BI». Brukeren kan ikke være sikker på at hen har kommet til riktig side, og søkemotoren får ulike signaler om hva siden handler om.",
+        "Brukeren kan ikke være sikker på at hen har kommet til riktig side, og søkemotoren får ulike signaler om hva siden handler om.",
       ]}
     >
-      <Caption>Ett studium, tre navn: /masterstudier/finance/</Caption>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 16, alignItems: "start" }}>
+      <Caption>
+        Ett studium, tre navn: <Url>/masterstudier/finance/</Url>
+      </Caption>
+      <div data-ppt-static style={row}>
         <LabeledShot src={nameMasterList} alt="Listen over masterstudier på bi.no, der studiet heter Finance" box={{ left: "10.5%", top: "52%", width: "17.5%", height: "18%" }} chip="«Finance»" note="problem" caption="Navn i Master-oversikten" />
         <LabeledShot src={nameMasterFinance} alt="Toppen av siden Master i finans på bi.no, der H1 er Finans" box={{ left: "1%", top: "60%", width: "25%", height: "28%" }} chip="«Finans»" note="problem" caption="H1 på siden" />
         <SerpCard crumbs="bi.no › studier-og-kurs › masterstudier › finance" title="Master i finans | BI" />
       </div>
-      <Caption>Én spesialisering, tre navn: /masterstudier/master-of-management-sikkerhetsledelse/</Caption>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 16, alignItems: "start" }}>
-        <LabeledShot src={nameSpecialisations} alt="Listen over spesialiseringer på siden Master of Management, der lenken heter Sikkerhetsledelse og kulturforståelse" box={{ left: "8.3%", top: "42.5%", width: "52%", height: "10%" }} chip="Lenketekst" note="problem" caption="Navn i lista over spesialiseringer" />
-        <LabeledShot src={nameSecurity} alt="Toppen av siden for spesialiseringen, der H1 er Sikkerhetsledelse" box={{ left: "1%", top: "47%", width: "57%", height: "32%" }} chip="H1 på siden" note="problem" caption="H1 på siden lenken leder til" />
-        <SerpCard crumbs="bi.no › studier-og-kurs › masterstudier › master-of-management-sikkerhetsledelse" title="Master of Management i sikkerhetsledelse | BI" />
-      </div>
-      <div style={{ fontSize: "0.75rem", color: muted }}>Skjermbilder og titler fra bi.no, desember 2026.</div>
+      <div data-ppt-hide style={{ fontSize: "0.75rem", color: muted }}>Skjermbilder og titler fra bi.no, desember 2026.</div>
     </TextThenWide>
   );
 }
 
-const branchColor: Record<string, string> = { "studere-finans": "#475e75", bachelorstudier: accent, masterstudier: "#6196f4", phd: "#9ec0f1", videreutdanning: "#6b7a8a", kurs: "#6b7a8a", "kurs-for-bedrifter": "#9fb0c2" };
+const branchColor: Record<string, string> = { "studere-finans": "var(--bi-primary-80)", bachelorstudier: accent, masterstudier: "#6196f4", phd: "#9ec0f1", videreutdanning: "var(--bi-primary-60)", kurs: "var(--bi-primary-60)", "kurs-for-bedrifter": "var(--bi-primary-20)" };
 
 function FinanceSlide() {
   return (
@@ -630,7 +769,7 @@ function FinanceSlide() {
         {financePages.map(({ branch, path }) => (
           <div key={path} style={{ display: "grid", gridTemplateColumns: "6px minmax(0, 1fr)", gap: 6, alignItems: "stretch" }}>
             <span style={{ borderRadius: 3, background: branchColor[branch] }} />
-            <Code>{path}</Code>
+            <Url>{path}</Url>
           </div>
         ))}
       </div>
@@ -648,21 +787,23 @@ function FinanceSlide() {
 
 function BreadcrumbSlide() {
   return (
-    <TextAndVisual
+    <TextThenWide
       text={[
         "Ingen av de 176 sidene vi sjekket har brødsmule, verken synlig eller som BreadcrumbList-markering. Det eneste som viser hvor man er, er en tilbakelenke øverst, for eksempel «Master | Finn ditt masterstudium».",
         "86 av sidene har programdata (EducationalOccupationalProgram), men ingen av de 27 videreutdanningssidene har det, og heller ikke Master in Business, som er porten til sju majors. De dypeste sidene ligger fem nivåer ned.",
       ]}
     >
-      <Caption>Toppen av /masterstudier/finance/ i dag</Caption>
-      <Panel style={{ display: "grid", gap: 8, padding: 10 }}>
-        <div style={{ fontSize: "0.75rem", color: accent }}>← Master | Finn ditt masterstudium</div>
-        <div style={{ display: "grid", gap: 2 }}>
-          <span style={{ fontSize: "0.75rem", color: muted }}>Master 120 stp</span>
-          <strong style={{ fontSize: "1.25rem", fontFamily: "var(--bi-font-family-brand)" }}>Finans</strong>
-        </div>
-        <div style={{ ...warn, fontSize: "0.75rem", padding: "3px 8px" }}>Ingen brødsmule, ingen BreadcrumbList</div>
-      </Panel>
+      <div style={{ maxWidth: 820, display: "grid", gap: 14 }}>
+      <LabeledShot
+        src={breadcrumbFinance}
+        alt="Toppen av siden Finans på bi.no: menylinjen, så tilbakelenken «Master | Finn ditt masterstudium», merkelappen og navnet Finans"
+        path="/masterstudier/finance/"
+        box={{ left: "34.5%", top: "46%", width: "24.5%", height: "14%" }}
+        chip="Ingen brødsmule"
+        note="problem"
+        caption="Under menyen kommer bare en tilbakelenke. Siden har heller ingen BreadcrumbList-markering."
+      />
+      <div style={{ display: "grid", gap: 6 }}>
       <Caption>Dypeste adresse, 5 nivåer ned</Caption>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 4 }}>
         {["studier-og-kurs", "videreutdanning", "kompetanseheving-bransjeprogram", "ai-i-finansnaringen", "etikk-og-regulering-i-ai"].map((segment, index) => (
@@ -672,13 +813,14 @@ function BreadcrumbSlide() {
           </Fragment>
         ))}
       </div>
-    </TextAndVisual>
+      </div>
+      </div>
+    </TextThenWide>
   );
 }
 
 function UrlRulesSlide() {
   const issues = [
-    { issue: "Språk", example: "/masterstudier/finance/ og /bachelorstudier/finans/", count: "Begge språk, uten regel" },
     { issue: "Nivå i adressen", example: "/masterstudier/master-i-rettsvitenskap/ og /bachelorstudier/rettsvitenskap/", count: "Noen har det, de fleste ikke" },
     { issue: "Store bokstaver", example: "/phd/Strategi-entreprenorskap-og-innovasjon/", count: "6 sider" },
     { issue: "Tall bak adressen", example: "/kurs/masterprogram/human-resource-management3/", count: "16 sider, hver med en søsterside uten tall" },
@@ -689,15 +831,15 @@ function UrlRulesSlide() {
   return (
     <TextThenWide
       text={[
-        "Adresser og titler følger ingen felles regler. Språk, store bokstaver og tall bak adressen varierer fra side til side, og det lager duplikater som deler lenkekraft og forvirrer søkemotorer.",
+        "Adresser og titler følger ingen felles regler. Nivå, store bokstaver og tall bak adressen varierer fra side til side, og det lager duplikater som deler lenkekraft og forvirrer søkemotorer.",
         "Sidene med tall bak adressen har søstersider med samme tittel og H1 i stikkprøvene, og begge er canonical for seg selv. En canonical til en engelsk side kan føre til at den norske siden ikke vises i norske søkeresultater.",
       ]}
     >
-      <div style={{ display: "grid", gap: 0, border: line, borderRadius: 8, overflow: "hidden", background: "var(--bi-basic-white)" }}>
+      <div style={{ display: "grid", gap: 0, border: line, borderRadius: "var(--bi-radius-large)", overflow: "hidden", background: "var(--bi-basic-white)" }}>
         {issues.map(({ issue, example, count }, index) => (
           <div key={issue} style={{ display: "grid", gridTemplateColumns: "minmax(0, 0.8fr) minmax(0, 2fr) minmax(0, 1.2fr)", gap: 12, padding: "8px 12px", alignItems: "start", borderTop: index ? line : undefined, fontSize: "0.875rem" }}>
             <strong>{issue}</strong>
-            <Code>{example}</Code>
+            <Url>{example}</Url>
             <span style={{ color: muted, fontSize: "0.8125rem" }}>{count}</span>
           </div>
         ))}
@@ -721,6 +863,8 @@ const challengeSlides: Record<number, () => React.ReactElement> = {
   10: FinanceSlide,
   11: BreadcrumbSlide,
   12: UrlRulesSlide,
+  13: () => <CompetingPagesSlide />,
+  14: () => <CompetingPagesSlide part="solution" />,
 };
 
 export function IaChallenge({ only }: { only: number }) {

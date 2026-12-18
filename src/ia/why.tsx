@@ -15,26 +15,29 @@ function LaptopIcon(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+const studyFormReasons: { title: string; icon: ReactNode; text: string; heltid: string; deltid: string; nett: string }[] = [
+  {
+    title: "Livssituasjon og fleksibilitet",
+    icon: <HomeIcon aria-hidden="true" />,
+    text: "Studiet må passe med jobb, familie og hvor man bor.",
+    heltid: "For dem som kan prioritere studiene fullt ut og vil ha raskere progresjon",
+    deltid: "For dem som vil kombinere studier med jobb, reising eller familieliv, med samlinger på campus",
+    nett: "For dem som vil studere når og hvor det passer, uten fast oppmøte på campus. Webinarer på kveldstid, ofte med opptak",
+  },
+  { title: "Tid", icon: <ClockIcon aria-hidden="true" />, text: "Velger man feil, passer ikke studiet inn i hverdagen.", heltid: "Som en vanlig arbeidsuke, ofte 35–40 timer", deltid: "Ofte 15–20 timer, ved siden av jobb", nett: "Heltid eller deltid, ofte 10–20 timer i uken på deltid" },
+  { title: "Finansiering", icon: <CreditCardIcon aria-hidden="true" />, text: "Studieformen påvirker hvordan studiet kan finansieres.", heltid: "Lån og stipend fra Lånekassen", deltid: "Finansiering via jobb, Lånekassen, NAV m.m.", nett: "Lån og stipend fra Lånekassen hvis vilkårene er oppfylt" },
+  { title: "Søknad", icon: <DocumentIcon aria-hidden="true" />, text: "Heltid og deltid har ulike krav til dokumentasjon.", heltid: "Som oftest generell studiekompetanse eller nylig utdanning, som BI kan hente inn automatisk", deltid: "Dokumentasjon av arbeidserfaring m.m.", nett: "Opptakskravene varierer mellom enkeltkurs, årsstudier og bachelorgrader" },
+  { title: "Oppstart", icon: <CalendarStartDateIcon aria-hidden="true" />, text: "Frister og oppstart er ulike.", heltid: "Oppstart om høsten, med prioriterte søknadsfrister for bachelor og master", deltid: "Høst og vår, og man kan søke gjennom hele året", nett: "Fristene varierer mellom enkeltkurs, årsstudier og bachelorgrader" },
+];
+const studyFormChecklist = [
+  "Stå tydelig på alle oversikter",
+  "Stå på hver programside, også når man kommer rett fra søk",
+  "Være et valg som teller: den som har valgt deltid, skal ikke måtte vurdere heltid på nytt",
+];
+
 function StudyFormMattersSlide() {
-  const reasons: { title: string; icon: ReactNode; text: string; heltid: string; deltid: string; nett: string }[] = [
-    {
-      title: "Livssituasjon og fleksibilitet",
-      icon: <HomeIcon aria-hidden="true" />,
-      text: "Studiet må passe med jobb, familie og hvor man bor.",
-      heltid: "For dem som kan prioritere studiene fullt ut og vil ha raskere progresjon",
-      deltid: "For dem som vil kombinere studier med jobb, reising eller familieliv, med samlinger på campus",
-      nett: "For dem som vil studere når og hvor det passer, uten fast oppmøte på campus. Webinarer på kveldstid, ofte med opptak",
-    },
-    { title: "Tid", icon: <ClockIcon aria-hidden="true" />, text: "Velger man feil, passer ikke studiet inn i hverdagen.", heltid: "Som en vanlig arbeidsuke, ofte 35–40 timer", deltid: "Ofte 15–20 timer, ved siden av jobb", nett: "Heltid eller deltid, ofte 10–20 timer i uken på deltid" },
-    { title: "Finansiering", icon: <CreditCardIcon aria-hidden="true" />, text: "Studieformen påvirker hvordan studiet kan finansieres.", heltid: "Lån og stipend fra Lånekassen", deltid: "Finansiering via jobb, Lånekassen, NAV m.m.", nett: "Lån og stipend fra Lånekassen hvis vilkårene er oppfylt" },
-    { title: "Søknad", icon: <DocumentIcon aria-hidden="true" />, text: "Heltid og deltid har ulike krav til dokumentasjon.", heltid: "Som oftest generell studiekompetanse eller nylig utdanning, som BI kan hente inn automatisk", deltid: "Dokumentasjon av arbeidserfaring m.m.", nett: "Opptakskravene varierer mellom enkeltkurs, årsstudier og bachelorgrader" },
-    { title: "Oppstart", icon: <CalendarStartDateIcon aria-hidden="true" />, text: "Frister og oppstart er ulike.", heltid: "Oppstart om høsten, med prioriterte søknadsfrister for bachelor og master", deltid: "Høst og vår, og man kan søke gjennom hele året", nett: "Fristene varierer mellom enkeltkurs, årsstudier og bachelorgrader" },
-  ];
-  const checklist = [
-    "Stå tydelig på alle oversikter",
-    "Stå på hver programside, også når man kommer rett fra søk",
-    "Være et valg som teller: den som har valgt deltid, skal ikke måtte vurdere heltid på nytt",
-  ];
+  const reasons = studyFormReasons;
+  const checklist = studyFormChecklist;
   const cell = { padding: "10px 12px", borderTop: line, verticalAlign: "top", textAlign: "left", fontSize: "0.875rem" } as const;
   const head = (icon: ReactNode, label: string) => (
     <th scope="col" style={{ padding: "10px 12px", textAlign: "left", fontSize: "0.9375rem", fontWeight: 700 }}>
@@ -51,15 +54,15 @@ function StudyFormMattersSlide() {
         "Når brukeren må gjette, kan de lese seg opp på feil tilbud, søke på feil måte eller gi opp.",
       ]}
     >
-      <div style={{ border: line, borderRadius: 8, overflow: "hidden", background: "var(--bi-color-neutral-surface-subtle)" }}>
-        <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed", color: "var(--bi-color-neutral-text)" }}>
+      <div style={{ border: line, borderRadius: "var(--bi-radius-large)", overflow: "hidden", background: "var(--bi-color-primary-surface-subtle)" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed", color: "var(--bi-color-primary-text)" }}>
           <colgroup>
             <col style={{ width: "28%" }} />
             <col style={{ width: "24%" }} />
             <col style={{ width: "24%" }} />
             <col style={{ width: "24%" }} />
           </colgroup>
-          <thead style={{ background: "var(--bi-color-neutral-surface)" }}>
+          <thead style={{ background: "var(--bi-color-primary-background)" }}>
             <tr>
               <th scope="col" style={{ padding: "10px 12px" }}>
                 <span style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>Tema</span>
@@ -100,10 +103,17 @@ function StudyFormMattersSlide() {
           </div>
         ))}
       </Panel>
-      <div style={{ fontSize: "0.75rem", color: muted }}>Kilde: bi.no, sidene Nettstudier, Bachelorstudier, Videreutdanning og Hvordan søke studieplass.</div>
+      <div data-ppt-hide style={{ fontSize: "0.75rem", color: muted }}>Kilde: bi.no, sidene Nettstudier, Bachelorstudier, Videreutdanning og Hvordan søke studieplass.</div>
     </TextThenWide>
   );
 }
+
+/** Reglene som gjør at hvert valg fjerner alternativer, som en sjekkliste. */
+const choiceRules = [
+  { title: "Valgene utelukker hverandre", text: "Heltid, deltid og nett overlapper ikke, og det gjør heller ikke nivåene under dem." },
+  { title: "Et valg spørres ikke om igjen", text: "Studieformen følger med i brødsmulen, merkelappen og filtrene, så brukeren trenger ikke velge den på nytt." },
+  { title: "Neste steg passer valget", text: "Hvert steg viser bare det som finnes for det brukeren allerede har valgt." },
+];
 
 function FunnelSlide() {
   const now = [
@@ -121,8 +131,8 @@ function FunnelSlide() {
       <Caption>I dag: tre veier</Caption>
       <div style={{ display: "grid", gap: 4 }}>
         {now.map(([first, second]) => (
-          <div key={`${first}-${second}`} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, padding: "4px 8px", background: "var(--bi-neutral-10)", border: "1px solid #c8d1db", borderRadius: 5, fontSize: "0.8125rem", color: "#475e75" }}>
-            {first} <ArrowRight size={16} color="#6b7a8a" /> {second}
+          <div key={`${first}-${second}`} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, padding: "4px 8px", background: "var(--bi-primary-0)", border: "1px solid var(--bi-primary-10)", borderRadius: 5, fontSize: "0.8125rem", color: "var(--bi-primary-80)" }}>
+            {first} <ArrowRight size={16} color="var(--bi-primary-60)" /> {second}
           </div>
         ))}
       </div>
@@ -140,6 +150,20 @@ function FunnelSlide() {
           </div>
         ))}
       </div>
+      <ul style={{ listStyle: "none", margin: 0, padding: "12px 0 0", borderTop: line, display: "grid", gap: 10 }}>
+        {choiceRules.map(({ title, text }) => (
+          <li key={title} style={{ display: "grid", gridTemplateColumns: "20px minmax(0, 1fr)", gap: 8, alignItems: "start" }}>
+            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" style={{ marginTop: 1 }}>
+              <circle cx="10" cy="10" r="10" fill="var(--bi-color-success-surface)" />
+              <path d="M5.5 10.2l3 3 6-6.4" fill="none" stroke="var(--bi-color-success-text-accent)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <span style={{ display: "grid", gap: 2 }}>
+              <strong style={{ fontSize: "0.875rem", color: "var(--bi-color-success-text-accent)" }}>{title}</strong>
+              <span style={{ fontSize: "0.8125rem", color: ink }}>{text}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
     </TextAndVisual>
   );
 }
@@ -159,8 +183,8 @@ function JourneySlide() {
         "I dag svarer programsiden på ingen av dem utover en lenke øverst og tre relaterte kort. Brødsmule, studievei og relaterte studier fra samme fagområde gjør at den som lander på feil studium finner riktig, i stedet for å gå tilbake til søket.",
       ]}
     >
-      <div style={{ display: "grid", gap: 0, border: line, borderRadius: 8, overflow: "hidden", background: "var(--bi-basic-white)" }}>
-        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.1fr) minmax(0, 1.2fr) minmax(0, 1.5fr)", gap: 12, padding: "6px 12px", background: "var(--bi-neutral-10)", fontSize: "0.75rem", fontWeight: 700, color: muted }}>
+      <div style={{ display: "grid", gap: 0, border: line, borderRadius: "var(--bi-radius-large)", overflow: "hidden", background: "var(--bi-basic-white)" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.1fr) minmax(0, 1.2fr) minmax(0, 1.5fr)", gap: 12, padding: "6px 12px", background: "var(--bi-primary-0)", fontSize: "0.75rem", fontWeight: 700, color: muted }}>
           <span>Brukerens spørsmål</span>
           <span>Programside i dag</span>
           <span>Programside i forslaget</span>
@@ -168,7 +192,7 @@ function JourneySlide() {
         {questions.map(({ q, now, next }) => (
           <div key={q} style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.1fr) minmax(0, 1.2fr) minmax(0, 1.5fr)", gap: 12, padding: "8px 12px", borderTop: line, fontSize: "0.875rem", alignItems: "start" }}>
             <strong>{q}</strong>
-            <span style={{ color: now === "Ingen" ? "#475e75" : muted }}>{now}</span>
+            <span style={{ color: now === "Ingen" ? "var(--bi-primary-80)" : muted }}>{now}</span>
             <span>{next}</span>
           </div>
         ))}
@@ -192,7 +216,7 @@ function SeoSlide() {
       ]}
     >
       <Caption>H1 «Finans» på fire sider</Caption>
-      <div style={{ padding: "4px 8px", background: "var(--bi-neutral-10)", border: "1px solid #c8d1db", borderRadius: 5, fontSize: "0.8125rem", color: "#475e75" }}>Alle fire svarer på «finans»</div>
+      <div style={{ padding: "4px 8px", background: "var(--bi-primary-0)", border: "1px solid var(--bi-primary-10)", borderRadius: 5, fontSize: "0.8125rem", color: "var(--bi-primary-80)" }}>Alle fire svarer på «finans»</div>
       <div style={{ display: "flex", justifyContent: "center", transform: "rotate(90deg)", height: 14 }}>
         <ArrowRight />
       </div>
@@ -220,7 +244,7 @@ function HubSpokeSlide() {
     >
       <Caption>Fagområdeside og programsider lenker begge veier</Caption>
       <Panel style={{ display: "grid", gap: 8, padding: 10 }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, padding: "6px 8px", borderRadius: 6, background: accent, color: "#fff", fontSize: "0.8125rem", fontWeight: 700 }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, padding: "6px 8px", borderRadius: "var(--bi-radius-medium)", background: accent, color: "#fff", fontSize: "0.8125rem", fontWeight: 700 }}>
           <AreaIcon area={areaNames.finans} height="0.9em" />
           {areaNames.finans}
         </div>
@@ -258,7 +282,7 @@ function MaintenanceSlide() {
             <span style={{ fontSize: "0.8125rem", fontWeight: 700 }}>{label}</span>
             <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 40px", alignItems: "center", gap: 6 }}>
               <div style={{ display: "grid", gap: 2 }}>
-                <div style={{ height: 8, borderRadius: 3, background: "#9fb0c2", width: `${(before / 9) * 100}%` }} />
+                <div style={{ height: 8, borderRadius: 3, background: "var(--bi-primary-20)", width: `${(before / 9) * 100}%` }} />
                 <div style={{ height: 8, borderRadius: 3, background: accent, width: `${(after / 9) * 100}%`, minWidth: 6 }} />
               </div>
               <span style={{ fontSize: "0.75rem", color: muted }}>
@@ -270,7 +294,7 @@ function MaintenanceSlide() {
       </div>
       <div style={{ display: "flex", gap: 10, fontSize: "0.6875rem", color: muted }}>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-          <span style={{ width: 8, height: 8, borderRadius: 2, background: "#9fb0c2" }} />I dag
+          <span style={{ width: 8, height: 8, borderRadius: 2, background: "var(--bi-primary-20)" }} />I dag
         </span>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
           <span style={{ width: 8, height: 8, borderRadius: 2, background: accent }} />
@@ -337,9 +361,9 @@ function KeepLevelUrlsSlide() {
       ]}
     >
       <Caption>Tre måter å lage nivåsider under Heltid på</Caption>
-      <div style={{ border: line, borderRadius: 8, overflow: "hidden", background: "var(--bi-color-neutral-surface-subtle)" }}>
-        <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed", color: "var(--bi-color-neutral-text)" }}>
-          <caption style={{ captionSide: "bottom", padding: "6px 10px", borderTop: line, textAlign: "left", fontSize: "0.75rem", color: muted }}>
+      <div style={{ border: line, borderRadius: "var(--bi-radius-large)", overflow: "hidden", background: "var(--bi-color-primary-surface-subtle)" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed", color: "var(--bi-color-primary-text)" }}>
+          <caption data-ppt-hide style={{ captionSide: "bottom", padding: "6px 10px", borderTop: line, textAlign: "left", fontSize: "0.75rem", color: muted }}>
             Klikk fra Dentsus presentasjon (Google Search Console, siste 12 måneder).
           </caption>
           <colgroup>
@@ -348,7 +372,7 @@ function KeepLevelUrlsSlide() {
             <col style={{ width: "20%" }} />
             <col style={{ width: "20%" }} />
           </colgroup>
-          <thead style={{ background: "var(--bi-color-neutral-surface)" }}>
+          <thead style={{ background: "var(--bi-color-primary-background)" }}>
             <tr>
               <th scope="col" style={{ ...cell, borderTop: "none" }}>
                 <span style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>Kriterium</span>
@@ -401,8 +425,8 @@ function FurtherEducationSlide() {
       ]}
     >
       <Caption>Hva er videreutdanning?</Caption>
-      <div style={{ border: line, borderRadius: 8, overflow: "hidden", background: "var(--bi-color-neutral-surface-subtle)" }}>
-        <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed", color: "var(--bi-color-neutral-text)" }}>
+      <div style={{ border: line, borderRadius: "var(--bi-radius-large)", overflow: "hidden", background: "var(--bi-color-primary-surface-subtle)" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed", color: "var(--bi-color-primary-text)" }}>
           <caption style={{ captionSide: "bottom", padding: "6px 10px", borderTop: line, textAlign: "left", fontSize: "0.75rem", color: muted }}>
             Kurs for bedrifter varierer: noen krever utdanning fra før, andre ikke. De ligger under Deltid, og de som krever det, kan også vises på Videreutdanning.
           </caption>
@@ -411,7 +435,7 @@ function FurtherEducationSlide() {
             <col style={{ width: "28%" }} />
             <col style={{ width: "36%" }} />
           </colgroup>
-          <thead style={{ background: "var(--bi-color-neutral-surface)" }}>
+          <thead style={{ background: "var(--bi-color-primary-background)" }}>
             <tr>
               <th scope="col" style={{ ...cell, borderTop: "none", fontWeight: 700 }}>Tilbud</th>
               <th scope="col" style={{ ...cell, borderTop: "none", fontWeight: 700 }}>Krever høyere utdanning fra før</th>
@@ -434,7 +458,7 @@ function FurtherEducationSlide() {
           <Panel key={heading} style={{ display: "grid", gap: 6, alignContent: "start" }}>
             <Caption>{heading}</Caption>
             {items.map((item) => (
-              <div key={item} style={{ display: "flex", gap: 6, alignItems: "flex-start", fontSize: "0.8125rem", color: "var(--bi-color-neutral-text)" }}>
+              <div key={item} style={{ display: "flex", gap: 6, alignItems: "flex-start", fontSize: "0.8125rem", color: "var(--bi-color-primary-text)" }}>
                 <CheckmarkSmallIcon aria-hidden="true" style={{ flex: "none" }} />
                 <span>{item}</span>
               </div>
@@ -451,6 +475,117 @@ const furtherEducationGains = [
   { heading: "Tydeligere struktur", items: ["Ett hjem per tilbud, under Deltid", "Videreutdanning lenker, men eier ikke", "Deltid og Videreutdanning svarer på ulike søk"] },
 ];
 
+
+
+
+
+/** Om adressene til Heltid › Bachelor og Heltid › Master bør følge brødsmulestien, med fordeler og ulemper og når et bytte koster minst. */
+const urlOptions: { title: string; example: string; chosen?: boolean; pros: string[]; cons: string[] }[] = [
+  {
+    title: "Beholde adressene",
+    example: "/studier-og-kurs/bachelorstudier/finans/",
+    chosen: true,
+    pros: [
+      "Rangering og klikk beholdes. Bachelorstudier og Masterstudier har 83 008 og 27 461 klikk fra søk i året, i snitt rundt 6 900 og 2 300 i måneden",
+      "Ingen periode der treffene svinger mens Google henter nye adresser",
+      "Ingen omdirigeringer, og ingen lenker fra andre nettsteder, annonser eller trykksaker som må oppdateres",
+      "Kortere adresser, med «bachelorstudier» og «masterstudier» som er ordene folk søker på. Dentsu beholder også /bachelorstudier/: «Studier (fagnivå)» er en kolonne i diagrammet deres, ikke en mappe i adressen",
+    ],
+    cons: [
+      "To regler: Deltid og Nettstudier følger brødsmulestien, Heltid er unntaket",
+      "Flyttes sidene senere, er jobben den samme, men flere lenker peker da til de gamle adressene",
+    ],
+  },
+  {
+    title: "Adressen følger brødsmulestien",
+    example: "/studier-og-kurs/heltid/bachelorstudier/finans/",
+    pros: [
+      "Én regel for alle sider: adressen viser plassen i treet, og redaktørene ser av brødsmulestien hvor en ny side skal ligge",
+      "Studieformen står i adressen, også der Google viser adressen i stedet for brødsmulestien",
+      "Heltid, Deltid og Nettstudier får hver sin mappe, som kan følges for seg i Search Console og Analytics",
+      "Bachelor ligger like mange klikk fra forsiden som i dag. Antall mapper i adressen teller ikke i seg selv, det gjør hvor mange klikk siden ligger fra forsiden og hvor mange lenker som peker til den. Rangeringen skal derfor finne tilbake til samme nivå",
+    ],
+    cons: [
+      "2 nivåsider og 44 programsider på heltid får 301. Omdirigeringene må ligge der for godt",
+      "Treffene svinger mens Google henter de nye adressene, også for de sterkeste inngangene. Google oppgir at det for et middels stort nettsted kan ta noen uker før de fleste sidene er flyttet",
+      "Varig tap hvis omdirigeringer mangler eller går i kjede, eller interne lenker og sitemap ikke oppdateres. Endres titler og innhold samtidig, er det vanskelig å se hva som gir et fall",
+      "Hvor mye som tapes i overgangen, kan ikke beregnes uten klikk per måned",
+      "Lengre adresser, med ett nivå mer enn i dag og i Dentsus forslag",
+    ],
+  },
+];
+
+/** Søknadsfristene på bi.no, og når et bytte koster minst. */
+const yearMarks = [
+  { month: 2, label: "1. mars", text: "Prioritert frist master" },
+  { month: 3.5, label: "15. april", text: "Prioritert frist bachelor" },
+  { month: 7, label: "August", text: "Studiestart" },
+];
+const months = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
+
+function OptionList({ items, good }: { items: string[]; good: boolean }) {
+  return (
+    <div style={{ display: "grid", gap: 6 }}>
+      {items.map((item) => (
+        <div key={item} style={{ display: "grid", gridTemplateColumns: "22px minmax(0, 1fr)", alignItems: "start", gap: 8, fontSize: "0.8125rem", color: ink }}>
+          <VerdictMark verdict={good ? "yes" : "no"} />
+          <span>{item}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function BreadcrumbUrlSlide() {
+  return (
+    <TextThenWide
+      text={[
+        "Brødsmulestien sier Studier og kurs › Heltid › Bachelor, men adressen er /bachelorstudier/. Det samme gjelder Master. Gradene på deltid, som Executive MBA og Master of Management, flyttes uansett til /deltid/grader/. Spørsmålet gjelder bare heltid: skal adressene der også følge brødsmulestien, slik Deltid og Nettstudier gjør?",
+        "Søkemotorene leser brødsmulestien fra BreadcrumbList, så plassen i treet når fram selv om adressen ikke viser den. Det at adressen og brødsmulestien er like, er derfor mest en fordel for brukerne og redaktørene. For søk betyr det lite, så lenge adressen ikke endres.",
+      ]}
+    >
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 12 }}>
+        {urlOptions.map(({ title, example, chosen, pros, cons }) => (
+          <Panel key={title} style={{ display: "grid", gap: 10, alignContent: "start", background: chosen ? "var(--bi-color-primary-surface)" : "var(--bi-color-primary-surface-subtle)", borderColor: chosen ? "var(--bi-color-primary-stroke-subtle)" : undefined }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+              <strong style={{ fontSize: "0.9375rem", color: chosen ? "var(--bi-color-primary-text-accent)" : ink }}>{title}</strong>
+              {chosen && <Tag color={accent} solid>Anbefalt nå</Tag>}
+            </div>
+            <code style={{ fontSize: "0.75rem", color: muted, overflowWrap: "anywhere" }}>{example}</code>
+            <Caption>Fordeler</Caption>
+            <OptionList items={pros} good />
+            <Caption>Ulemper</Caption>
+            <OptionList items={cons} good={false} />
+          </Panel>
+        ))}
+      </div>
+      <Panel style={{ display: "grid", gap: 10 }}>
+        <strong style={{ fontSize: "0.9375rem", color: ink }}>Når koster et bytte minst?</strong>
+        <div style={{ position: "relative", height: 64 }}>
+          <div style={{ position: "absolute", left: 0, right: 0, top: 22, display: "grid", gridTemplateColumns: "repeat(12, 1fr)", border: line, borderRadius: "var(--bi-radius-medium)", overflow: "hidden" }}>
+            {months.map((month, index) => (
+              <span key={index} style={{ padding: "2px 0", textAlign: "center", fontSize: "0.6875rem", color: muted, background: index >= 8 && index <= 10 ? "var(--bi-color-success-surface)" : index <= 3 ? "var(--bi-color-warning-surface)" : undefined, borderLeft: index ? line : undefined }}>
+                {month}
+              </span>
+            ))}
+          </div>
+          {yearMarks.map(({ month, label, text }) => (
+            <div key={label} style={{ position: "absolute", left: `${(month / 12) * 100}%`, top: 0, height: 48, borderLeft: `2px solid ${accent}` }}>
+              <span style={{ position: "absolute", top: 0, left: 4, whiteSpace: "nowrap", fontSize: "0.6875rem", fontWeight: 700, color: accent }}>{label}</span>
+              <span style={{ position: "absolute", top: 46, left: 4, whiteSpace: "nowrap", fontSize: "0.6875rem", color: muted }}>{text}</span>
+            </div>
+          ))}
+        </div>
+        <div style={{ display: "grid", gap: 4, fontSize: "0.8125rem", color: ink }}>
+          <span>Fram mot fristene 1. mars og 15. april velger søkerne studium, så da koster et fall i rangeringen mest (gult). Etter fristene behandles søknader fortløpende så lenge det er plass, så våren og sommeren er heller ikke rolig.</span>
+          <span>Etter studiestart i august er årets opptak ferdig, og det er lengst til neste frist. September til november (grønt) gir også tid til at rangeringen setter seg før neste søknadsperiode. Vi har ikke klikk per måned, så vinduet bør bekreftes i Search Console før dato settes.</span>
+          <span>Flyttes adressene, bør det skje i samme vindu som kursene flyttes, så nettstedet bare går gjennom én omlegging.</span>
+        </div>
+      </Panel>
+    </TextThenWide>
+  );
+}
+
 const whySlides: Record<number, () => React.ReactElement> = {
   1: StudyFormMattersSlide,
   2: FunnelSlide,
@@ -461,6 +596,7 @@ const whySlides: Record<number, () => React.ReactElement> = {
   7: ConnectionSlide,
   8: KeepLevelUrlsSlide,
   9: FurtherEducationSlide,
+  10: BreadcrumbUrlSlide,
 };
 
 export function IaWhy({ only }: { only: number }) {

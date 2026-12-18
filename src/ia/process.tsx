@@ -41,9 +41,9 @@ export function VerdictMark({ verdict }: { verdict: Verdict }) {
 /** Kolonneoverskrifter for de to forslagene, brukt i tabellene under. */
 const proposals = { current: "Nåværende forslag", alternative: "Dentsu forslag" };
 
-const tableFrame = { border: line, borderRadius: 8, overflow: "hidden", background: "var(--bi-color-neutral-surface-subtle)" } as const;
-const headCell = { padding: "8px 12px", textAlign: "left", fontSize: "0.8125rem", fontWeight: 700, color: "var(--bi-color-neutral-text)" } as const;
-const bodyCell = { padding: "8px 12px", borderTop: line, verticalAlign: "top", textAlign: "left", fontSize: "0.875rem", color: "var(--bi-color-neutral-text)" } as const;
+const tableFrame = { border: line, borderRadius: "var(--bi-radius-large)", overflow: "hidden", background: "var(--bi-color-primary-surface-subtle)" } as const;
+const headCell = { padding: "8px 12px", textAlign: "left", fontSize: "0.8125rem", fontWeight: 700, color: "var(--bi-color-primary-text)" } as const;
+const bodyCell = { padding: "8px 12px", borderTop: line, verticalAlign: "top", textAlign: "left", fontSize: "0.875rem", color: "var(--bi-color-primary-text)" } as const;
 
 function AlternativeSlide() {
   return (
@@ -70,7 +70,6 @@ function EntriesSlide() {
     { kind: "Engelsk", current: { count: 1, pages: "Samleside: Studere på engelsk" }, alternative: { count: 0, pages: "Ingen" } },
     { kind: "Fagområder", current: { count: 10, pages: "Samleside og ni fagområdesider med underkategorier" }, alternative: { count: 0, pages: "Ingen" } },
     { kind: "Temasider", current: { count: 0, pages: "Ingen. Innholdet går inn i fagområdesidene." }, alternative: { count: 2, pages: "Studere markedsføring, Studere økonomi" } },
-    { kind: "Om studieform", current: { count: 3, pages: "Studere heltid, deltid og nettstudier på BI" }, alternative: { count: 0, pages: "Ingen" } },
   ];
   const total = (key: "current" | "alternative") => rows.reduce((sum, row) => sum + row[key].count, 0);
   const countCell = (count: number, pages: string, highlight: boolean) => (
@@ -97,7 +96,7 @@ function EntriesSlide() {
               <col style={{ width: "39%" }} />
               <col style={{ width: "39%" }} />
             </colgroup>
-            <thead style={{ background: "var(--bi-color-neutral-surface)" }}>
+            <thead style={{ background: "var(--bi-color-primary-background)" }}>
               <tr>
                 <th scope="col" style={headCell}>
                   Inngang
@@ -120,7 +119,7 @@ function EntriesSlide() {
                   {countCell(alternative.count, alternative.pages, alternative.count < current.count)}
                 </tr>
               ))}
-              <tr style={{ background: "var(--bi-color-neutral-surface)" }}>
+              <tr style={{ background: "var(--bi-color-primary-background)" }}>
                 <th scope="row" style={{ ...bodyCell, fontWeight: 700 }}>
                   Sum
                 </th>
@@ -130,7 +129,7 @@ function EntriesSlide() {
             </tbody>
           </table>
         </div>
-        <div style={{ fontSize: "0.75rem", color: muted }}>Telt fra de to strukturbildene. Programsidene er ikke med, siden de er like i begge forslagene.</div>
+        <div data-ppt-hide style={{ fontSize: "0.75rem", color: muted }}>Telt fra de to strukturbildene. Programsidene er ikke med, siden de er like i begge forslagene.</div>
       </div>
     </TextThenWide>
   );
@@ -161,7 +160,7 @@ function SearchTermsSlide() {
       {/* Tabell og fotnote holdes samlet, så PPT-visningen ikke deler dem på to sider. */}
       <div style={tableFrame}>
         <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed" }}>
-          <caption style={{ captionSide: "bottom", padding: "8px 12px", borderTop: line, textAlign: "left", fontSize: "0.75rem", color: muted }}>
+          <caption data-ppt-hide style={{ captionSide: "bottom", padding: "8px 12px", borderTop: line, textAlign: "left", fontSize: "0.75rem", color: muted }}>
             Søkevolum fra Dentsus presentasjon (Accuranker, 10.09.2026). «–» betyr at tallet ikke er oppgitt. Haken betyr at forslaget har en egen side som svarer på søket.
           </caption>
           <colgroup>
@@ -171,7 +170,7 @@ function SearchTermsSlide() {
             <col style={{ width: "12%" }} />
             <col style={{ width: "30%" }} />
           </colgroup>
-          <thead style={{ background: "var(--bi-color-neutral-surface)" }}>
+          <thead style={{ background: "var(--bi-color-primary-background)" }}>
             <tr>
               <th scope="col" style={headCell}>
                 Søkeord
@@ -226,9 +225,9 @@ function Crumbs({ items, highlight }: { items: string[]; highlight?: number }) {
             style={{
               padding: "2px 8px",
               borderRadius: 5,
-              border: `1px solid ${index === highlight ? "var(--bi-color-primary-stroke-accent)" : "var(--bi-color-neutral-stroke-subtle)"}`,
-              background: index === highlight ? "var(--bi-color-primary-surface)" : "var(--bi-color-neutral-surface-subtle)",
-              color: "var(--bi-color-neutral-text)",
+              border: `1px solid ${index === highlight ? "var(--bi-color-primary-stroke-accent)" : "var(--bi-color-primary-stroke-subtle)"}`,
+              background: index === highlight ? "var(--bi-color-primary-surface)" : "var(--bi-color-primary-surface-subtle)",
+              color: "var(--bi-color-primary-text)",
               fontWeight: index === highlight ? 700 : 400,
             }}
           >
@@ -265,7 +264,7 @@ function OnlineHiddenSlide() {
             "Nettversjonen er en underside av campusversjonen",
             "Nettkurs har ingen avklart plass. Dentsu mener en egen side blir lik kurssamlesiden, men det endrer seg når nettkursene får egne produktsider",
           ].map((item) => (
-            <div key={item} style={{ display: "grid", gridTemplateColumns: "18px minmax(0, 1fr)", alignItems: "start", gap: 8, fontSize: "0.8125rem", color: "var(--bi-color-neutral-text)" }}>
+            <div key={item} style={{ display: "grid", gridTemplateColumns: "18px minmax(0, 1fr)", alignItems: "start", gap: 8, fontSize: "0.8125rem", color: "var(--bi-color-primary-text)" }}>
               <span style={{ display: "inline-flex", color: "var(--bi-color-warning-text-accent)", fontSize: 18, lineHeight: 1 }}>
                 <WarningIcon aria-hidden="true" />
               </span>
@@ -291,9 +290,9 @@ function StudyFormMissingSlide() {
     >
       <div style={{ display: "grid", gap: 6 }}>
         <Caption>/masterstudier/ i Dentsus forslag</Caption>
-        <div style={{ display: "grid", gap: 6, padding: 10, border: line, borderRadius: 8, background: "var(--bi-color-neutral-surface-subtle)" }}>
+        <div style={{ display: "grid", gap: 6, padding: 10, border: line, borderRadius: "var(--bi-radius-large)", background: "var(--bi-color-primary-surface-subtle)" }}>
           {masterPages.map((name) => (
-            <div key={name} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "6px 10px", borderRadius: 5, background: "var(--bi-color-neutral-surface)", fontSize: "0.875rem", color: "var(--bi-color-neutral-text)" }}>
+            <div key={name} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "6px 10px", borderRadius: 5, background: "var(--bi-color-primary-background)", fontSize: "0.875rem", color: "var(--bi-color-primary-text)" }}>
               <span>{name}</span>
               <span style={{ fontSize: "0.75rem", fontWeight: 700, color: muted }}>Heltid eller deltid?</span>
             </div>
@@ -346,7 +345,7 @@ function ComparisonSlide() {
               <col style={{ width: "22%" }} />
               <col style={{ width: "22%" }} />
             </colgroup>
-            <thead style={{ background: "var(--bi-color-neutral-surface)" }}>
+            <thead style={{ background: "var(--bi-color-primary-background)" }}>
               <tr>
                 <th scope="col" style={headCell}>
                   Kriterium
@@ -389,14 +388,14 @@ function UrlTable({ rows, note }: { rows: UrlRow[]; note: string }) {
     <div style={{ display: "grid", gap: 8 }}>
       <div style={tableFrame}>
         <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed" }}>
-          <caption style={{ captionSide: "bottom", padding: "8px 12px", borderTop: line, textAlign: "left", fontSize: "0.75rem", color: muted }}>{note}</caption>
+          <caption data-ppt-hide style={{ captionSide: "bottom", padding: "8px 12px", borderTop: line, textAlign: "left", fontSize: "0.75rem", color: muted }}>{note}</caption>
           <colgroup>
             <col style={{ width: "30%" }} />
             <col style={{ width: "8%" }} />
             <col style={{ width: "31%" }} />
             <col style={{ width: "31%" }} />
           </colgroup>
-          <thead style={{ background: "var(--bi-color-neutral-surface)" }}>
+          <thead style={{ background: "var(--bi-color-primary-background)" }}>
             <tr>
               <th scope="col" style={headCell}>
                 Adresse
@@ -459,12 +458,12 @@ function CurrentProposalSlide() {
   return (
     <ImageWithText
       src={currentImage}
-      ratio={2000 / 1126}
+      ratio={2000 / 986}
       pageWidth={1100}
       stacked
       alt="Nåværende forslag: Studier og kurs deler seg i Heltid, Deltid og Nettstudier, med temasider og samlesider ved siden av"
       text={[
-        "Det nåværende forslaget starter med studieform: Heltid, Deltid og Nettstudier. Under hver studieform kommer nivåene, og hver studieform har en artikkelside som forklarer hva den innebærer.",
+        "Det nåværende forslaget starter med studieform: Heltid, Deltid og Nettstudier. Under hver studieform kommer nivåene, og oversiktssiden for hver studieform forklarer hva den innebærer.",
         "Ved siden av treet ligger temasider og samlesider: Videreutdanning, Campuser, Studere på engelsk og Fagområder. De lenker til programsidene der de bor, i stedet for å kopiere dem.",
       ]}
     />
@@ -475,7 +474,7 @@ function CurrentProposalSlide() {
 function FeedbackCard({ kind, title, text, advice }: { kind: "good" | "consider"; title: string; text: string; advice?: string }) {
   const good = kind === "good";
   return (
-    <Panel style={{ display: "grid", gridTemplateColumns: "22px minmax(0, 1fr)", alignItems: "start", gap: 10, background: "var(--bi-color-neutral-surface-subtle)" }}>
+    <Panel style={{ display: "grid", gridTemplateColumns: "22px minmax(0, 1fr)", alignItems: "start", gap: 10, background: "var(--bi-color-primary-surface-subtle)" }}>
       {good ? (
         <VerdictMark verdict="yes" />
       ) : (
@@ -484,9 +483,9 @@ function FeedbackCard({ kind, title, text, advice }: { kind: "good" | "consider"
         </span>
       )}
       <div style={{ display: "grid", gap: 4 }}>
-        <strong style={{ fontSize: "0.9375rem", color: "var(--bi-color-neutral-text)" }}>{title}</strong>
+        <strong style={{ fontSize: "0.9375rem", color: "var(--bi-color-primary-text)" }}>{title}</strong>
         <span style={{ fontSize: "0.8125rem", color: muted }}>{text}</span>
-        {advice && <span style={{ fontSize: "0.8125rem", color: "var(--bi-color-neutral-text)" }}>Forslag: {advice}</span>}
+        {advice && <span style={{ fontSize: "0.8125rem", color: "var(--bi-color-primary-text)" }}>Forslag: {advice}</span>}
       </div>
     </Panel>
   );
@@ -529,7 +528,7 @@ function CurrentWorksSlide() {
               { title: "Kurs etter nivå", text: "Kurs på bachelor- og masternivå har ulike opptakskrav, fra generell studiekompetanse til bachelorgrad og flere års arbeidserfaring. Egne sider gir plass til å forklare kravene og til «Bygg din egen grad»." },
               { title: "Videreutdanning betyr videreutdanning", text: "Samlesiden viser bare kurs på masternivå og mastergrader på deltid, som krever utdanning fra før. Kurs og grader på bachelornivå ligger under Deltid, så den som ikke har utdanning fra før, ikke tror tilbudet er for andre." },
               { title: "Samlesider for andre behov", text: "Campus, engelsk, fag og videreutdanning gir andre veier inn, uten å lage kopier av programsidene." },
-              { title: "Artikkelsider forklarer formen", text: "Studere heltid, deltid og nettstudier på BI svarer på spørsmålene før brukeren velger." },
+              { title: "Oversiktssiden forklarer formen", text: "Heltid, Deltid og Nettstudier svarer på spørsmålene om studieformen før brukeren velger nivå." },
             ],
           },
           {
@@ -620,7 +619,6 @@ const urlGroups: { group: string; rows: UrlMatch[] }[] = [
       { current: "/bachelorstudier/ (Heltid › Bachelor)", dentsu: "/bachelorstudier/", verdict: "yes" },
       { current: "/masterstudier/ (Heltid › Master)", dentsu: "/masterstudier/", verdict: "yes" },
       { current: "/phd/ (Heltid › Ph.D.)", dentsu: "/phd/", verdict: "yes" },
-      { current: "/heltid/studere-heltid-pa-bi/", verdict: "no" },
     ],
   },
   {
@@ -631,7 +629,6 @@ const urlGroups: { group: string; rows: UrlMatch[] }[] = [
       { current: "/deltid/kurs-pa-bachelorniva/", dentsu: "/kurs/ (filter)", verdict: "partly" },
       { current: "/deltid/kurs-pa-masterniva/", dentsu: "/kurs/ (filter)", verdict: "partly" },
       { current: "/deltid/kurs-for-bedrifter/", verdict: "no" },
-      { current: "/deltid/studere-deltid-pa-bi/", verdict: "no" },
     ],
   },
   {
@@ -672,7 +669,7 @@ function UrlListSlide() {
       ]}
     >
       <div style={{ display: "grid", gap: 10 }}>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 18px", fontSize: "0.8125rem", color: "var(--bi-color-neutral-text)" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 18px", fontSize: "0.8125rem", color: "var(--bi-color-primary-text)" }}>
           {(["yes", "partly", "no"] as const).map((verdict) => (
             <span key={verdict} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
               <VerdictMark verdict={verdict} />
@@ -683,13 +680,13 @@ function UrlListSlide() {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(380px, 1fr))", gap: 12, alignItems: "start" }}>
           {[urlGroups.slice(0, 2), urlGroups.slice(2)].map((groups) => (
             <div key={groups[0].group} style={tableFrame}>
-              <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed", color: "var(--bi-color-neutral-text)" }}>
+              <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed", color: "var(--bi-color-primary-text)" }}>
                 <colgroup>
                   <col style={{ width: "50%" }} />
                   <col style={{ width: "40%" }} />
                   <col style={{ width: "10%" }} />
                 </colgroup>
-                <thead style={{ background: "var(--bi-color-neutral-surface)" }}>
+                <thead style={{ background: "var(--bi-color-primary-background)" }}>
                   <tr>
                     <th scope="col" style={{ ...cell, borderTop: "none", fontWeight: 700 }}>
                       {proposals.current}
@@ -727,8 +724,8 @@ function UrlListSlide() {
             </div>
           ))}
         </div>
-        <div style={{ fontSize: "0.75rem", color: muted }}>
-          Alle adressene ligger under /studier-og-kurs/. Adressene i det nåværende forslaget er avledet av bildet (posisjon 1 og 2), og navnene kan endres. Programsidene er ikke med, siden de beholder adressene sine i begge forslagene.
+        <div data-ppt-hide style={{ fontSize: "0.75rem", color: muted }}>
+          Alle adressene ligger under /studier-og-kurs/. Adressene i det nåværende forslaget er avledet av bildet (posisjon 1 og 2), og navnene kan endres. Programsidene er ikke med. Tabellen under Forslag viser hvor hver av dem havner.
         </div>
       </div>
     </TextThenWide>
@@ -789,16 +786,16 @@ function DentsuAssessmentSlide() {
       <div style={{ display: "grid", gap: 14 }}>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 10 }}>
           {principles.map(({ title, text }, index) => (
-            <Panel key={title} style={{ display: "grid", gap: 4, alignContent: "start", background: "var(--bi-color-neutral-surface-subtle)" }}>
+            <Panel key={title} style={{ display: "grid", gap: 4, alignContent: "start", background: "var(--bi-color-primary-surface-subtle)" }}>
               <span style={{ fontSize: "0.75rem", fontWeight: 700, color: muted }}>0{index + 1}</span>
-              <strong style={{ fontSize: "0.875rem", color: "var(--bi-color-neutral-text)" }}>{title}</strong>
+              <strong style={{ fontSize: "0.875rem", color: "var(--bi-color-primary-text)" }}>{title}</strong>
               <span style={{ fontSize: "0.8125rem", color: muted }}>{text}</span>
             </Panel>
           ))}
         </div>
         <div style={tableFrame}>
           <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed" }}>
-            <caption style={{ captionSide: "bottom", padding: "8px 12px", borderTop: line, textAlign: "left", fontSize: "0.75rem", color: muted }}>
+            <caption data-ppt-hide style={{ captionSide: "bottom", padding: "8px 12px", borderTop: line, textAlign: "left", fontSize: "0.75rem", color: muted }}>
               Kilde: Dentsus presentasjon «URL-struktur for studier og kurs», desember 2026. Deltid er lagt til fra Dentsus egen merknad om at det er et åpent spørsmål.
             </caption>
             <colgroup>
@@ -807,7 +804,7 @@ function DentsuAssessmentSlide() {
               <col style={{ width: "18%" }} />
               <col style={{ width: "26%" }} />
             </colgroup>
-            <thead style={{ background: "var(--bi-color-neutral-surface)" }}>
+            <thead style={{ background: "var(--bi-color-primary-background)" }}>
               <tr>
                 <th scope="col" style={headCell}>
                   Del av strukturen
@@ -870,7 +867,7 @@ function ThemeCompetitionSlide() {
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 14, alignItems: "start" }}>
         <div style={tableFrame}>
           <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed" }}>
-            <caption style={{ captionSide: "bottom", padding: "8px 12px", borderTop: line, textAlign: "left", fontSize: "0.75rem", color: muted }}>
+            <caption data-ppt-hide style={{ captionSide: "bottom", padding: "8px 12px", borderTop: line, textAlign: "left", fontSize: "0.75rem", color: muted }}>
               Søkevolum og plassering i dag fra Dentsus presentasjon (Accuranker, 10.09.2026).
             </caption>
             <colgroup>
@@ -878,7 +875,7 @@ function ThemeCompetitionSlide() {
               <col style={{ width: "40%" }} />
               <col style={{ width: "26%" }} />
             </colgroup>
-            <thead style={{ background: "var(--bi-color-neutral-surface)" }}>
+            <thead style={{ background: "var(--bi-color-primary-background)" }}>
               <tr>
                 <th scope="col" style={headCell}>
                   Søk
@@ -917,7 +914,7 @@ function ThemeCompetitionSlide() {
         <Panel style={{ display: "grid", gap: 10, background: "var(--bi-color-primary-surface)", borderColor: "var(--bi-color-primary-stroke-subtle)" }}>
           <strong style={{ fontSize: "0.9375rem", color: "var(--bi-color-primary-text-accent)" }}>Forslag</strong>
           {advice.map((item) => (
-            <div key={item} style={{ display: "grid", gridTemplateColumns: "22px minmax(0, 1fr)", gap: 8, alignItems: "start", fontSize: "0.8125rem", color: "var(--bi-color-neutral-text)" }}>
+            <div key={item} style={{ display: "grid", gridTemplateColumns: "22px minmax(0, 1fr)", gap: 8, alignItems: "start", fontSize: "0.8125rem", color: "var(--bi-color-primary-text)" }}>
               <VerdictMark verdict="yes" />
               <span>{item}</span>
             </div>
@@ -958,10 +955,10 @@ function OnlineCoursePagesSlide() {
       <div style={{ display: "grid", gap: 14 }}>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: 10 }}>
           {rules.map(({ title, text }, index) => (
-            <Panel key={title} style={{ display: "grid", gridTemplateColumns: "24px minmax(0, 1fr)", gap: 10, alignItems: "start", background: "var(--bi-color-neutral-surface-subtle)" }}>
+            <Panel key={title} style={{ display: "grid", gridTemplateColumns: "24px minmax(0, 1fr)", gap: 10, alignItems: "start", background: "var(--bi-color-primary-surface-subtle)" }}>
               <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 24, height: 24, borderRadius: "50%", background: "var(--bi-color-primary-fill)", color: "var(--bi-color-primary-on-fill)", fontSize: "0.75rem", fontWeight: 700 }}>{index + 1}</span>
               <div style={{ display: "grid", gap: 4 }}>
-                <strong style={{ fontSize: "0.875rem", color: "var(--bi-color-neutral-text)" }}>{title}</strong>
+                <strong style={{ fontSize: "0.875rem", color: "var(--bi-color-primary-text)" }}>{title}</strong>
                 <span style={{ fontSize: "0.8125rem", color: muted }}>{text}</span>
               </div>
             </Panel>
@@ -969,7 +966,7 @@ function OnlineCoursePagesSlide() {
         </div>
         <div style={tableFrame}>
           <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed" }}>
-            <caption style={{ captionSide: "bottom", padding: "8px 12px", borderTop: line, textAlign: "left", fontSize: "0.75rem", color: muted }}>
+            <caption data-ppt-hide style={{ captionSide: "bottom", padding: "8px 12px", borderTop: line, textAlign: "left", fontSize: "0.75rem", color: muted }}>
               Eksempelet er laget for å vise reglene. Endelige navn og adresser bestemmes sammen med resten av strukturen.
             </caption>
             <colgroup>
@@ -977,7 +974,7 @@ function OnlineCoursePagesSlide() {
               <col style={{ width: "39%" }} />
               <col style={{ width: "39%" }} />
             </colgroup>
-            <thead style={{ background: "var(--bi-color-neutral-surface)" }}>
+            <thead style={{ background: "var(--bi-color-primary-background)" }}>
               <tr>
                 <th scope="col" style={headCell}>
                   Eksempel

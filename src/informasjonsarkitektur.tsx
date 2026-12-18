@@ -1,27 +1,62 @@
-import { Carousel, InsightPresentation, SummaryToc, summaryBox, summaryPartHeading, type TocItem } from "./result";
+import { useState } from "react";
+import { Button, Dialog, DialogCloseButton, DialogContent, DialogHeader } from "@bi-digital/react";
+import { Carousel, Feedback, GradePreview, InsightPresentation, SummaryToc, summaryBox, summaryPartHeading, type TocItem } from "./result";
 import { IaAction } from "./ia/actions";
 import { IaChallenge } from "./ia/challenges";
 import { IaOverview } from "./ia/overview";
 import { IaProcess } from "./ia/process";
 import { IaWhy } from "./ia/why";
+import { ProgramList, programToc } from "./ia/programList";
+import { StudyQuiz } from "./ia/studyQuiz";
 
 const iaToc: TocItem[] = [
-  { id: "ia-utfordringer", label: "Utfordringer" },
-    { id: "ia-hva-gjores", label: "Hva bør gjøres?" },
+  { id: "ia-studiequiz", label: "Studiequiz" },
+  { id: "ia-tilbakemelding", label: "Tilbakemelding" },
+  { id: "ia-utfordringer", label: "Utfordringer", section: "Innsikt" },
+  { id: "ia-hva-gjores", label: "Hva bør gjøres?" },
   { id: "ia-hvorfor", label: "Hvorfor bør dette gjøres?" },
   { id: "ia-oversikt", label: "Hvordan ser dette ut?" },
   { id: "ia-dentsu", label: "Dentsu forslag" },
+  ...programToc,
 ];
 
 const iaDeckOrder = ["ia-utfordringer", "ia-hva-gjores", "ia-hvorfor", "ia-oversikt", "ia-dentsu"];
 
 export default function InformationArchitecturePage() {
+  const [showGrades, setShowGrades] = useState(false);
   return (
     <div style={{ display: "flex", alignItems: "flex-start", gap: 24 }}>
       <SummaryToc items={iaToc} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <section>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 16, margin: "0 0 8px" }}>
+          {/* Samme oppsett som fagområdequizen: overskrift og knapp til oversikten over karakterene på samme linje. */}
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, margin: "0 0 12px" }}>
+            <h2 id="ia-studiequiz" style={{ scrollMarginTop: 16, margin: 0, fontFamily: "var(--bi-font-family-brand)", fontSize: "2rem", lineHeight: 1.2, color: "var(--bi-color-primary-text)" }}>Studiequiz</h2>
+            <style>{`
+              .bi-button.grade-toggle { --bic-button-size: 0; --bic-button-padding-block: 0.125rem; --bic-button-padding-inline: 0.75rem; }
+            `}</style>
+            <Button className="grade-toggle" size="medium" variant="text" aria-haspopup="dialog" onClick={() => setShowGrades(true)}>
+              Vis oversikt over karakterer
+            </Button>
+          </div>
+          <StudyQuiz />
+          <Dialog open={showGrades} onClose={() => setShowGrades(false)} style={{ width: "min(1100px, 92vw)", maxWidth: "92vw", background: "var(--bi-basic-white)" }}>
+            <DialogHeader>Oversikt over karakterer</DialogHeader>
+            <DialogContent>
+              <GradePreview topTitle="Struktur-guru" />
+            </DialogContent>
+            <DialogCloseButton aria-label="Lukk" onClick={() => setShowGrades(false)} />
+          </Dialog>
+        </section>
+
+        <section style={{ margin: "48px 0 0" }}>
+          <h2 id="ia-tilbakemelding" style={{ scrollMarginTop: 16, margin: "0 0 12px", fontFamily: "var(--bi-font-family-brand)", fontSize: "2rem", lineHeight: 1.2, color: "var(--bi-color-primary-text)" }}>Tilbakemelding</h2>
+          <Feedback question="Noen studier eller kurs du tenker er plassert feil i strukturen, eller som har feil merkelapp eller navn?" />
+        </section>
+
+        <section style={{ margin: "48px 0 0" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, margin: "0 0 8px" }}>
+            <h2 style={{ margin: 0, fontFamily: "var(--bi-font-family-brand)", fontSize: "2rem", lineHeight: 1.2, color: "var(--bi-color-primary-text)" }}>Innsikt</h2>
             <InsightPresentation order={iaDeckOrder} coverTitle="Forslag til ny informasjonsarkitektur" label="PPT-visning" />
           </div>
 
@@ -41,10 +76,10 @@ export default function InformationArchitecturePage() {
                 { title: "Støtte ligger i feil seksjon", content: <IaChallenge only={4} /> },
                 { title: "Menyen speiler ikke sidene", content: <IaChallenge only={5} /> },
                 { title: "Strukturen gjemmer kurs og grader for søk", content: <IaChallenge only={6} /> },
-                { title: "Samme type tilbud, ulike merkelapper", content: <IaChallenge only={7} /> },
-                { title: "Kurs uten oversikt, med produktnavn", content: <IaChallenge only={8} /> },
+                { title: "Like sider konkurrerer om samme søk", content: <IaChallenge only={13} /> },
+                { title: "Merkelapp forvirring", content: <IaChallenge only={7} /> },
+                { title: "Kurs med interne produktnavn", content: <IaChallenge only={8} /> },
                 { title: "Ett studium har flere navn", content: <IaChallenge only={9} /> },
-                { title: "Finans finnes overalt, men ingen steder", content: <IaChallenge only={10} /> },
                 { title: "Ingen brødsmule og ujevn programdata", content: <IaChallenge only={11} /> },
                 { title: "Adresser og titler uten felles regler", content: <IaChallenge only={12} /> },
               ]}
@@ -61,15 +96,18 @@ export default function InformationArchitecturePage() {
               }
               slides={[
                 { title: "Valg må bety noe", content: <IaAction only={11} /> },
-                { title: "Studieform først, så nivå", content: <IaAction only={1} /> },
                 { title: "Nivåsidene beholder adressene sine", content: <IaAction only={12} /> },
                 { title: "Tilbudstype og studiepoeng over navnet", content: <IaAction only={2} /> },
                 { title: "Nettstudier får egne produktsider", content: <IaAction only={3} /> },
+                { title: "Slik skiller nettsidene seg fra deltid", content: <IaAction only={16} /> },
+                { title: "Det nettsidene også bør svare på", content: <IaAction only={17} /> },
                 { title: "Deltid: kurs og grader etter nivå", content: <IaAction only={4} /> },
                 { title: "Videreutdanning: hvert prinsipp får sitt sted", content: <IaAction only={13} /> },
                 { title: "Temasider leder til programsidene", content: <IaAction only={5} /> },
                 { title: "Det som ikke er en gren, blir filter", content: <IaAction only={6} /> },
                 { title: "Ett navn per studium", content: <IaAction only={7} /> },
+                { title: "Begreper og definisjoner", content: <IaAction only={14} /> },
+                { title: "Spesialiseringer, majors og fordypninger", content: <IaAction only={15} /> },
                 { title: "Brødsmule og studievei på programsidene", content: <IaAction only={8} /> },
                 { title: "Forside og meny viser alle innganger", content: <IaAction only={9} /> },
                 { title: "Rettinger som ikke endrer adresser", content: <IaAction only={10} /> },
@@ -90,7 +128,9 @@ export default function InformationArchitecturePage() {
                 { title: "Hvert valg fjerner alternativer", content: <IaWhy only={2} /> },
                 { title: "Brukerne lander på programsiden", content: <IaWhy only={3} /> },
                 { title: "Ett hjem per side gir tydeligere søkesignaler", content: <IaWhy only={4} /> },
+                { title: "Bedre kategorisering forhindrer at sider konkurrerer om samme søk", content: <IaChallenge only={14} /> },
                 { title: "Kjente nivåsider beholder rangeringen", content: <IaWhy only={8} /> },
+                { title: "Bør adressene følge brødsmulestien?", content: <IaWhy only={10} /> },
                 { title: "Videreutdanning betyr videreutdanning", content: <IaWhy only={9} /> },
                 { title: "Fagområdesider samler lenkekraft", content: <IaWhy only={5} /> },
                 { title: "Færre valg gir lik plassering", content: <IaWhy only={6} /> },
@@ -150,6 +190,10 @@ export default function InformationArchitecturePage() {
               ]}
             />
           </div>
+        </section>
+
+        <section style={{ margin: "48px 0 0" }}>
+          <ProgramList />
         </section>
       </div>
     </div>

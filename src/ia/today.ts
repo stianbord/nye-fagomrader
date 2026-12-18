@@ -42,11 +42,11 @@ export const sectionCounts = [
 export const videreutdanningAxes = [
   { axis: "Fag", color: "#0b4db4", pages: ["finans-og-okonomi", "strategi-og-innovasjon", "analytics-metode-og-ai", "hr-og-organisasjonsutvikling", "markedsforing-og-kommunikasjon", "forretningsjus-og-styring", "helseledelse", "utdanningsledelse", "prosjektledelse", "lede-mennesker-og-prosjekter"] },
   { axis: "Bransje", color: "#6196f4", pages: ["offentlig-sektor-og-utvalgte-bransjer", "kompetanseheving-bransjeprogram"] },
-  { axis: "Nivå", color: "#475e75", pages: ["bachelorniva", "masterniva", "grader"] },
-  { axis: "Format og sted", color: "#6b7a8a", pages: ["nettstudier", "oslo", "kurs-pa-deltid"] },
+  { axis: "Nivå", color: "var(--bi-primary-80)", pages: ["bachelorniva", "masterniva", "grader"] },
+  { axis: "Format og sted", color: "var(--bi-primary-60)", pages: ["nettstudier", "oslo", "kurs-pa-deltid"] },
   {
     axis: "Informasjon og hjelp",
-    color: "#7b8b9c",
+    color: "var(--bi-primary-40)",
     pages: ["hva-er-videreutdanning", "hvorfor", "videreutdanning-lonner-seg", "deltidsstudent", "finansiering", "veiledning", "webinarer-og-eventer", "bygg-videre-pa-din-fagskoleutdanning", "karriere-etter-videreutdanning", "artikler", "profilintervju"],
   },
 ];

@@ -1,5 +1,5 @@
 // --- generert kode ---
-import { Fragment, Suspense, createContext, lazy, useContext, useEffect, useId, useRef, useState } from "react";
+import { Fragment, Suspense, createContext, lazy, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import biLogoWhite from "./assets/bi-logo-hvit.png";
 import biAccreditationWhite from "./assets/bi-akkreditering-hvit.png";
@@ -454,7 +454,7 @@ const pillStyles: Record<PillKind, { background: string; border: string; color: 
   old: { background: "var(--bi-basic-white)", border: "1px dashed var(--bi-neutral-40)", color: "var(--bi-color-neutral-text-secondary)" },
   removed: { background: "var(--bi-alert-5)", border: "1px solid var(--bi-alert-20)", color: "var(--bi-alert-60)", textDecoration: "line-through" },
   new: { background: "var(--bi-primary-5)", border: "1px solid var(--bi-primary-20)", color: "var(--bi-color-primary-text-accent)" },
-  same: { background: "var(--bi-color-neutral-surface)", border: "1px solid var(--bi-color-neutral-stroke)", color: "var(--bi-color-neutral-text)" },
+  same: { background: "var(--bi-color-primary-background)", border: "1px solid var(--bi-color-primary-stroke)", color: "var(--bi-color-neutral-text)" },
   added: { background: "var(--bi-success-5)", border: "1px solid var(--bi-success-20)", color: "var(--bi-success-80)" },
 };
 
@@ -509,7 +509,7 @@ function SplitRow({
         display: "grid",
         gridTemplateColumns: "subgrid",
         gridTemplateRows: `repeat(${to.length}, auto)`,
-        borderTop: "1px solid var(--bi-color-neutral-stroke-subtle)",
+        borderTop: "1px solid var(--bi-color-primary-stroke-subtle)",
         padding: "6px 0",
       }}
     >
@@ -595,7 +595,7 @@ function ChangeRow({ from, fromKind, fromLabel, to, toKind = "new", equal = fals
         gridTemplateColumns: "subgrid",
         alignItems: "start",
         padding: compact ? "6px 0" : "12px 0",
-        borderTop: compact ? undefined : "1px solid var(--bi-color-neutral-stroke-subtle)",
+        borderTop: compact ? undefined : "1px solid var(--bi-color-primary-stroke-subtle)",
       }}
     >
       <div>{from === null ? <AreaPill label={fromLabel ?? "Nytt"} kind="added" /> : <AreaPill label={from} kind={fromKind} bold={bold} />}</div>
@@ -713,7 +713,7 @@ function StatusOverview({ rows: list }: { rows: Row[] }) {
                 ))}
               </div>
               <div
-                style={{ display: "flex", height: 28, borderRadius: 14, overflow: "hidden", background: "var(--bi-color-neutral-stroke-subtle)" }}
+                style={{ display: "flex", height: 28, borderRadius: 14, overflow: "hidden", background: "var(--bi-color-primary-stroke-subtle)" }}
                 role="img"
                 aria-label={statuses.map((status, index) => `${statusLabel(status)}: ${shares[index]} %`).join(", ")}
               >
@@ -1101,7 +1101,7 @@ export function SummaryToc({ items = summaryToc }: { items?: TocItem[] }) {
             gap: 8,
             marginTop: gap ? 16 : 0,
             padding: "5px 10px",
-            borderLeft: `3px solid ${active === id ? "var(--bi-color-primary-stroke-accent)" : "var(--bi-color-neutral-stroke-subtle)"}`,
+            borderLeft: `3px solid ${active === id ? "var(--bi-color-primary-stroke-accent)" : "var(--bi-color-primary-stroke-subtle)"}`,
             color: active === id ? "var(--bi-primary-50)" : "var(--bi-color-neutral-text-secondary)",
             fontWeight: active === id ? 700 : 400,
             textDecoration: "none",
@@ -1132,7 +1132,7 @@ export const summaryHeading = {
   lineHeight: 1.3,
   color: "var(--bi-color-neutral-text)",
 } as const;
-export const summaryBox = { background: "var(--bi-color-neutral-surface)", borderRadius: "var(--bi-radius-xl)", padding: 24, margin: "24px 0 0" } as const;
+export const summaryBox = { background: "var(--bi-color-primary-background)", borderRadius: "var(--bi-radius-xl)", padding: 24, margin: "24px 0 0" } as const;
 export const summaryPartHeading = {
   scrollMarginTop: 16,
   margin: "0 0 12px",
@@ -1141,6 +1141,7 @@ export const summaryPartHeading = {
   lineHeight: 1.2,
   color: "var(--bi-color-primary-text)",
 } as const;
+/** En forenklet fortelling i PPT-visningen: trinnene vises ett om gangen med stor tekst, og et klikk på lysbildet viser detaljene (innholdet). */
 export type Slide = { title: string; content: React.ReactNode };
 
 /** Karuseller i Innsikt melder inn slidene sine her, så PPT-visningen kan vise alle som lysbilder i rekkefølgen under. */
@@ -1152,6 +1153,23 @@ const insightOrder = ["utfordringer", "hva-gjores", "hvorfor", "oversikt-endring
 export const StageScaleContext = createContext(1);
 /** Sant når innholdet tegnes som lysbilde, så det kan velge et oppsett uten knapper. */
 export const PresentationContext = createContext(false);
+
+/** Et lysbilde med egen animasjon (for eksempel en karusell) styrer selv hva hvert trykk gjør, i stedet for at bokser og bilder kommer frem. */
+type PptSteps = { count: number; set: (step: number) => void };
+const PptStepsContext = createContext<((steps: PptSteps | null) => void) | null>(null);
+
+/** Hvilket trinn lysbildet står på i PPT-visningen, fra 0 til count − 1. Utenfor PPT-visningen, og når lysbildet måles, er det siste trinnet. */
+export function usePptStep(count: number) {
+  const register = useContext(PptStepsContext);
+  const [step, setStep] = useState(0);
+  useLayoutEffect(() => {
+    if (!register) return;
+    register({ count, set: setStep });
+    return () => register(null);
+  }, [register, count]);
+  return register ? Math.min(step, count - 1) : count - 1;
+}
+
 
 /** BIs PowerPoint-mal (16:9, 1920 × 1080): lysbildene tegnes i denne størrelsen og skaleres til skjermen. */
 const slideStage = { width: 1920, height: 1080 };
@@ -1217,7 +1235,13 @@ const pptContentCss = `
 .ppt-content [style*="font-size: 1rem"] { font-size: 1.25rem !important; }
 .ppt-content [style*="font-size: 1.0625rem"] { font-size: 1.375rem !important; }
 .ppt-content [style*="font-size: 1.125rem"] { font-size: 1.4375rem !important; }
-.ppt-content [style*="color: var(--bi-color-neutral-text-secondary)"][style*="font-size: 0.9375rem"] { font-size: 1.25rem !important; line-height: 1.5 !important; color: var(--bi-color-neutral-text) !important; }
+.ppt-content :is([style*="color: var(--bi-color-neutral-text-secondary)"], [style*="color: var(--bi-color-primary-text-secondary)"])[style*="font-size: 0.9375rem"] { font-size: 1.25rem !important; line-height: 1.5 !important; color: var(--bi-color-primary-text) !important; }
+.ppt-content p[data-ppt-lead] { display: none !important; }
+.ppt-content [data-ppt-hide] { display: none !important; }
+.ppt-content .bi-badge[data-size="small"] { font-size: 0.9375rem; }
+.ppt-content :is(:has(> img), :has(> div > img), :has(> div > div > img))[style*="border: 1px solid var(--bi-color-primary-stroke"] { border-color: transparent !important; }
+.ppt-content :is(:has(> img), :has(> div > img))[style*="padding: 12px"] { padding: 0 !important; background: transparent !important; }
+.ppt-content div:has(> [data-ppt-lead]):not(:has(> :not([data-ppt-lead]))) { display: none !important; }
 `;
 
 /** Kontrollene i PPT-visningen: fader inn og sklir fra høyre mot venstre ved start, og knappene får en hvit 20 % bakgrunn ved hover. */
@@ -1262,7 +1286,8 @@ function paginateSlide(root: HTMLElement): PageRange[] {
   };
   collect(root);
   atoms.sort((a, b) => a.top - b.top);
-  if (total <= pptPageHeight + 8 || atoms.length < 2) return [{ start: 0, end: total }];
+  // Litt for høye lysbilder krymper heller enn å deles, så bildene og forklaringene står sammen på én side.
+  if (total <= pptPageHeight * 1.45 || atoms.length < 2) return [{ start: 0, end: total }];
   const group = (limit: number) => {
     const pages: { from: number; to: number }[] = [];
     let from = 0;
@@ -1282,6 +1307,14 @@ function paginateSlide(root: HTMLElement): PageRange[] {
     if (candidate.length <= needed) {
       pages = candidate;
       break;
+    }
+  }
+  // En side med bare en innledningslinje slås sammen med siden etter, så teksten står sammen med bildet den forklarer.
+  for (let index = 0; index < pages.length - 1; index++) {
+    const page = pages[index];
+    if (atoms[page.to].bottom - atoms[page.from].top < pptPageHeight * 0.2) {
+      pages.splice(index, 2, { from: page.from, to: pages[index + 1].to });
+      index--;
     }
   }
   return pages.map((page, index) => ({
@@ -1326,6 +1359,7 @@ function SlideMeasurer({ slides, onMeasured }: { slides: { content: React.ReactN
           <div
             key={index}
             className="ppt-content"
+            data-ppt-root
             ref={(element) => {
               refs.current[index] = element;
             }}
@@ -1341,8 +1375,131 @@ function SlideMeasurer({ slides, onMeasured }: { slides: { content: React.ReactN
 }
 
 /** Viser én side av et lysbilde i malens innholdsfelt, med fast skala. */
-function FitSlideContent({ stageScale, range, top, children }: { stageScale: number; range?: PageRange; top: number; children: React.ReactNode }) {
+/** Viser neste eller forrige del av lysbildet. Svarer false når det ikke er flere, så visningen går videre til neste lysbilde. */
+type RevealControl = { next: () => boolean; prev: () => boolean };
+
+/** Høyst så mange trykk per lysbilde. Er det flere deler, kommer de i grupper. */
+const MAX_REVEALS = 4;
+
+const revealCss = `@keyframes ppt-reveal { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } } .ppt-reveal { animation: ppt-reveal 400ms ease-out both; }
+@media (prefers-reduced-motion: reduce) { .ppt-reveal { animation: none; } }`;
+
+/**
+ * Delene av lysbildet som kommer frem ett trykk om gangen. Har lysbildet flere bilder, vises det første bildet med markeringene sine med en gang,
+ * og hvert neste bilde kommer på et eget trykk sammen med sine markeringer og forklaringene etter det. Uten bilder kommer boksene med
+ * forklaringer frem etter hvert, men den første vises med en gang. Tekst, tabeller og diagrammer vises alltid.
+ */
+function revealUnits(root: HTMLElement, range: PageRange | undefined): HTMLElement[][] {
+  const rootTop = root.getBoundingClientRect().top;
+  const ratio = root.getBoundingClientRect().height / (root.offsetHeight || 1);
+  const topOf = (element: HTMLElement) => (element.getBoundingClientRect().top - rootTop) / ratio;
+  const inPage = (element: HTMLElement) => !range || (topOf(element) >= range.start - 1 && topOf(element) < range.end);
+  const order = (a: Node, b: Node) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
+  /** Et bilde er det øverste elementet rundt et skjermbilde som ikke har andre skjermbilder i seg: bildet med markeringene sine. */
+  const figures: HTMLElement[] = [];
+  /** Bilder som ligger oppå et annet bilde (overganger mellom trinn), hører til bildet under. */
+  const flowImages = (element: HTMLElement) => [...element.querySelectorAll<HTMLImageElement>("img")].filter((image) => getComputedStyle(image).position !== "absolute");
+  flowImages(root).forEach((image) => {
+    if (image.offsetWidth < 150 || image.closest("table, [data-ppt-static]")) return;
+    let figure: HTMLElement = image;
+    while (figure.parentElement && figure.parentElement !== root && flowImages(figure.parentElement).length === 1) figure = figure.parentElement;
+    if (!figures.includes(figure)) figures.push(figure);
+  });
+  const pageFigures = figures.filter(inPage).sort(order);
+  const painted = (element: HTMLElement) => {
+    const style = getComputedStyle(element);
+    return (style.backgroundColor !== "rgba(0, 0, 0, 0)" && style.backgroundColor !== "transparent") || parseFloat(style.borderTopWidth) > 0;
+  };
+  /** Ligger boksen inne i en annen ramme, er den en del av en skisse eller et diagram, og vises med det. */
+  const framed = (element: HTMLElement) => {
+    for (let parent = element.parentElement; parent && parent !== root; parent = parent.parentElement) if (painted(parent)) return true;
+    return false;
+  };
+  const boxes = [...root.querySelectorAll<HTMLElement>("*")].filter((element) => {
+    if (element.offsetWidth === 0 || element.closest("svg, table, [data-ppt-static]") || figures.some((figure) => figure.contains(element) || element.contains(figure))) return false;
+    const style = getComputedStyle(element);
+    if (style.position === "absolute" || style.display.startsWith("inline")) return false;
+    if (!painted(element) || framed(element) || !(element.textContent ?? "").trim()) return false;
+    const height = element.offsetHeight;
+    return height >= 30 && height < pptPageHeight * 0.45 && inPage(element);
+  });
+  const outerBoxes = boxes.filter((element) => !boxes.some((other) => other !== element && other.contains(element))).sort(order);
+  if (pageFigures.length > 1) {
+    // Hvert bilde etter det første er ett trykk. Bokser etter et bilde kommer sammen med det.
+    const units: HTMLElement[][] = pageFigures.slice(1).map((figure) => [figure]);
+    outerBoxes.forEach((element) => {
+      const index = pageFigures.filter((figure) => order(figure, element) < 0).length - 2;
+      if (index >= 0) units[index].push(element);
+    });
+    if (units.length <= MAX_REVEALS) return units;
+    // Mange små bilder (for eksempel et rutenett av skjermbilder) kommer i noen få grupper i stedet for ett og ett.
+    return Array.from({ length: MAX_REVEALS }, (_, index) => units.slice(Math.round((index * units.length) / MAX_REVEALS), Math.round(((index + 1) * units.length) / MAX_REVEALS)).flat());
+  }
+  if (pageFigures.length === 1) {
+    // Ett bilde: det og alt før det vises med en gang, forklaringene etter bildet kommer på ett trykk.
+    const after = outerBoxes.filter((element) => order(pageFigures[0], element) < 0);
+    return after.length ? [after] : [];
+  }
+  const rest = outerBoxes.slice(1);
+  const groups = Math.min(MAX_REVEALS, rest.length);
+  return Array.from({ length: groups }, (_, index) => rest.slice(Math.round((index * rest.length) / groups), Math.round(((index + 1) * rest.length) / groups)));
+}
+
+function FitSlideContent({ stageScale, range, top, fill = false, revealRef, startRevealed = false, onLead, children }: { stageScale: number; range?: PageRange; top: number; fill?: boolean; revealRef?: React.MutableRefObject<RevealControl | null>; startRevealed?: boolean; onLead?: (lead: string | null) => void; children: React.ReactNode }) {
   const innerRef = useRef<HTMLDivElement>(null);
+  const customSteps = useRef<PptSteps | null>(null);
+  const registerSteps = useCallback((steps: PptSteps | null) => {
+    customSteps.current = steps;
+  }, []);
+  /** Innledningen vises ikke i innholdet, men ved tittelen, så den alltid står på samme sted. */
+  useLayoutEffect(() => {
+    onLead?.(innerRef.current?.querySelector("[data-ppt-lead]")?.textContent?.trim() || null);
+  }, [onLead]);
+  /** Markeringer og forklaringer skjules når lysbildet vises, og kommer frem ett trykk om gangen. Kommer man bakfra, er alt vist. */
+  useLayoutEffect(() => {
+    const inner = innerRef.current;
+    if (!inner || !revealRef) return;
+    const custom = customSteps.current;
+    if (custom) {
+      let step = startRevealed ? custom.count - 1 : 0;
+      custom.set(step);
+      const move = (delta: number) => {
+        if (step + delta < 0 || step + delta >= custom.count) return false;
+        step += delta;
+        custom.set(step);
+        return true;
+      };
+      revealRef.current = { next: () => move(1), prev: () => move(-1) };
+      return () => {
+        revealRef.current = null;
+      };
+    }
+    const units = revealUnits(inner, range);
+    let shown = startRevealed ? units.length : 0;
+    units.forEach((unit, index) => unit.forEach((element) => (element.style.visibility = index < shown ? "" : "hidden")));
+    revealRef.current = {
+      next: () => {
+        if (shown >= units.length) return false;
+        units[shown].forEach((element) => {
+          element.style.visibility = "";
+          element.classList.remove("ppt-reveal");
+          void element.offsetWidth;
+          element.classList.add("ppt-reveal");
+        });
+        shown++;
+        return true;
+      },
+      prev: () => {
+        if (shown <= 0) return false;
+        shown--;
+        units[shown].forEach((element) => (element.style.visibility = "hidden"));
+        return true;
+      },
+    };
+    return () => {
+      revealRef.current = null;
+    };
+  }, [revealRef, range, startRevealed]);
   const [height, setHeight] = useState(0);
   useEffect(() => {
     const element = innerRef.current;
@@ -1352,18 +1509,64 @@ function FitSlideContent({ stageScale, range, top, children }: { stageScale: num
     setHeight(element.offsetHeight);
     return () => observer.disconnect();
   }, []);
-  const visible = range ? range.end - range.start : height;
   const regionHeight = slideContentBottom - top;
-  // Krymper bare, aldri forstørrer: blir skalaen større enn pptScale, blir innholdet bredere enn innholdsfeltet og kuttes til høyre.
-  const scale = range && visible > pptPageHeight ? Math.min(pptScale, Math.max(0.7, regionHeight / visible)) : pptScale;
+  /** Får lysbildet plass på én side, forstørres det som faktisk vises (bilder, tekst og bokser) til det fyller innholdsfeltet. */
+  const [fit, setFit] = useState<{ scale: number; left: number; top: number; height: number } | null>(null);
+  useLayoutEffect(() => {
+    const inner = innerRef.current;
+    if (!fill || !inner || !height) {
+      setFit(null);
+      return;
+    }
+    const box = inner.getBoundingClientRect();
+    const ratio = box.width / slideContentWidth || 1;
+    const bounds = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity };
+    const add = (rect: DOMRect) => {
+      if (rect.width < 1 || rect.height < 1) return;
+      bounds.left = Math.min(bounds.left, (rect.left - box.left) / ratio);
+      bounds.right = Math.max(bounds.right, (rect.right - box.left) / ratio);
+      bounds.top = Math.min(bounds.top, (rect.top - box.top) / ratio);
+      bounds.bottom = Math.max(bounds.bottom, (rect.bottom - box.top) / ratio);
+    };
+    inner.querySelectorAll<HTMLElement>("*").forEach((element) => {
+      if (element.parentElement?.closest("svg, [data-ppt-carousel]")) return;
+      if (element.hasAttribute("data-ppt-carousel")) return add(element.getBoundingClientRect());
+      const style = getComputedStyle(element);
+      if (style.display === "none") return;
+      const painted = (style.backgroundColor !== "rgba(0, 0, 0, 0)" && style.backgroundColor !== "transparent") || parseFloat(style.borderTopWidth) > 0 || parseFloat(style.borderLeftWidth) > 0;
+      if (painted || element.matches("img, svg, canvas")) add(element.getBoundingClientRect());
+    });
+    const walker = document.createTreeWalker(inner, NodeFilter.SHOW_TEXT);
+    const textRange = document.createRange();
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (!(node.textContent ?? "").trim() || node.parentElement?.closest("svg, [data-ppt-carousel]")) continue;
+      textRange.selectNodeContents(node);
+      add(textRange.getBoundingClientRect());
+    }
+    if (!Number.isFinite(bounds.left)) {
+      setFit(null);
+      return;
+    }
+    const width = bounds.right - bounds.left;
+    const contentHeight = bounds.bottom - bounds.top;
+    const scale = Math.max(0.9, Math.min(slideContentRegion.width / width, (regionHeight - 12) / contentHeight, 2.4));
+    // Venstrejustert mot tittelen, så tekst og bilder alltid starter på samme sted.
+    const next = { scale, left: -bounds.left * scale, top: bounds.top, height: contentHeight };
+    setFit((previous) => (previous && Math.abs(previous.scale - next.scale) < 0.005 && Math.abs(previous.left - next.left) < 1 && Math.abs(previous.height - next.height) < 1 ? previous : next));
+  }, [fill, height, regionHeight]);
+  const visible = range ? range.end - range.start : height;
+  // Lysbilder over flere sider krymper bare, aldri forstørrer: blir skalaen større enn pptScale, blir innholdet bredere enn innholdsfeltet og kuttes til høyre.
+  const scale = fit ? fit.scale : range && visible > pptPageHeight ? Math.min(pptScale, Math.max(0.7, regionHeight / visible)) : pptScale;
+  const shift = fit ? fit.top : range ? range.start : 0;
+  const shownHeight = fit ? fit.height : visible;
   return (
     <StageScaleContext.Provider value={stageScale * scale}>
       <PresentationContext.Provider value={true}>
-      <style>{pptContentCss}</style>
+      <style>{pptContentCss + revealCss}</style>
       <div className="ppt-content" style={{ position: "absolute", left: slideContentRegion.left, top, width: slideContentRegion.width, height: regionHeight, overflowY: "auto", overflowX: "hidden", display: "flex", flexDirection: "column" }}>
-        <div style={{ width: slideContentRegion.width, height: visible * scale, flexShrink: 0, margin: "auto 0", overflow: range ? "hidden" : undefined }}>
-          <div ref={innerRef} style={{ width: slideContentWidth, transform: `scale(${scale}) translateY(${range ? -range.start : 0}px)`, transformOrigin: "top left" }}>
-            {children}
+        <div style={{ width: slideContentRegion.width, height: shownHeight * scale, flexShrink: 0, margin: "0 0 auto", overflow: range && !fit ? "hidden" : undefined }}>
+          <div ref={innerRef} data-ppt-root style={{ width: slideContentWidth, transform: `translateX(${fit ? fit.left : 0}px) scale(${scale}) translateY(${-shift}px)`, transformOrigin: "top left" }}>
+            <PptStepsContext.Provider value={registerSteps}>{children}</PptStepsContext.Provider>
           </div>
         </div>
       </div>
@@ -1381,6 +1584,10 @@ type SlideFrame =
 export function InsightPresentation({ order = insightOrder, coverTitle = "Forslag til nye fagområder", label = "PPT-visning av innsikt" }: { order?: string[]; coverTitle?: string; label?: string }) {
   const [open, setOpen] = useState(false);
   const [titleHeight, setTitleHeight] = useState(0);
+  const [titleWidth, setTitleWidth] = useState(0);
+  const [lead, setLead] = useState<string | null>(null);
+  /** Hvor innledningen slutter på lysbildet, så innholdet starter under den. */
+  const [leadHeight, setLeadHeight] = useState(0);
   const [index, setIndex] = useState(0);
   const [, refresh] = useState(0);
   const [pageMap, setPageMap] = useState<PageRange[][]>([]);
@@ -1403,15 +1610,24 @@ export function InsightPresentation({ order = insightOrder, coverTitle = "Forsla
         { kind: "section", number: String(deckIndex + 1).padStart(2, "0"), title: deck.title },
         ...deck.slides.flatMap((slide): SlideFrame[] => {
           const ranges = pageMap[slideCounter++];
-          if (!ranges || ranges.length === 0) return [{ kind: "slide", section: deck.title, title: slide.title, content: slide.content, page: 0, pages: 1 }];
-          return ranges.map((range, page) => ({ kind: "slide", section: deck.title, title: slide.title, content: slide.content, range, page, pages: ranges.length }));
+          const pages: Extract<SlideFrame, { kind: "slide" }>[] =
+            !ranges || ranges.length === 0
+              ? [{ kind: "slide", section: deck.title, title: slide.title, content: slide.content, page: 0, pages: 1 }]
+              : ranges.map((range, page) => ({ kind: "slide", section: deck.title, title: slide.title, content: slide.content, range, page, pages: ranges.length }));
+          return pages;
         }),
       ];
     }),
   ];
   const count = frames.length;
   const current = Math.min(index, Math.max(count - 1, 0));
-  const go = (next: number) => setIndex(Math.min(count - 1, Math.max(0, next)));
+  /** Delene av lysbildet som kommer frem ett trykk om gangen, og om lysbildet ble åpnet bakfra, så alt vises med en gang. */
+  const revealRef = useRef<RevealControl | null>(null);
+  const fromEnd = useRef(false);
+  const go = (next: number) => {
+    fromEnd.current = next < index;
+    setIndex(Math.min(count - 1, Math.max(0, next)));
+  };
   const [viewport, setViewport] = useState({ width: window.innerWidth, height: window.innerHeight });
   useEffect(() => {
     if (!open) return;
@@ -1438,9 +1654,13 @@ export function InsightPresentation({ order = insightOrder, coverTitle = "Forsla
       if (event.key === "Escape") setOpen(false);
       else if (["ArrowRight", "ArrowDown", "PageDown", " ", "Enter"].includes(event.key)) {
         event.preventDefault();
+        if (revealRef.current?.next()) return;
+        fromEnd.current = false;
         setIndex((value) => Math.min(count - 1, value + 1));
       } else if (["ArrowLeft", "ArrowUp", "PageUp", "Backspace"].includes(event.key)) {
         event.preventDefault();
+        if (revealRef.current?.prev()) return;
+        fromEnd.current = true;
         setIndex((value) => Math.max(0, value - 1));
       }
     };
@@ -1453,6 +1673,7 @@ export function InsightPresentation({ order = insightOrder, coverTitle = "Forsla
     };
   }, [open, count]);
   const frame = frames[current];
+  const shown = frame;
   /** Logoen i malen er beskåret til firkanten og «BI» (venstre 44,5 % av bildet). */
   const logoAt = (left: number) => (
     <div style={{ position: "absolute", left, top: 42, width: 139, height: 142, overflow: "hidden" }}>
@@ -1474,6 +1695,7 @@ export function InsightPresentation({ order = insightOrder, coverTitle = "Forsla
       </Button>
       {open &&
         frame &&
+        shown &&
         createPortal(
           <div ref={overlayRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={label} style={{ position: "fixed", inset: 0, zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", background: "#001932", outline: "none" }}>
             <SlideMeasurer slides={allSlides} onMeasured={setPageMap} />
@@ -1489,7 +1711,7 @@ export function InsightPresentation({ order = insightOrder, coverTitle = "Forsla
                   transform: `scale(${stageScale})`,
                   transformOrigin: "top left",
                   overflow: "hidden",
-                  background: frame.kind === "slide" ? "#EBF3FF" : frame.kind === "cover" ? slideBackground.cover : slideBackground.section,
+                  background: shown.kind === "slide" ? "#EBF3FF" : frame.kind === "cover" ? slideBackground.cover : slideBackground.section,
                   color: "#093F82",
                 }}
               >
@@ -1513,17 +1735,37 @@ export function InsightPresentation({ order = insightOrder, coverTitle = "Forsla
                     </div>
                   </>
                 )}
-                {frame.kind === "slide" && (
+                {shown.kind === "slide" && (
                   <>
-                    <div style={{ position: "absolute", left: 110, top: 56, width: 1700, fontSize: 32, fontWeight: 700, lineHeight: 1, color: "#0A64FF" }}>{frame.section}</div>
+                    <div style={{ position: "absolute", left: 110, top: 56, width: 1700, fontSize: 32, fontWeight: 700, lineHeight: 1, color: "#0A64FF" }}>{shown.section}</div>
                     <div style={{ position: "absolute", left: 110, top: 108, width: 1700, boxSizing: "border-box" }}>
                       <h1 ref={(element) => {
-                        if (element) setTitleHeight(element.offsetHeight);
-                      }} style={{ ...frameTitleStyle, color: "#093F82" }}>{frame.pages > 1 ? `${frame.title} (${frame.page + 1}/${frame.pages})` : frame.title}</h1>
+                        if (!element) return;
+                        setTitleHeight(element.offsetHeight);
+                        // Bredden på selve teksten, så innledningen kan stå til høyre for tittelen når det er plass.
+                        const range = document.createRange();
+                        range.selectNodeContents(element);
+                        setTitleWidth(Math.max(...[...range.getClientRects()].map((rect) => rect.right)) - element.getBoundingClientRect().left);
+                      }} style={{ ...frameTitleStyle, color: "#093F82" }}>{shown.pages > 1 ? `${shown.title} (${shown.page + 1}/${shown.pages})` : shown.title}</h1>
                     </div>
-                    <FitSlideContent stageScale={stageScale} range={frame.range} top={titleHeight ? Math.min(slideContentRegion.top, 108 + titleHeight + 24) : slideContentRegion.top}>{frame.content}</FitSlideContent>
-                    <div style={{ position: "absolute", left: 111, top: 1033, fontSize: 16, color: "#597693" }}>{current + 1}</div>
-                    <div style={{ position: "absolute", left: 172, top: 1034, fontSize: 16, color: "#597693" }}>Innsikt · {frame.section}</div>
+                    {lead && (() => {
+                      // Innledningen står øverst til høyre ved siden av tittelen. Er tittelen for lang, står den rett under tittelen, til venstre.
+                      const besideWidth = Math.min(620, 1700 - titleWidth / stageScale - 64);
+                      const beside = !titleWidth || besideWidth >= 300;
+                      return (
+                        <p
+                          ref={(element) => {
+                            if (element) setLeadHeight(element.offsetTop + element.offsetHeight);
+                          }}
+                          style={{ position: "absolute", margin: 0, fontSize: beside && besideWidth < 480 ? 22 : 26, lineHeight: 1.35, color: "var(--bi-color-primary-text-secondary)", ...(beside ? { right: 110, top: 108, width: besideWidth, textAlign: "left" } : { left: 111, top: 108 + titleHeight + 16, width: 1200 }) }}
+                        >
+                          {lead}
+                        </p>
+                      );
+                    })()}
+                    <FitSlideContent revealRef={revealRef} startRevealed={fromEnd.current} stageScale={stageScale} range={shown.range} fill={shown.pages === 1} onLead={setLead} top={Math.max(titleHeight ? Math.min(slideContentRegion.top, 108 + titleHeight + 24) : slideContentRegion.top, lead && leadHeight ? leadHeight + 24 : 0)}>{shown.content}</FitSlideContent>
+                    <div style={{ position: "absolute", left: 111, top: 1033, fontSize: 16, color: "var(--bi-color-primary-text-secondary)" }}>{current + 1}</div>
+                    <div style={{ position: "absolute", left: 172, top: 1034, fontSize: 16, color: "var(--bi-color-primary-text-secondary)" }}>Innsikt · {shown.section}</div>
                   </>
                 )}
               </div>
@@ -1557,11 +1799,11 @@ export function InsightPresentation({ order = insightOrder, coverTitle = "Forsla
   );
 }
 
-const roundButtonStyle = (disabled: boolean) =>
+export const roundButtonStyle = (disabled: boolean) =>
   ({
     borderRadius: "50%",
     "--bic-button-background": "var(--bi-basic-white)",
-    "--bic-button-box-shadow": "0 0 0 1px var(--bi-color-neutral-stroke) inset",
+    "--bic-button-box-shadow": "0 0 0 1px var(--bi-color-primary-stroke) inset",
     opacity: disabled ? 0.45 : 1,
   }) as React.CSSProperties;
 
@@ -1626,7 +1868,7 @@ export function Carousel({ slides, heading, deck }: { slides: Slide[]; heading: 
                 boxSizing: "border-box",
                 overflowX: "auto",
                 background: "var(--bi-color-neutral-surface-subtle)",
-                border: "1px solid var(--bi-color-neutral-stroke-subtle)",
+                border: "1px solid var(--bi-color-primary-stroke-subtle)",
                 borderRadius: "var(--bi-radius-large)",
                 padding: 24,
               }}
@@ -2364,7 +2606,7 @@ function BeforeAfterExamples({ examples = beforeAfterExamples, showLocations = f
           const previous = row[4].split("; ").filter((p) => p !== "–");
           const entries = row[6].split("; ");
           return (
-            <div key={`${title}|${level}`} style={{ background: "var(--bi-basic-white)", border: "1px solid var(--bi-color-neutral-stroke-subtle)", borderRadius: 8, padding: 16 }}>
+            <div key={`${title}|${level}`} style={{ background: "var(--bi-basic-white)", border: "1px solid var(--bi-color-primary-stroke-subtle)", borderRadius: 8, padding: 16 }}>
               {statuses && (
                 <div style={{ marginBottom: 10, display: "flex", flexWrap: "wrap", gap: 4 }}>
                   {statuses.map((status) => (
@@ -2398,7 +2640,7 @@ function BeforeAfterExamples({ examples = beforeAfterExamples, showLocations = f
                           justifyItems: "start",
                           padding: "8px 10px 8px 22px",
                           borderRadius: 6,
-                          background: index === 0 ? "var(--bi-primary-5)" : "var(--bi-color-neutral-surface)",
+                          background: index === 0 ? "var(--bi-primary-5)" : "var(--bi-color-primary-background)",
                           border: index === 0 ? "1px solid var(--bi-primary-20)" : "1px dashed var(--bi-neutral-40)",
                         }}
                       >
@@ -2458,7 +2700,7 @@ function LevelDistribution() {
         </div>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 8, color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.8125rem" }}>
           Andel av gruppen
-          <span style={{ width: 90, height: 10, borderRadius: 5, background: "linear-gradient(90deg, rgba(11, 77, 180, 0.08), rgba(11, 77, 180, 1))", border: "1px solid var(--bi-color-neutral-stroke-subtle)" }} />
+          <span style={{ width: 90, height: 10, borderRadius: 5, background: "linear-gradient(90deg, rgba(11, 77, 180, 0.08), rgba(11, 77, 180, 1))", border: "1px solid var(--bi-color-primary-stroke-subtle)" }} />
           mer
         </span>
       </div>
@@ -2485,7 +2727,7 @@ function LevelDistribution() {
                 <div
                   key={group.key}
                   title={`${area}, ${group.label}: ${main} av ${group.count} (${percent})`}
-                  style={{ ...cellBase, background: main === 0 ? "var(--bi-color-neutral-surface)" : `rgba(11, 77, 180, ${alpha.toFixed(2)})`, color: alpha > 0.5 ? "var(--bi-basic-white)" : main === 0 ? "var(--bi-color-neutral-text-secondary)" : "var(--bi-color-neutral-text)", fontWeight: alpha > 0.5 ? 700 : 500 }}
+                  style={{ ...cellBase, background: main === 0 ? "var(--bi-color-primary-background)" : `rgba(11, 77, 180, ${alpha.toFixed(2)})`, color: alpha > 0.5 ? "var(--bi-basic-white)" : main === 0 ? "var(--bi-color-neutral-text-secondary)" : "var(--bi-color-neutral-text)", fontWeight: alpha > 0.5 ? 700 : 500 }}
                 >
                   {main === 0 ? "–" : view === "count" ? main : percent}
                 </div>
@@ -2740,7 +2982,7 @@ function DistributionSlide({ level }: { level: "areas" | "subs" }) {
   const groups = areaLevel
     ? [{ area: "", items: byDeviation(areaItems) }]
     : byDeviation(areaItems).map((area) => ({ area: area.label, items: byDeviation(subItems.filter((sub) => sub.area === area.label)) }));
-  const areaRowStyle = { display: "flex", alignItems: "center", gap: 12, width: "100%", boxSizing: "border-box", padding: "8px 14px", fontSize: "1rem", background: "var(--bi-basic-white)", border: "1px solid var(--bi-color-neutral-stroke-subtle)", borderRadius: 8 } as const;
+  const areaRowStyle = { display: "flex", alignItems: "center", gap: 12, width: "100%", boxSizing: "border-box", padding: "8px 14px", fontSize: "1rem", background: "var(--bi-basic-white)", border: "1px solid var(--bi-color-primary-stroke-subtle)", borderRadius: 8 } as const;
   const legendItem = (swatch: React.ReactNode, label: string) => (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
       {swatch}
@@ -2831,7 +3073,7 @@ const labelled = (label: string, content: React.ReactNode) => (
 type BarSegment = { key: string; value: number; color: string; label: string; legend?: string };
 
 const segmentBar = (segments: BarSegment[], widthPercent = 100) => (
-  <div style={{ display: "flex", width: `${widthPercent}%`, height: 14, borderRadius: 7, overflow: "hidden", background: "var(--bi-color-neutral-stroke-subtle)" }}>
+  <div style={{ display: "flex", width: `${widthPercent}%`, height: 14, borderRadius: 7, overflow: "hidden", background: "var(--bi-color-primary-stroke-subtle)" }}>
     {segments
       .filter((segment) => segment.value > 0)
       .map((segment, index, visible) => (
@@ -2894,7 +3136,7 @@ function ConsistentCategorisationSlide() {
     if (!row) return null;
     const olds = row[4].split("; ").filter((area) => area !== "–");
     return (
-      <div style={{ display: "grid", gap: 12, padding: 16, background: "var(--bi-basic-white)", border: "1px solid var(--bi-color-neutral-stroke-subtle)", borderRadius: "var(--bi-radius-large)", alignContent: "start" }}>
+      <div style={{ display: "grid", gap: 12, padding: 16, background: "var(--bi-basic-white)", border: "1px solid var(--bi-color-primary-stroke-subtle)", borderRadius: "var(--bi-radius-large)", alignContent: "start" }}>
         <div>
           <div style={{ fontWeight: 700 }}>{heading}</div>
           <div style={{ marginTop: 2, color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.875rem" }}>«{row[2]}», {row[3].toLowerCase()}</div>
@@ -3373,16 +3615,24 @@ export function StepVisual({ children }: { children: React.ReactNode }) {
   const stageScale = useContext(StageScaleContext);
   const outerRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState({ width: 0, height: 0, natural: 402 });
+  const [size, setSize] = useState({ width: 0, height: 0, natural: 402, above: 0 });
   useEffect(() => {
     const outer = outerRef.current;
     const inner = innerRef.current;
     if (!outer || !inner) return;
+    /** Hvor langt ned på lysbildet illustrasjonen starter, så den sammen med innledningen over får plass på én side. */
+    const offsetAbove = () => {
+      const root = outer.closest<HTMLElement>("[data-ppt-root]");
+      if (!root) return 0;
+      const box = root.getBoundingClientRect();
+      return (outer.getBoundingClientRect().top - box.top) / (box.height / (root.offsetHeight || 1) || 1);
+    };
     const measure = () =>
       setSize((previous) => ({
         width: outer.clientWidth,
         height: inner.offsetHeight,
         natural: Math.max(previous.natural, inner.scrollWidth > inner.clientWidth ? inner.scrollWidth + 16 : 0),
+        above: offsetAbove(),
       }));
     const observer = new ResizeObserver(measure);
     observer.observe(outer);
@@ -3390,9 +3640,9 @@ export function StepVisual({ children }: { children: React.ReactNode }) {
     measure();
     return () => observer.disconnect();
   }, [inPresentation]);
-  const boxStyle = { display: "grid", gap: 8, padding: 16, boxSizing: "border-box", background: "var(--bi-color-neutral-surface)", border: "1px solid var(--bi-color-neutral-stroke-subtle)", borderRadius: "var(--bi-radius-large)" } as const;
+  const boxStyle = { display: "grid", gap: 8, padding: 16, boxSizing: "border-box", background: "var(--bi-color-primary-background)", border: "1px solid var(--bi-color-primary-stroke-subtle)", borderRadius: "var(--bi-radius-large)" } as const;
   if (!inPresentation) return <div style={{ flex: "0 0 402px", maxWidth: "100%", ...boxStyle }}>{children}</div>;
-  const scale = size.width && size.height ? Math.max(1, Math.min(size.width / size.natural, (pptPageHeight - 40) / size.height)) : 1;
+  const scale = size.width && size.height ? Math.max(1, Math.min(size.width / size.natural, (pptPageHeight - 24 - (size.above < pptPageHeight / 2 ? size.above : 0)) / size.height)) : 1;
   return (
     <div ref={outerRef} style={{ flex: "1 1 0", minWidth: 402, height: size.height * scale }}>
       <StageScaleContext.Provider value={stageScale * scale}>
@@ -4123,7 +4373,7 @@ function AreaOverviewSlide() {
   return (
     <div style={{ columnCount: 2, columnGap: 24 }}>
       {areas.map(({ area, main, extra, subs }) => (
-        <section key={area} style={{ breakInside: "avoid", marginBottom: 12, background: "var(--bi-basic-white)", border: "1px solid var(--bi-color-neutral-stroke-subtle)", borderRadius: 6, overflow: "hidden" }}>
+        <section key={area} style={{ breakInside: "avoid", marginBottom: 12, background: "var(--bi-basic-white)", border: "1px solid var(--bi-color-primary-stroke-subtle)", borderRadius: 6, overflow: "hidden" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "5px 10px", background: "var(--bi-primary-5)", color: "var(--bi-color-primary-text-accent)", fontWeight: 700, fontSize: "0.875rem" }}>
             <AreaIcon area={area} height="1em" />
             <span style={{ flex: 1 }}>{area}</span>
@@ -4133,7 +4383,7 @@ function AreaOverviewSlide() {
             {[...subs]
               .sort((x, y) => byTotal(x[1], y[1]) || x[0].localeCompare(y[0], "nb"))
               .map(([name, count]) => (
-                <li key={name} style={{ display: "flex", gap: 8, padding: "2px 10px", borderTop: "1px solid var(--bi-color-neutral-stroke-subtle)" }}>
+                <li key={name} style={{ display: "flex", gap: 8, padding: "2px 10px", borderTop: "1px solid var(--bi-color-primary-stroke-subtle)" }}>
                   <span style={{ flex: 1 }}>{name}</span>
                   <span style={{ color: "var(--bi-color-neutral-text-secondary)", fontVariantNumeric: "tabular-nums" }}>{count.main + count.extra}</span>
                 </li>
@@ -4159,7 +4409,7 @@ function EnglishNamesSlide() {
   return (
     <>
       <p style={{ margin: "0 0 12px", color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.9375rem" }}>Forslag til engelske navn, basert på begreper som allerede brukes i titlene på studiene og kurs.</p>
-      <table style={{ width: "100%", maxWidth: 720, borderCollapse: "collapse", background: "var(--bi-basic-white)", border: "1px solid var(--bi-color-neutral-stroke-subtle)", fontSize: "0.9375rem" }}>
+      <table style={{ width: "100%", maxWidth: 720, borderCollapse: "collapse", background: "var(--bi-basic-white)", border: "1px solid var(--bi-color-primary-stroke-subtle)", fontSize: "0.9375rem" }}>
         <tbody>
           {englishNames.map(({ area, subcategories }) => (
             <Fragment key={area.no}>
@@ -4168,7 +4418,7 @@ function EnglishNamesSlide() {
                 <td style={{ padding: "5px 12px" }}>{area.en}</td>
               </tr>
               {subcategories.map((sub) => (
-                <tr key={sub.no} style={{ borderTop: "1px solid var(--bi-color-neutral-stroke-subtle)" }}>
+                <tr key={sub.no} style={{ borderTop: "1px solid var(--bi-color-primary-stroke-subtle)" }}>
                   <td style={{ padding: "3px 12px", color: "var(--bi-color-neutral-text-secondary)" }}>{sub.no}</td>
                   <td style={{ padding: "3px 12px" }}>{sub.en}</td>
                 </tr>
@@ -4196,7 +4446,7 @@ function ManualGroupsSlide() {
           width={2868}
           height={1368}
           alt="Skjermbilde fra bi.no av bachelorstudier på heltid, gruppert i håndlagde lister: Økonomi, finans og ledelse, Markedsføring, kommunikasjon og HR, Eiendom, jus og økonomi, Data og digital business og Årsenheter"
-          style={{ display: "block", width: "100%", height: "auto", borderRadius: 8, border: "1px solid var(--bi-color-neutral-stroke-subtle)" }}
+          style={{ display: "block", width: "100%", height: "auto", borderRadius: 8, border: "1px solid var(--bi-color-primary-stroke-subtle)" }}
         />
       </div>
     </div>
@@ -4214,7 +4464,7 @@ function SubcategoryListPanels() {
   const groups = [...new Set(areaRows.map(subOf).filter((sub): sub is string => Boolean(sub)))]
     .map((sub) => ({ sub, list: areaRows.filter((row) => subOf(row) === sub).sort(byTitle) }))
     .sort((x, y) => y.list.length - x.list.length || x.sub.localeCompare(y.sub, "nb"));
-  const panel = { background: "#f5f7fa", border: "1px solid var(--bi-color-neutral-stroke-subtle)", borderRadius: 8, padding: "20px 24px", minWidth: 0 } as const;
+  const panel = { background: "var(--bi-color-primary-background)", border: "1px solid var(--bi-color-primary-stroke-subtle)", borderRadius: 8, padding: "20px 24px", minWidth: 0 } as const;
   const item = (row: Row, rowIndex: number) => {
     return (
       <li key={`${row[2]}-${row[3]}-${rowIndex}`} style={{ display: "flex", alignItems: "baseline", gap: 10, fontSize: "0.875rem", lineHeight: 1.35 }}>
@@ -4352,7 +4602,7 @@ function WhyBetter() {
                     <div key={label} style={{ display: "grid", gridTemplateColumns: "220px minmax(0, 1fr)", gap: 8, alignItems: "center", fontSize: "0.8125rem" }}>
                       <span style={{ color: "var(--bi-color-neutral-text-secondary)", whiteSpace: "nowrap" }}>{label}</span>
                       <div style={{ position: "relative", height: 34, marginRight: 14 }}>
-                        <div style={{ position: "absolute", left: 0, right: 0, top: 14, height: 1, background: "var(--bi-color-neutral-stroke)" }} />
+                        <div style={{ position: "absolute", left: 0, right: 0, top: 14, height: 1, background: "var(--bi-color-primary-stroke)" }} />
                         {dots.map((value, dotIndex) => (
                           <div key={dotIndex} title={`${value}`} style={{ position: "absolute", left: `calc(${(value / maxCount) * 100}% - 3px)`, top: 12, width: 6, height: 6, borderRadius: "50%", background: color, opacity: 0.55 }} />
                         ))}
@@ -4557,12 +4807,12 @@ function WhyBetter() {
                   <div style={{ display: "flex", alignItems: "flex-start", gap: 16 }}>
                     <figure style={{ flex: "1408 1 0", margin: 0, display: "grid", gap: 6, minWidth: 0 }}>
                       <figcaption style={{ color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.8125rem" }}>Uten grupper: alle studiene i én lang liste</figcaption>
-                      <img src={ungroupedListImage} width={1408} height={1264} alt="Alle bachelorstudier på heltid i én lang liste uten grupper" style={{ display: "block", width: "100%", height: "auto", borderRadius: 8, border: "1px solid var(--bi-color-neutral-stroke-subtle)" }} />
+                      <img src={ungroupedListImage} width={1408} height={1264} alt="Alle bachelorstudier på heltid i én lang liste uten grupper" style={{ display: "block", width: "100%", height: "auto", borderRadius: 8, border: "1px solid var(--bi-color-primary-stroke-subtle)" }} />
                     </figure>
                     <ArrowRightIcon aria-hidden="true" style={{ flex: "none", alignSelf: "center", width: 32, height: 32, color: "#0b4db4" }} />
                     <figure style={{ flex: "2868 1 0", margin: 0, display: "grid", gap: 6, minWidth: 0 }}>
                       <figcaption style={{ color: "var(--bi-color-neutral-text-secondary)", fontSize: "0.8125rem" }}>Med grupper: samme studier, gruppert etter hovedfagområde</figcaption>
-                      <img src={manualListsImage} width={2868} height={1368} alt="Bachelorstudier på heltid gruppert i lister med overskrifter" style={{ display: "block", width: "100%", height: "auto", borderRadius: 8, border: "1px solid var(--bi-color-neutral-stroke-subtle)" }} />
+                      <img src={manualListsImage} width={2868} height={1368} alt="Bachelorstudier på heltid gruppert i lister med overskrifter" style={{ display: "block", width: "100%", height: "auto", borderRadius: 8, border: "1px solid var(--bi-color-primary-stroke-subtle)" }} />
                     </figure>
                   </div>
                 </div>
@@ -4649,7 +4899,7 @@ function WhyBetter() {
         })();
 }
 
-const shuffleIndexes = (length: number) => {
+export const shuffleIndexes = (length: number) => {
   const order = Array.from({ length }, (_, index) => index);
   for (let index = order.length - 1; index > 0; index--) {
     const other = Math.floor(Math.random() * (index + 1));
@@ -4658,9 +4908,9 @@ const shuffleIndexes = (length: number) => {
   return order;
 };
 
-const ROUNDS = 10;
-const POINTS_PER_ROUND = 2.5;
-const fmtPoints = (points: number) => points.toLocaleString("nb-NO");
+export const ROUNDS = 10;
+export const POINTS_PER_ROUND = 2.5;
+export const fmtPoints = (points: number) => points.toLocaleString("nb-NO");
 
 const grades: { min: number; letter: string; emoji: string; motion: string; title: string; text: string }[] = [
   { min: 22.5, letter: "A", emoji: "🏆", motion: "grade-bounce 1.8s ease-in-out", title: "Fagområde-guru", text: "Du finner studiene og kursene i søvne. Strukturen fungerer for deg!" },
@@ -4704,8 +4954,10 @@ const confettiPieces = Array.from({ length: 44 }, (_, index) => ({
   rotate: (index * 47) % 360,
 }));
 
-function GradeScreen({ score, roundPoints, onRestart }: { score: number; roundPoints: number[]; onRestart: () => void }) {
-  const grade = gradeFor(score);
+/** topTitle: navnet på toppkarakteren, som kan være eget for hver quiz. */
+export function GradeScreen({ score, roundPoints, onRestart, topTitle }: { score: number; roundPoints: number[]; onRestart: () => void; topTitle?: string }) {
+  const found = gradeFor(score);
+  const grade = topTitle && found.letter === "A" ? { ...found, title: topTitle } : found;
   const suffix = gradeSuffix(score);
   const max = ROUNDS * POINTS_PER_ROUND;
   const celebrate = grade.min >= 14.5;
@@ -4713,7 +4965,7 @@ function GradeScreen({ score, roundPoints, onRestart }: { score: number; roundPo
   const circumference = 2 * Math.PI * radius;
   const chipColor = (points: number) => (points >= 2.5 ? "var(--bi-primary-50)" : points >= 1.5 ? "var(--bi-primary-40)" : points >= 1 ? "var(--bi-primary-20)" : "var(--bi-neutral-20)");
   return (
-    <div style={{ position: "relative", overflow: "hidden", background: "var(--bi-color-neutral-surface)", borderRadius: "var(--bi-radius-xl)", padding: "40px 28px 36px" }}>
+    <div style={{ position: "relative", overflow: "hidden", background: "var(--bi-color-primary-background)", borderRadius: "var(--bi-radius-xl)", padding: "40px 28px 36px" }}>
       <style>{`
         @keyframes grade-pop { 0% { transform: scale(0.2) rotate(-12deg); opacity: 0; } 60% { transform: scale(1.18) rotate(4deg); opacity: 1; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
         @keyframes grade-bounce { 0%, 100% { transform: translateY(0) scale(1); } 35% { transform: translateY(-20px) scale(1.12); } 55% { transform: translateY(0) scale(0.94); } }
@@ -4759,7 +5011,7 @@ function GradeScreen({ score, roundPoints, onRestart }: { score: number; roundPo
         <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 36 }}>
         <div className="grade-anim" style={{ position: "relative", width: 180, height: 180, animation: "grade-pop 0.8s cubic-bezier(0.2, 0.9, 0.3, 1.2) both" }}>
           <svg width="180" height="180" viewBox="0 0 180 180" aria-hidden="true" style={{ position: "absolute", inset: 0 }}>
-            <circle cx="90" cy="90" r={radius} fill="var(--bi-basic-white)" stroke="var(--bi-color-neutral-stroke-subtle)" strokeWidth="14" />
+            <circle cx="90" cy="90" r={radius} fill="var(--bi-basic-white)" stroke="var(--bi-color-primary-stroke-subtle)" strokeWidth="14" />
             <circle
               className="grade-anim"
               cx="90"
@@ -4813,7 +5065,7 @@ function GradeScreen({ score, roundPoints, onRestart }: { score: number; roundPo
   );
 }
 
-function GradePreview() {
+export function GradePreview({ topTitle }: { topTitle?: string } = {}) {
   const [selected, setSelected] = useState(0);
   const samples = [25, 23.5, 22.5, 22, 20, 18, 17.5, 16, 14.5, 14, 12, 10, 9.5, 8, 6, 3];
   const score = samples[selected];
@@ -4829,12 +5081,12 @@ function GradePreview() {
           </Button>
         ))}
       </div>
-      <GradeScreen key={selected} score={score} roundPoints={roundPoints} onRestart={() => setSelected((selected + 1) % samples.length)} />
+      <GradeScreen key={selected} score={score} roundPoints={roundPoints} topTitle={topTitle} onRestart={() => setSelected((selected + 1) % samples.length)} />
     </div>
   );
 }
 
-const optionStyle = (state: "idle" | "main" | "extra" | "bad" | "dim", selected: boolean) => {
+export const optionStyle = (state: "idle" | "main" | "extra" | "bad" | "dim", selected: boolean) => {
   const palette =
     state === "main" || state === "extra"
       ? { border: "var(--bi-primary-50)", text: "var(--bi-primary-90)" }
@@ -4847,7 +5099,7 @@ const optionStyle = (state: "idle" | "main" | "extra" | "bad" | "dim", selected:
     alignItems: "center",
     minHeight: 40,
     borderRadius: "var(--bi-radius-large)",
-    border: selected ? `2px solid ${palette?.border ?? "var(--bi-color-primary-stroke-accent)"}` : `1px solid ${palette?.border ?? "var(--bi-color-neutral-stroke)"}`,
+    border: selected ? `2px solid ${palette?.border ?? "var(--bi-color-primary-stroke-accent)"}` : `1px solid ${palette?.border ?? "var(--bi-color-primary-stroke)"}`,
     background:
       state === "main" || state === "extra"
         ? "var(--bi-primary-0)"
@@ -4959,7 +5211,7 @@ function SearchTest() {
   if (finished) return <GradeScreen score={score} roundPoints={roundPoints} onRestart={restart} />;
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", background: "var(--bi-color-neutral-surface)", borderRadius: "var(--bi-radius-xl)", padding: 28, overflow: "clip" }}>
+    <div style={{ display: "flex", flexDirection: "column", background: "var(--bi-color-primary-background)", borderRadius: "var(--bi-radius-xl)", padding: 28, overflow: "clip" }}>
       <style>{`
         @keyframes st-open { from { max-height: 0; opacity: 0; } to { max-height: 1000px; opacity: 1; } }
         @keyframes st-sub-in { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
@@ -5013,7 +5265,7 @@ function SearchTest() {
           aria-valuemax={ROUNDS * POINTS_PER_ROUND}
           aria-valuenow={Math.max(0, score)}
           aria-label={`${fmtPoints(score)} poeng av ${fmtPoints(answeredCount * POINTS_PER_ROUND)} mulige så langt, maks ${fmtPoints(ROUNDS * POINTS_PER_ROUND)}`}
-          style={{ position: "relative", height: 12, borderRadius: 6, background: "var(--bi-color-neutral-stroke-subtle)", overflow: "hidden" }}
+          style={{ position: "relative", height: 12, borderRadius: 6, background: "var(--bi-color-primary-stroke-subtle)", overflow: "hidden" }}
         >
           <div style={{ position: "absolute", inset: 0, width: `${((answeredCount * POINTS_PER_ROUND) / (ROUNDS * POINTS_PER_ROUND)) * 100}%`, borderRadius: 6, background: "var(--bi-primary-10)", transition: "width 200ms ease" }} />
           <div style={{ position: "absolute", inset: 0, width: `${(Math.max(0, score) / (ROUNDS * POINTS_PER_ROUND)) * 100}%`, borderRadius: 6, background: "var(--bi-primary-50)", transition: "width 200ms ease" }} />
@@ -5060,7 +5312,7 @@ function SearchTest() {
                         const subKind = kindOf(`${area} › ${sub}`);
                         const subKindState = subKind === "main" ? "main" : subKind === "extra" ? "extra" : "bad";
                         const subState = subChosen ? subKindState : done ? (subKind === "none" ? "dim" : subKindState) : "idle";
-                        const treeLine = "2px solid var(--bi-color-neutral-stroke)";
+                        const treeLine = "2px solid var(--bi-color-primary-stroke)";
                         return (
                           <div key={sub} className="st-sub" style={{ position: "relative", paddingLeft: 20, animationDelay: `${subIndex * 25}ms` }}>
                             {subIndex < subOptions.length - 1 ? (
@@ -5098,7 +5350,7 @@ function SearchTest() {
               </Button>
               <div style={{ display: "grid", gap: 8, marginTop: 20 }}>
                 <div style={{ fontWeight: 700, fontSize: "1.25rem", color: "var(--bi-color-neutral-text)" }}>Kontekst</div>
-              <div style={{ display: "grid", gap: 20, padding: 20, background: "var(--bi-basic-white)", border: "1px solid var(--bi-color-neutral-stroke-subtle)", borderRadius: "var(--bi-radius-large)" }}>
+              <div style={{ display: "grid", gap: 20, padding: 20, background: "var(--bi-basic-white)", border: "1px solid var(--bi-color-primary-stroke-subtle)", borderRadius: "var(--bi-radius-large)" }}>
                 <div>
                   <div style={{ fontWeight: 700, color: "var(--bi-color-neutral-text-secondary)", marginBottom: 8 }}>BI.no i dag</div>
                   {previous.length === 0 ? (
@@ -5136,7 +5388,7 @@ function SearchTest() {
                             </span>
                           </div>
                           <div style={{ position: "relative", marginLeft: 20, paddingLeft: 20 }}>
-                            <span aria-hidden style={{ position: "absolute", left: 0, top: -4, width: 20, height: "calc(50% + 4px)", borderLeft: "2px solid var(--bi-color-neutral-stroke)", borderBottom: "2px solid var(--bi-color-neutral-stroke)", borderBottomLeftRadius: 8, boxSizing: "border-box" }} />
+                            <span aria-hidden style={{ position: "absolute", left: 0, top: -4, width: 20, height: "calc(50% + 4px)", borderLeft: "2px solid var(--bi-color-primary-stroke)", borderBottom: "2px solid var(--bi-color-primary-stroke)", borderBottomLeftRadius: 8, boxSizing: "border-box" }} />
                             <div style={{ ...optionStyle(placementState, false), fontSize: "0.9375rem", cursor: "default" }}>{entrySub(entry)}</div>
                           </div>
                         </div>
@@ -5156,7 +5408,7 @@ function SearchTest() {
                     const reason = migratedReasons[`${row[2]}|${entry}`];
                     if (!reason) return null;
                     return (
-                      <div key={entry} style={{ display: "grid", gap: 3, paddingTop: index === 0 ? 0 : 8, borderTop: index === 0 ? undefined : "1px solid var(--bi-color-neutral-stroke-subtle)" }}>
+                      <div key={entry} style={{ display: "grid", gap: 3, paddingTop: index === 0 ? 0 : 8, borderTop: index === 0 ? undefined : "1px solid var(--bi-color-primary-stroke-subtle)" }}>
                         <div style={{ fontWeight: 600 }}>
                           {entryArea(entry)} › {entrySub(entry)}
                           <span style={{ marginLeft: 8, fontWeight: 400, color: "var(--bi-color-neutral-text-secondary)" }}>{index === 0 ? "Hovedfagområde" : "Ekstra fagområde"}</span>
@@ -5181,7 +5433,8 @@ function SearchTest() {
   );
 }
 
-function Feedback() {
+/** question: spørsmålet øverst, så seksjonen kan brukes både for fagområdene og for strukturen. */
+export function Feedback({ question = "Noen studier eller kurs du tenker er plassert feil eller som trenger et ekstra fagområde?" }: { question?: string }) {
   return (
     <div
       style={{
@@ -5191,13 +5444,13 @@ function Feedback() {
         flexWrap: "wrap",
         gap: 24,
         padding: 24,
-        background: "var(--bi-color-neutral-surface)",
+        background: "var(--bi-color-primary-background)",
         borderRadius: "var(--bi-radius-xl)",
         textAlign: "left",
       }}
     >
       <p style={{ margin: 0, flex: "1 1 360px", color: "var(--bi-color-neutral-text)", fontSize: "1.125rem" }}>
-        Noen studier eller kurs du tenker er plassert feil eller som trenger et ekstra fagområde?
+        {question}
         <br />
         Gi beskjed til Stian Bordewick (
         <Link data-color="neutral" href="mailto:stian.a.bordewick@bi.no">
@@ -5214,18 +5467,36 @@ function Feedback() {
   );
 }
 
-/** Begrunnelsene fra fagområdequizen. Boksen er like høy som resten av tabellraden og toner ut nederst til «Vis mer» åpner den. */
+/** Begrunnelsene fra fagområdequizen. */
 function PlacementReasons({ row }: { row: Row }) {
+  const items = row[6]
+    .split("; ")
+    .map((entry, index) => ({ entry, index, reason: migratedReasons[`${row[2]}|${entry}`] }))
+    .filter((item): item is { entry: string; index: number; reason: string } => Boolean(item.reason));
+  if (items.length === 0) return <div style={{ color: "var(--bi-color-neutral-text-secondary)" }}>{row[7]}</div>;
+  return (
+    <ReasonBox>
+      {items.map(({ entry, index, reason }) => (
+        <div key={entry} style={{ display: "grid", gap: 2, paddingTop: index === 0 ? 0 : 8, borderTop: index === 0 ? undefined : "1px solid var(--bi-color-primary-stroke-subtle)" }}>
+          <div style={{ fontWeight: 600 }}>
+            {entry.replace(" › ", " › \u200b")}
+            <span style={{ marginLeft: 6, fontWeight: 400, whiteSpace: "nowrap", color: "var(--bi-color-neutral-text-secondary)" }}>{index === 0 ? "Hovedfagområde" : "Ekstra fagområde"}</span>
+          </div>
+          <p style={{ margin: 0 }}>{reason}</p>
+        </div>
+      ))}
+    </ReasonBox>
+  );
+}
+
+/** Begrunnelse i en tabellcelle. Boksen er like høy som resten av raden og toner ut nederst til «Vis mer» åpner den. Cellen må ha position: relative, og siden må ha stilene for .reason-toggle og .reason-spacer. */
+export function ReasonBox({ children }: { children: React.ReactNode }) {
   const [mode, setMode] = useState<"collapsed" | "expanding" | "expanded" | "collapsing">("collapsed");
   const [spacerHeight, setSpacerHeight] = useState<number | undefined>(undefined);
   const [canExpand, setCanExpand] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const collapsedHeight = useRef(0);
-  const items = row[6]
-    .split("; ")
-    .map((entry, index) => ({ entry, index, reason: migratedReasons[`${row[2]}|${entry}`] }))
-    .filter((item): item is { entry: string; index: number; reason: string } => Boolean(item.reason));
   const padding = 10;
   const buttonSpace = 28;
   const open = mode === "expanding" || mode === "expanded";
@@ -5269,7 +5540,6 @@ function PlacementReasons({ row }: { row: Row }) {
     }, 450);
   };
 
-  if (items.length === 0) return <div style={{ color: "var(--bi-color-neutral-text-secondary)" }}>{row[7]}</div>;
   const collapsed = mode === "collapsed";
   return (
     <>
@@ -5289,15 +5559,7 @@ function PlacementReasons({ row }: { row: Row }) {
         }}
       >
         <div ref={contentRef} style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 8, overflowWrap: "anywhere" }}>
-          {items.map(({ entry, index, reason }) => (
-            <div key={entry} style={{ display: "grid", gap: 2, paddingTop: index === 0 ? 0 : 8, borderTop: index === 0 ? undefined : "1px solid var(--bi-color-neutral-stroke-subtle)" }}>
-              <div style={{ fontWeight: 600 }}>
-                {entry.replace(" › ", " › \u200b")}
-                <span style={{ marginLeft: 6, fontWeight: 400, whiteSpace: "nowrap", color: "var(--bi-color-neutral-text-secondary)" }}>{index === 0 ? "Hovedfagområde" : "Ekstra fagområde"}</span>
-              </div>
-              <p style={{ margin: 0 }}>{reason}</p>
-            </div>
-          ))}
+          {children}
         </div>
         {canExpand && (
           <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 72, background: "linear-gradient(to bottom, transparent, var(--bi-color-primary-background) 75%)", pointerEvents: "none", opacity: collapsed ? 1 : 0, transition: "opacity 0.25s ease" }} />
@@ -5651,7 +5913,7 @@ function FagomraderPage() {
               {visibleRows.map((row, index) => {
                 const [, statuses, title, level, previous, , subcategories, , , industry] = row;
                 return (
-                  <tr key={`${title}-${index}`} style={{ borderBottom: "1px solid var(--bi-color-neutral-stroke-subtle)" }}>
+                  <tr key={`${title}-${index}`} style={{ borderBottom: "1px solid var(--bi-color-primary-stroke-subtle)" }}>
                     <td style={cell}>
                       <div style={{ marginBottom: 2, color: "var(--bi-primary-60)", fontSize: "0.8125rem", fontWeight: 700 }}>{level}</div>
                       {title}
@@ -5663,8 +5925,8 @@ function FagomraderPage() {
                               display: "inline-block",
                               padding: "1px 8px",
                               borderRadius: 10,
-                              background: "var(--bi-color-neutral-surface)",
-                              border: "1px solid var(--bi-color-neutral-stroke)",
+                              background: "var(--bi-color-primary-background)",
+                              border: "1px solid var(--bi-color-primary-stroke)",
                               color: "var(--bi-color-neutral-text)",
                               fontSize: "0.8125rem",
                             }}
@@ -5759,7 +6021,7 @@ function PageSwitch({ view, onChange }: { view: PageView; onChange: (view: PageV
     tabRefs.current[next.id]?.focus();
   };
   return (
-    <header style={{ background: "var(--bi-basic-white)", borderBottom: "1px solid var(--bi-color-neutral-stroke-subtle)" }}>
+    <header style={{ background: "var(--bi-basic-white)", borderBottom: "1px solid var(--bi-color-primary-stroke-subtle)" }}>
       <style>{`
         .page-switch-tab:focus-visible { outline: 2px solid var(--bi-color-primary-stroke-accent); outline-offset: 2px; }
         @media (prefers-reduced-motion: reduce) { .page-switch-chip { transition: none !important; } }

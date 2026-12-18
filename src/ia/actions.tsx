@@ -1,28 +1,21 @@
 import { Fragment, type ReactNode } from "react";
 import { filters, studieformer } from "./data";
 import { videreutdanningAxes } from "./today";
-import { BUILD_STEPS, BuildContext, StructureBuild } from "./structureBuild";
-import { ArrowRight, Breadcrumb, Caption, Code, Panel, Paragraphs, Tag, accent, ink, line, mono, muted } from "./ui";
+import { ArrowRight, Breadcrumb, Caption, Code, Panel, Paragraphs, Tag, TextThenWide, accent, ink, line, mono, muted } from "./ui";
 
-/** Oppsettet for alle slidene i «Hva bør gjøres?»: forklaringen, strukturbildet bygd fram til sliden sitt trinn, og sliden sin egen illustrasjon under. */
+/** Oppsettet for alle slidene i «Hva bør gjøres?»: forklaringen, og under den sliden sin egen illustrasjon av tiltaket. I PPT-visningen vises illustrasjonen med en gang (data-ppt-static). */
 function ActionLayout({ text, children, narrow = false }: { text: string[]; children?: ReactNode; narrow?: boolean }) {
   return (
     <div style={{ display: "grid", gap: 16, maxWidth: 1200 }}>
-      {/* Side om side når det er plass, som i PPT-visningen, ellers teksten over bildet. */}
-      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: "14px 28px" }}>
-        <div style={{ flex: "1 1 300px", maxWidth: 820, display: "grid", gap: 10 }}>
-          <Paragraphs items={text} />
-        </div>
-        <div style={{ flex: "3 1 520px", maxWidth: 820 }}>
-          <StructureBuild />
-        </div>
+      <div style={{ display: "grid", gap: 10, maxWidth: 820 }}>
+        <Paragraphs items={text} />
       </div>
-      {children && <div style={{ display: "grid", gap: 10, maxWidth: narrow ? 560 : undefined }}>{children}</div>}
+      {children && <div data-ppt-static style={{ display: "grid", gap: 10, maxWidth: narrow ? 720 : undefined }}>{children}</div>}
     </div>
   );
 }
 
-const formColor = ["#0b4db4", "#475e75", "#6196f4"];
+const formColor = ["#0b4db4", "var(--bi-primary-80)", "#6196f4"];
 
 /** Treet fra den siste versjonen: studieform, så studienivå, med eksempler på programmer under hvert nivå. */
 function TreeSlide() {
@@ -31,38 +24,53 @@ function TreeSlide() {
       text={[
         "Første valg er studieform: heltid, deltid eller nettstudier. Det er det valget som i praksis avgjør hvordan man søker, finansierer og gjennomfører studiet, og det utelukker de andre. Så følger nivået, og under hvert nivå ligger programmene, med et eksempel i diagrammet.",
         "Hver studieform har nivåene som hører til den: heltid har årsstudium, bachelor, master og Ph.D., deltid har kurs på bachelor- og masternivå, grader og kurs for bedrifter, og nettstudier har årsstudium, kurs og bachelor. Siviløkonom er en bachelor på 300 stp., og majors ligger i masteren.",
-        "Studere heltid, deltid og nettstudier på BI er artikkelsider som forklarer hva formen betyr, uten å være en egen studieform.",
+        "Hva det betyr å studere på heltid, deltid eller nett, forklares på oversiktssiden for hver studieform. Det blir ingen egne artikkelsider.",
       ]}
     />
   );
 }
 
-const cards = [
-  { kicker: "Master", meta: "120 stp.", name: "Finance" },
-  { kicker: "Bachelor + Master", meta: "300 stp.", name: "Siviløkonom" },
-  { kicker: "Ph.D.", meta: "240 stp.", name: "Regnskap" },
-  { kicker: "Årsstudium", meta: "60 stp.", name: "Markedsøkonomi" },
-  { kicker: "Nettstudier – Bachelor", meta: "180 stp.", name: "Markedsføringsledelse" },
-  { kicker: "Kurs på masternivå", meta: "15 stp.", name: "Global økonomi" },
+/** Ekte eksempler fra programlisten: merkelappen og navnet i dag og i forslaget. */
+const labelExamples: { now: [string, string]; next: [string, string] }[] = [
+  { now: ["Videreutdanning · 90 stp", "Executive MBA"], next: ["Master · 90 stp", "Executive MBA"] },
+  { now: ["Videreutdanning · 30 stp", "Teamledelse"], next: ["Kurs på masternivå · 30 stp", "Teamledelse"] },
+  { now: ["Videreutdanning · 15 stp", "Prosjektledelse"], next: ["Nettstudier – Kurs på bachelornivå · 15 stp", "Nettstudier – Prosjektledelse"] },
+  { now: ["Master · 120 stp", "Major in Finance"], next: ["Major · 120 stp", "Master in Business – Major in Finance"] },
+  { now: ["Bachelor · 300 stp", "Siviløkonom (Bachelor + Master)"], next: ["Bachelor + Master · 300 stp", "Siviløkonom (bachelor + master)"] },
 ];
+
+/** Merkelappen over navnet, slik den står på bi.no: tilbudstypen i blått og studiepoengene mindre og grå. */
+function LabelCard({ label, name, highlight = false }: { label: string; name: string; highlight?: boolean }) {
+  const [kind, credits] = label.split(" · ");
+  return (
+    <div style={{ display: "grid", gap: 2, padding: "8px 12px", borderRadius: "var(--bi-radius-medium)", background: "var(--bi-basic-white)", border: highlight ? "1.5px solid var(--bi-color-primary-stroke-strong)" : line }}>
+      <span style={{ fontSize: "0.8125rem", fontWeight: 700, color: "var(--bi-primary-60)" }}>
+        {kind}
+        {credits && <span style={{ fontWeight: 400, color: muted }}> · {credits}</span>}
+      </span>
+      <strong style={{ fontSize: "1.0625rem", fontFamily: "var(--bi-font-family-brand)", fontWeight: 400, color: ink }}>{name}</strong>
+    </div>
+  );
+}
 
 function LabelSlide() {
   return (
-    <ActionLayout narrow
+    <ActionLayout
       text={[
         "Hvert tilbud får en merkelapp over navnet med tilbudstype og studiepoeng, etter samme regel overalt. Ph.D. får «Ph.D.», nettstudier får «Nettstudier –» foran, og Siviløkonom får «Bachelor + Master» fordi det er to nivåer i ett løp.",
-        "Merkelappen er det som lar en liste skille tilbud som ellers ser like ut. Den erstatter «Executive», som ikke skiller bachelor og master, og gir majors og Siviløkonom en kategori de mangler i dag, med én regel som gjelder alle.",
+        "Merkelappen er det som lar en liste skille tilbud som ellers ser like ut. Den erstatter «Videreutdanning», som ikke skiller bachelor og master, og gir majors og Siviløkonom en kategori de mangler i dag, med én regel som gjelder alle.",
       ]}
     >
-      <Caption>Slik leser et kort i en liste</Caption>
-      <div style={{ display: "grid", gap: 6 }}>
-        {cards.map(({ kicker, meta, name }) => (
-          <div key={name} style={{ display: "grid", gap: 1, padding: "6px 10px", background: "var(--bi-basic-white)", border: line, borderRadius: 5 }}>
-            <span style={{ fontSize: "0.6875rem", color: accent, fontWeight: 700 }}>
-              {kicker} <span style={{ color: muted, fontWeight: 400 }}>· {meta}</span>
-            </span>
-            <strong style={{ fontSize: "0.875rem" }}>{name}</strong>
-          </div>
+      <div data-ppt-static style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 28px minmax(0, 1fr)", gap: "8px 12px", alignItems: "center" }}>
+        <Caption>I dag</Caption>
+        <span />
+        <Caption>I forslaget</Caption>
+        {labelExamples.map(({ now, next }) => (
+          <Fragment key={next[1]}>
+            <LabelCard label={now[0]} name={now[1]} />
+            <ArrowRight size={20} />
+            <LabelCard label={next[0]} name={next[1]} highlight />
+          </Fragment>
         ))}
       </div>
     </ActionLayout>
@@ -100,9 +108,9 @@ function OnlineSlide() {
 function DeltidSlide() {
   const cards = [
     { title: "Kurs på bachelornivå", text: "Alle bachelorkurs på deltid", color: accent },
-    { title: "Kurs på masternivå", text: "Alle masterkurs, 30 og 15 stp.", color: "#475e75" },
+    { title: "Kurs på masternivå", text: "Alle masterkurs, 30 og 15 stp.", color: "var(--bi-primary-80)" },
     { title: "Grader", text: "Mastergrader og bachelorgrader på deltid", color: "#6196f4" },
-    { title: "Kurs for bedrifter", text: "Tilpasset sektoren, med bransje som filter", color: "#9fb0c2" },
+    { title: "Kurs for bedrifter", text: "Tilpasset sektoren, med bransje som filter", color: "var(--bi-primary-20)" },
   ];
   return (
     <ActionLayout narrow
@@ -120,10 +128,12 @@ function DeltidSlide() {
           </div>
         ))}
       </div>
-      <div style={{ display: "grid", gap: 2, padding: "8px 10px", borderRadius: 6, border: `1.5px solid ${accent}`, background: "var(--bi-primary-5)" }}>
-        <Tag color={accent} solid>
-          Ny app
-        </Tag>
+      <div style={{ display: "grid", gap: 2, padding: "8px 10px", borderRadius: "var(--bi-radius-medium)", border: `1.5px solid ${accent}`, background: "var(--bi-primary-5)" }}>
+        <span>
+          <Tag color={accent} solid>
+            Ny app
+          </Tag>
+        </span>
         <strong style={{ fontSize: "0.8125rem" }}>Management – Bygg din egen grad</strong>
         <span style={{ fontSize: "0.75rem", color: muted }}>Master · 90 stp. og Bachelor · 180 stp.</span>
       </div>
@@ -131,15 +141,42 @@ function DeltidSlide() {
   );
 }
 
+/** Sidene som lenker til kurset Teamledelse i forslaget, og stedet kurset selv ligger i treet. */
+const teamLinks = [
+  { kind: "Fagområde", name: "Ledelse og strategi", note: "Lister studier og kurs i faget fra heltid, deltid og nett" },
+  { kind: "Underkategori", name: "HR-ledelse og endringsledelse", note: "Smalere utvalg i samme fagområde" },
+  { kind: "Samleside", name: "Videreutdanning", note: "Samler kurs på masternivå og mastergrader på deltid" },
+];
+
 function AreaPagesSlide() {
   return (
     <ActionLayout
       text={[
         "Ved siden av treet ligger temasider og samlesider. De har ikke egne programmer, men lenker som leder direkte til programsidene, i posisjonen de har i strukturen. Hvert tilbud har dermed ett hjem i treet, og kan nås fra mange av disse sidene.",
-        "Videreutdanning er her en samleside, ikke et studienivå: den samler master og kurs på masternivå som ligger i Deltid. Det samme gjelder Campuser (Oslo, Bergen, Trondheim, Stavanger) og Studere på engelsk. Egne temasider som Studere markedsføring og Studere økonomi går inn i fagområdesidene, som får underkategorier.",
-        "Fagområdene er ni samlesider med underkategorier. De samler studier og kurs fra heltid, deltid og nett, og erstatter kampanjesidene som i dag ligger utenfor hierarkiet (301). Datavitenskap og analyse blir malen.",
+        "Videreutdanning er her en samleside, ikke et studienivå: den samler master og kurs på masternivå som ligger i Deltid. Det samme gjelder Campuser og Studere på engelsk. Egne temasider som Studere markedsføring og Studere økonomi går inn i fagområdesidene, som får underkategorier.",
       ]}
-    />
+    >
+      <div data-ppt-static style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 40px minmax(0, 1fr)", gap: "8px 12px", alignItems: "center" }}>
+        <Caption>Sider som lenker til kurset</Caption>
+        <span />
+        <Caption>Ett hjem i treet</Caption>
+        <div style={{ display: "grid", gap: 8 }}>
+          {teamLinks.map(({ kind, name, note }) => (
+            <div key={name} style={{ display: "grid", gap: 2, padding: "8px 12px", borderRadius: "var(--bi-radius-medium)", background: "var(--bi-basic-white)", border: line }}>
+              <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--bi-primary-60)" }}>{kind}</span>
+              <strong style={{ fontSize: "0.9375rem", color: ink }}>{name}</strong>
+              <span style={{ fontSize: "0.8125rem", color: muted }}>{note}</span>
+            </div>
+          ))}
+        </div>
+        <ArrowRight size={28} />
+        <div style={{ display: "grid", gap: 8, padding: "12px 14px", borderRadius: "var(--bi-radius-large)", background: "var(--bi-basic-white)", border: "1.5px solid var(--bi-color-primary-stroke-strong)" }}>
+          <Breadcrumb items={["Studier og kurs", "Deltid", "Kurs på masternivå"]} />
+          <LabelCard label="Kurs på masternivå · 30 stp" name="Teamledelse" />
+          <Code>/studier-og-kurs/deltid/kurs-pa-masterniva/teamledelse/</Code>
+        </div>
+      </div>
+    </ActionLayout>
   );
 }
 
@@ -162,7 +199,7 @@ function FiltersSlide() {
           </div>
         ))}
       </div>
-      <div style={{ display: "grid", gap: 4, padding: 8, border: `1.5px solid ${accent}`, borderRadius: 6, background: "var(--bi-primary-5)" }}>
+      <div style={{ display: "grid", gap: 4, padding: 8, border: `1.5px solid ${accent}`, borderRadius: "var(--bi-radius-medium)", background: "var(--bi-primary-5)" }}>
         <span style={{ fontSize: "0.75rem", color: muted }}>Skriv om dine ønsker og din erfaring, så hjelper vi deg</span>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 3 }}>
           {suggestions.map((suggestion) => (
@@ -197,7 +234,7 @@ function NamesSlide() {
           <div key={place} style={{ display: "grid", gap: 2 }}>
             <span style={{ fontSize: "0.75rem", fontWeight: 700, color: muted }}>{place}</span>
             <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 20px minmax(0, 1.3fr)", alignItems: "center", gap: 6, fontSize: "0.8125rem" }}>
-              <span style={{ padding: "2px 6px", borderRadius: 4, background: before === "Mangler" ? "var(--bi-neutral-10)" : "var(--bi-neutral-10)", color: before === "Mangler" ? "#475e75" : ink }}>{before}</span>
+              <span style={{ padding: "2px 6px", borderRadius: 4, background: before === "Mangler" ? "var(--bi-primary-0)" : "var(--bi-primary-0)", color: before === "Mangler" ? "var(--bi-primary-80)" : ink }}>{before}</span>
               <ArrowRight size={18} />
               <span style={{ padding: "2px 6px", borderRadius: 4, background: "var(--bi-primary-5)", fontWeight: 700 }}>{after}</span>
             </div>
@@ -226,7 +263,7 @@ function PathSlide() {
         <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
           <Tag color={accent}>Finans, økonomi og regnskap</Tag>
           <Tag color="#6196f4">Finans og investering</Tag>
-          <Tag color="#6b7a8a">Heltid</Tag>
+          <Tag color="var(--bi-primary-60)">Heltid</Tag>
         </div>
       </Panel>
       <Caption>Studieveien i finans</Caption>
@@ -268,7 +305,7 @@ function MenuSlide() {
             </div>
           ))}
           <div style={{ display: "grid", gap: 4, alignContent: "start" }}>
-            <div style={{ fontSize: "0.75rem", fontWeight: 700, letterSpacing: "0.04em", textTransform: "uppercase", color: "#6b7a8a", borderBottom: "2px dashed #6b7a8a", paddingBottom: 3 }}>Fagområder</div>
+            <div style={{ fontSize: "0.75rem", fontWeight: 700, letterSpacing: "0.04em", textTransform: "uppercase", color: "var(--bi-primary-60)", borderBottom: "2px dashed #6b7a8a", paddingBottom: 3 }}>Fagområder</div>
             <div style={{ fontSize: "0.8125rem" }}>Ni temasider</div>
             <div style={{ fontSize: "0.8125rem", color: muted, marginTop: 6 }}>Søknad og opptak</div>
             <div style={{ fontSize: "0.8125rem", color: muted }}>Stipender og scholarships</div>
@@ -297,7 +334,7 @@ function TechnicalSlide() {
         "En del av arbeidet endrer ingen adresser. Det er rettinger i brødsmuler, titler, H1, canonical og programdata som kan gjøres først, og som gir effekt på både søk og navigasjon.",
       ]}
     >
-      <div style={{ display: "grid", gap: 0, border: line, borderRadius: 8, overflow: "hidden", background: "var(--bi-basic-white)" }}>
+      <div style={{ display: "grid", gap: 0, border: line, borderRadius: "var(--bi-radius-large)", overflow: "hidden", background: "var(--bi-basic-white)" }}>
         {tasks.map(({ task, effect, note }, index) => (
           <div key={task} style={{ display: "grid", gridTemplateColumns: "minmax(0, 2fr) minmax(0, 0.8fr) minmax(0, 1.4fr)", gap: 12, padding: "8px 12px", alignItems: "start", borderTop: index ? line : undefined, fontSize: "0.875rem" }}>
             <strong>{task}</strong>
@@ -319,7 +356,7 @@ function ChoiceStepView({ n, step }: { n: number; step: ChoiceStep }) {
     <div style={{ display: "grid", gridTemplateColumns: "24px minmax(0, 1fr)", gap: 10, alignItems: "start" }}>
       <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 24, height: 24, borderRadius: "50%", background: step.repeat ? "var(--bi-color-warning-fill)" : "var(--bi-color-primary-fill)", color: step.repeat ? "var(--bi-color-warning-on-fill)" : "var(--bi-color-primary-on-fill)", fontSize: "0.75rem", fontWeight: 700 }}>{n}</span>
       <div style={{ display: "grid", gap: 6 }}>
-        <strong style={{ fontSize: "0.875rem", color: "var(--bi-color-neutral-text)" }}>{step.question}</strong>
+        <strong style={{ fontSize: "0.875rem", color: "var(--bi-color-primary-text)" }}>{step.question}</strong>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
           {step.options.map(({ label, chosen }) => (
             <span
@@ -328,9 +365,9 @@ function ChoiceStepView({ n, step }: { n: number; step: ChoiceStep }) {
                 padding: "3px 10px",
                 borderRadius: 999,
                 fontSize: "0.8125rem",
-                border: `1px solid ${chosen ? "var(--bi-color-primary-fill)" : step.repeat ? "var(--bi-color-warning-stroke-subtle)" : "var(--bi-color-neutral-stroke-subtle)"}`,
-                background: chosen ? "var(--bi-color-primary-fill)" : step.repeat ? "var(--bi-color-warning-surface)" : "var(--bi-color-neutral-surface-subtle)",
-                color: chosen ? "var(--bi-color-primary-on-fill)" : "var(--bi-color-neutral-text)",
+                border: `1px solid ${chosen ? "var(--bi-color-primary-fill)" : step.repeat ? "var(--bi-color-warning-stroke-subtle)" : "var(--bi-color-primary-stroke-subtle)"}`,
+                background: chosen ? "var(--bi-color-primary-fill)" : step.repeat ? "var(--bi-color-warning-surface)" : "var(--bi-color-primary-surface-subtle)",
+                color: chosen ? "var(--bi-color-primary-on-fill)" : "var(--bi-color-primary-text)",
                 fontWeight: chosen ? 700 : 400,
               }}
             >
@@ -354,17 +391,13 @@ function ChoicesMatterSlide() {
     { question: "Hva vil du ta på deltid?", options: [{ label: "Grader" }, { label: "Kurs på bachelornivå" }, { label: "Kurs på masternivå", chosen: true }, { label: "Kurs for bedrifter" }], note: "Bare det som finnes på deltid. Heltid og nett er borte." },
     { question: "Kurs på masternivå", options: [{ label: "Filtrer på fagområde, oppstart og omfang" }], note: "Listen viser bare deltidskurs på masternivå." },
   ];
-  const rules = [
-    { title: "Valgene utelukker hverandre", text: "Heltid, deltid og nett overlapper ikke, og det gjør heller ikke nivåene under dem." },
-    { title: "Et valg spørres ikke om igjen", text: "Studieformen følger med i brødsmulen, merkelappen og filtrene, så brukeren trenger ikke velge den på nytt." },
-    { title: "Neste steg passer valget", text: "Hvert steg viser bare det som finnes for det brukeren allerede har valgt." },
-  ];
-  const column = (title: string, steps: ChoiceStep[]) => (
-    <Panel style={{ display: "grid", gap: 14, alignContent: "start", background: "var(--bi-color-neutral-surface-subtle)" }}>
+  const column = (title: string, steps: ChoiceStep[], footer?: ReactNode) => (
+    <Panel style={{ display: "grid", gap: 14, alignContent: "start", background: "var(--bi-color-primary-surface-subtle)" }}>
       <Caption>{title}</Caption>
       {steps.map((step, index) => (
         <ChoiceStepView key={step.question} n={index + 1} step={step} />
       ))}
+      {footer}
     </Panel>
   );
   return (
@@ -378,14 +411,6 @@ function ChoicesMatterSlide() {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 12, alignItems: "start" }}>
           {column("I dag", today)}
           {column("I den nye strukturen", proposal)}
-        </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
-          {rules.map(({ title, text }) => (
-            <Panel key={title} style={{ display: "grid", gap: 4, background: "var(--bi-color-primary-surface)", borderColor: "var(--bi-color-primary-stroke-subtle)" }}>
-              <strong style={{ fontSize: "0.875rem", color: "var(--bi-color-primary-text-accent)" }}>{title}</strong>
-              <span style={{ fontSize: "0.8125rem", color: "var(--bi-color-neutral-text)" }}>{text}</span>
-            </Panel>
-          ))}
         </div>
       </div>
     </ActionLayout>
@@ -403,26 +428,26 @@ function LevelPagesSlide() {
     "Det lages ingen nye sider som /heltid/bachelorstudier/ eller /heltid/masterstudier/.",
     "Listene viser bare heltidsstudier, gruppert etter fagområde. Bryteren «Heltid | Deltid og nettstudier» og listen «i kombinasjon med jobb» flyttes til Deltid.",
     "Brødsmulen og BreadcrumbList viser Heltid, selv om adressen ikke gjør det.",
-    "Programsidene ligger fortsatt under /bachelorstudier/ og /masterstudier/.",
+    "Programsidene på heltid ligger fortsatt under /bachelorstudier/ og /masterstudier/. Gradene på deltid flyttes til /deltid/grader/.",
     "Heltid-siden /studier-og-kurs/heltid/ lenker til nivåsidene.",
   ];
   return (
     <ActionLayout
       text={[
         "Bachelorstudier, Masterstudier og Ph.D. finnes allerede, og de blir nivåsidene under Heltid. Adressene beholdes, mens innholdet, H1 og brødsmulen følger den nye strukturen.",
-        "Nivåsidene under Heltid ligger på første nivå under /studier-og-kurs/, slik de mørke boksene i strukturbildet viser. Bare Årsstudium får en ny adresse, /studier-og-kurs/arsstudium/, fordi det ikke finnes noen oversikt over årsstudiene i dag.",
+        "Nivåsidene under Heltid ligger på første nivå under /studier-og-kurs/. Bare Årsstudium får en ny adresse, /studier-og-kurs/arsstudium/, fordi det ikke finnes noen oversikt over årsstudiene i dag.",
       ]}
     >
       <div style={{ display: "grid", gap: 14 }}>
-        <div style={{ border: line, borderRadius: 8, overflow: "hidden", background: "var(--bi-color-neutral-surface-subtle)" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed", color: "var(--bi-color-neutral-text)" }}>
+        <div style={{ border: line, borderRadius: "var(--bi-radius-large)", overflow: "hidden", background: "var(--bi-color-primary-surface-subtle)" }}>
+          <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed", color: "var(--bi-color-primary-text)" }}>
             <colgroup>
               <col style={{ width: "16%" }} />
               <col style={{ width: "34%" }} />
               <col style={{ width: "34%" }} />
               <col style={{ width: "16%" }} />
             </colgroup>
-            <thead style={{ background: "var(--bi-color-neutral-surface)" }}>
+            <thead style={{ background: "var(--bi-color-primary-background)" }}>
               <tr>
                 {["Nivå", "Adresse", "Brødsmule og H1", "Adressen"].map((head) => (
                   <th key={head} scope="col" style={{ padding: "8px 12px", textAlign: "left", fontSize: "0.8125rem" }}>
@@ -445,7 +470,7 @@ function LevelPagesSlide() {
                     <strong style={{ fontSize: "0.8125rem" }}>{h1}</strong>
                   </td>
                   <td style={{ padding: "8px 12px", borderTop: line, verticalAlign: "top" }}>
-                    <Tag color={status === "Beholdes" ? accent : "#475e75"} solid={status === "Beholdes"}>
+                    <Tag color={status === "Beholdes" ? accent : "var(--bi-primary-80)"} solid={status === "Beholdes"}>
                       {status}
                     </Tag>
                   </td>
@@ -457,7 +482,7 @@ function LevelPagesSlide() {
         <Panel style={{ display: "grid", gap: 8, background: "var(--bi-color-primary-surface)", borderColor: "var(--bi-color-primary-stroke-subtle)" }}>
           <strong style={{ fontSize: "0.9375rem", color: "var(--bi-color-primary-text-accent)" }}>Dette gjøres</strong>
           {changes.map((item) => (
-            <div key={item} style={{ display: "grid", gridTemplateColumns: "14px minmax(0, 1fr)", gap: 8, fontSize: "0.8125rem", color: "var(--bi-color-neutral-text)" }}>
+            <div key={item} style={{ display: "grid", gridTemplateColumns: "14px minmax(0, 1fr)", gap: 8, fontSize: "0.8125rem", color: "var(--bi-color-primary-text)" }}>
               <span aria-hidden="true" style={{ marginTop: 6, width: 6, height: 6, borderRadius: "50%", background: "var(--bi-color-primary-fill)" }} />
               <span>{item}</span>
             </div>
@@ -474,7 +499,7 @@ const videreutdanningTargets: Record<string, { target: string; kind: string; not
   Bransje: { target: "Deltid › Kurs for bedrifter", kind: "Gren og filter", note: "Tilbud tilpasset en sektor samles her, med bransje som filter." },
   Nivå: { target: "Deltid › Kurs på bachelornivå, Kurs på masternivå og Grader på deltid", kind: "Gren", note: "Kurs på masternivå og mastergrader vises også på samlesiden Videreutdanning." },
   "Format og sted": { target: "Nettstudier, Deltid og filteret Sted", kind: "Gren og filter", note: "Nett er en egen studieform, Oslo blir filter, og kurs på deltid er hele Deltid." },
-  "Informasjon og hjelp": { target: "Deltid › Studere deltid på BI", kind: "Artikkelside", note: "Det som er felles for deltid, samles på ett sted i stedet for å stå blant fagsidene." },
+  "Informasjon og hjelp": { target: "Oversiktssiden Deltid og Søknad og opptak", kind: "Slås sammen", note: "Det som er felles for deltid, står på oversiktssiden Deltid. Finansiering og veiledning går til Søknad og opptak." },
 };
 
 function VidereutdanningRestructureSlide() {
@@ -483,7 +508,7 @@ function VidereutdanningRestructureSlide() {
     <ActionLayout
       text={[
         `I dag har Videreutdanning ${total} sider på nivå to, ordnet etter fem prinsipper: fag, bransje, nivå, format og sted, og informasjon. Den som leter etter et fag, må velge mellom «Finans og økonomi», «Masternivå», «Nettstudier» og «Oslo» i samme liste, og alle fire kan inneholde samme kurs.`,
-        "I forslaget får hvert prinsipp ett sted. Nivå blir grener under Deltid, fag blir fagområder, bransje og sted blir filtre, nett blir en egen studieform, og informasjonen samles i én artikkelside. Igjen står Videreutdanning som en samleside med bare kurs på masternivå og mastergrader på deltid.",
+        "I forslaget får hvert prinsipp ett sted. Nivå blir grener under Deltid, fag blir fagområder, bransje og sted blir filtre, nett blir en egen studieform, og informasjonen går til oversiktssiden Deltid og til Søknad og opptak. Igjen står Videreutdanning som en samleside med bare kurs på masternivå og mastergrader på deltid.",
       ]}
     >
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.25fr) auto minmax(0, 1fr)", gap: "8px 12px", alignItems: "center" }}>
@@ -536,6 +561,205 @@ function VidereutdanningRestructureSlide() {
   );
 }
 
+/** Begrepene i forslaget: hva hvert ord betyr, hvor det brukes, og hvor sidene på bi.no bruker det annerledes i dag. */
+const terms: { term: string; forms: string; meaning: string; cleanup: string }[] = [
+  { term: "Grad", forms: "Alle", meaning: "Bachelor, master eller ph.d. man søker opptak til.", cleanup: "EMBA og Energy merket «Videreutdanning». BiM og MoM mangler merkelapp." },
+  { term: "Årsstudium", forms: "Heltid, nett", meaning: "60 stp, som første år av en bachelor. Kan tas alene.", cleanup: "Heter «Årsenhet» i H1, merkelapp og adresse." },
+  { term: "Fordypning", forms: "Heltid", meaning: "Valg inne i graden. Kan ikke søkes alene.", cleanup: "8 retninger i BBA og MKT heter «spesialisering»." },
+  { term: "Major", forms: "Heltid", meaning: "Retning i Master in Business man søker opptak til.", cleanup: "Titlene blander «Major in» og «Major i»." },
+  { term: "Spesialisering", forms: "Deltid, nett", meaning: "Kurs man setter sammen for en grad eller et krav, som ARF.", cleanup: "MoM-spesialiseringene ligger spredt. To ARF-sider." },
+  { term: "Kurs på bachelor- og masternivå", forms: "Deltid, nett", meaning: "Kurs som søkes alene.", cleanup: "Interne mappenavn, merket «Videreutdanning». 12 heter «fordypning»." },
+  { term: "Kurs for bedrifter", forms: "Deltid", meaning: "Kurs for én organisasjon eller bransje.", cleanup: "Ligger i tre ulike mapper." },
+];
+
+function TermsSlide() {
+  const cell = { padding: "6px 10px", borderTop: line, textAlign: "left", verticalAlign: "top" } as const;
+  const head = { ...cell, borderTop: "none", fontSize: "0.75rem", fontWeight: 700, color: muted } as const;
+  return (
+    <TextThenWide
+      text={[
+        "Samme ord betyr i dag forskjellige ting: «fordypning» er både et kurs som søkes alene og et valg inne i en bachelor. Forslaget gir hvert begrep én betydning, ut fra hva man søker på og hva man får, og merkelappen, H1 og tittelen bruker det.",
+      ]}
+    >
+      <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.8125rem", color: ink }}>
+        <thead>
+          <tr>
+            <th scope="col" style={{ ...head, width: "24%" }}>Begrep</th>
+            <th scope="col" style={{ ...head, width: "36%" }}>Betyr</th>
+            <th scope="col" style={head}>Må ryddes på bi.no</th>
+          </tr>
+        </thead>
+        <tbody>
+          {terms.map(({ term, forms, meaning, cleanup }) => (
+            <tr key={term}>
+              <th scope="row" style={{ ...cell, fontWeight: 400 }}>
+                <strong style={{ color: accent }}>{term}</strong>
+                <span style={{ color: muted }}> · {forms}</span>
+              </th>
+              <td style={cell}>{meaning}</td>
+              <td style={cell}>{cleanup}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </TextThenWide>
+  );
+}
+
+/** Eksempler på hvordan delene av en grad får navn, merkelapp og plass i forslaget. */
+type PartName = { h1: string; label: string; place: string };
+const partExamples: { kind: string; now: PartName; next: PartName }[] = [
+  {
+    kind: "Spesialisering",
+    now: { h1: "Sikkerhetsledelse", label: "Ingen merkelapp", place: "Masterstudier, som en egen master" },
+    next: { h1: "Master of Management – Sikkerhetsledelse", label: "Spesialisering · 90 stp", place: "Deltid › Grader og spesialiseringer › Master of Management" },
+  },
+
+  {
+    kind: "Spesialisering",
+    now: { h1: "Vil du bli statsautorisert regnskapsfører?", label: "«Nettkurs» i tittelen", place: "Under heltidsbacheloren i økonomi og administrasjon" },
+    next: { h1: "Nettstudier – Bli statsautorisert regnskapsfører (ARF)", label: "Nettstudier – Spesialisering · 45 stp", place: "Nettstudier › Bachelor › Økonomi og administrasjon" },
+  },
+  {
+    kind: "Major",
+    now: { h1: "Major in Finance", label: "Master · 120 stp", place: "Masterstudier › Business. Tittelen sier «Major i Finance»" },
+    next: { h1: "Master in Business – Major in Finance", label: "Major · 120 stp", place: "Heltid › Master › Master in Business" },
+  },
+  {
+    kind: "Fordypning",
+    now: { h1: "Finans", label: "Samme H1 som Bachelor i finans. Kalles «spesialisering»", place: "Bachelorstudier › Business Administration" },
+    next: { h1: "Business Administration – Finans", label: "Fordypning", place: "Bare på siden for BBA, ikke i listene" },
+  },
+  {
+    kind: "Kurs",
+    now: { h1: "Ledelse og endring", label: "Videreutdanning · 30 stp", place: "Mappen /kurs/fordypning/" },
+    next: { h1: "Ledelse og endring", label: "Kurs på bachelornivå · 30 stp", place: "Deltid › Kurs på bachelornivå" },
+  },
+];
+
+function PartsSlide() {
+  const cell = { padding: "6px 10px", borderTop: line, textAlign: "left", verticalAlign: "top" } as const;
+  const head = { ...cell, borderTop: "none", fontSize: "0.75rem", fontWeight: 700, color: muted } as const;
+  const name = ({ h1, label, place }: PartName, changed: boolean) => (
+    <div style={{ display: "grid", gap: 2 }}>
+      <strong style={{ color: ink }}>{h1}</strong>
+      <span style={{ fontSize: "0.75rem", color: muted }}>
+        <span style={changed ? { color: accent, fontWeight: 700 } : undefined}>{label}</span> · {place}
+      </span>
+    </div>
+  );
+  return (
+    <TextThenWide
+      text={[
+        "Delene av en grad får gradens navn først, så man ser hva man får og hvor de hører til, også i søk. Merkelappen sier hva slags del det er, og siden ligger under graden i strukturen. Kurs som søkes alene, heter kurs, selv om de ligger i en mappe som heter «fordypning».",
+      ]}
+    >
+      <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.8125rem", color: ink }}>
+        <thead>
+          <tr>
+            <th scope="col" style={{ ...head, width: "14%" }}>Type</th>
+            <th scope="col" style={{ ...head, width: "40%" }}>I dag</th>
+            <th scope="col" style={head}>Forslag</th>
+          </tr>
+        </thead>
+        <tbody>
+          {partExamples.map(({ kind, now, next }) => (
+            <tr key={next.h1}>
+              <th scope="row" style={{ ...cell, fontWeight: 700, color: accent }}>
+                {kind}
+              </th>
+              <td style={cell}>{name(now, false)}</td>
+              <td style={cell}>{name(next, true)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </TextThenWide>
+  );
+}
+
+/** Hva en produktside for nettstudier bør si, så den skiller seg fra deltidsversjonen. Faktaene er hentet fra bi.no der de finnes. */
+const onlineTopics: { topic: string; online: string; deltid: string }[] = [
+  { topic: "Undervisning", online: "Webinarer, videoer og oppgaveløsning", deltid: "Samlinger over hele dager, med forelesninger, gruppearbeid og diskusjon" },
+  { topic: "Når", online: "Webinarer normalt kl. 17–21, mandag til torsdag", deltid: "Datoene for samlingene" },
+  { topic: "Hvor", online: "Hjemmefra, uten fast undervisning på campus", deltid: "Hvilken campus samlingene er på" },
+  { topic: "Mellom undervisningen", online: "Selvstendig arbeid og digitale verktøy for samarbeid med medstudenter", deltid: "Oppgaver mellom samlingene, gjerne fra egen arbeidsplass" },
+  { topic: "Arbeidsmengde", online: "Ofte 10–20 timer i uken på deltid, eller hele året på heltid", deltid: "Ofte 15–20 timer i uken, ved siden av jobb" },
+  { topic: "Eksamen", online: "Eksamen i nærheten av der man bor. Bor man i Nord-Norge, kan den for eksempel tas i Alta", deltid: "Eksamensform, og hvilken campus den tas på" },
+  { topic: "Grad og diplom", online: "Samme grad som på campus. Diplomet viser ikke at studiet eller kurset er tatt på nett", deltid: "Samme grad og samme diplom" },
+  { topic: "Oppstart og frister", online: "Fristene for nett, som varierer mellom kurs, årsstudier og bachelor", deltid: "Høst og vår, med opptak gjennom året" },
+];
+
+function OnlinePagesSlide() {
+  const cell = { padding: "6px 10px", borderTop: line, textAlign: "left", verticalAlign: "top" } as const;
+  const head = { ...cell, borderTop: "none", fontSize: "0.75rem", fontWeight: 700, color: muted } as const;
+  return (
+    <TextThenWide
+      text={[
+        "Fagbeskrivelsen kan være lik, men det som skiller nett fra deltid, må stå øverst på siden. Det er det brukeren trenger for å velge, og det som gjør at de to sidene svarer på hvert sitt søk i stedet for å konkurrere. Begge sier også det som er likt: samme faglige kvalitet, samme studieavgift og de samme mulighetene for valgfag, internship og utveksling.",
+      ]}
+    >
+      <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.8125rem", color: ink }}>
+        <thead>
+          <tr>
+            <th scope="col" style={{ ...head, width: "18%" }}>Skriv om</th>
+            <th scope="col" style={{ ...head, width: "44%" }}>Nettstudier</th>
+            <th scope="col" style={head}>Deltid på campus</th>
+          </tr>
+        </thead>
+        <tbody>
+          {onlineTopics.map(({ topic, online, deltid }) => (
+            <tr key={topic}>
+              <th scope="row" style={{ ...cell, fontWeight: 700, color: accent }}>
+                {topic}
+              </th>
+              <td style={cell}>{online}</td>
+              <td style={cell}>{deltid}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div data-ppt-hide style={{ fontSize: "0.75rem", color: muted }}>Kilde: bi.no, sidene om nettbasert gjennomføring av bachelorene i økonomi og administrasjon og markedsføring, Bachelor in Management og Nettstudier. Eksamenslokalene er ikke beskrevet på disse sidene.</div>
+    </TextThenWide>
+  );
+}
+
+/** Det en nettstudent lurer på før de søker, men som ikke står på bi.no i dag. BI har stort sett ikke egne sider for nettstudier. */
+const onlineGaps: { topic: string; text: string }[] = [
+  { topic: "En vanlig studieuke", text: "Webinarer, videoer, oppgaver og frister, satt opp som en uke i kalenderen." },
+  { topic: "Opptak av webinarer", text: "Om undervisningen kan ses senere, for den som ikke rekker kl. 17." },
+  { topic: "Eksamenssteder", text: "Hvilke steder eksamen kan tas, som Alta, og hvordan man velger sted." },
+  { topic: "Oppmøte", text: "Om noe krever at man møter opp, og i så fall hvor ofte og hvor." },
+  { topic: "Utstyr og verktøy", text: "Hva man trenger av PC, nett, kamera og mikrofon, og hvilke programmer som brukes." },
+  { topic: "Hjelp underveis", text: "Hvem man spør om fag og om praktiske ting, og hvor raskt man får svar." },
+  { topic: "Studiefellesskap", text: "Studiegrupper, og hvordan man blir kjent med medstudenter på nett." },
+  { topic: "Studere fra utlandet", text: "Om man kan følge undervisningen og ta eksamen fra et annet land." },
+  { topic: "Lån og stipend", text: "Vilkårene i Lånekassen når man studerer på nett, på heltid eller deltid." },
+  { topic: "Erfaringer fra nettstudenter", text: "Hvordan det er å kombinere studiene med jobb og familie." },
+];
+
+function OnlineGapsSlide() {
+  return (
+    <TextThenWide
+      text={[
+        "BI har stort sett ikke egne sider for nettstudier. Nettvarianten står som en setning eller et avsnitt på siden for campusstudiet. Derfor mangler mye av det en nettstudent lurer på før de søker. Dette bør stå på produktsidene for nett, eller på oversiktssiden Nettstudier som alle sidene lenker til.",
+      ]}
+    >
+      <div data-ppt-static style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "10px 24px" }}>
+        {onlineGaps.map(({ topic, text }, index) => (
+          <div key={topic} style={{ display: "grid", gridTemplateColumns: "28px minmax(0, 1fr)", gap: 10, alignItems: "start", paddingTop: 10, borderTop: line }}>
+            <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 28, height: 28, borderRadius: "50%", background: "var(--bi-color-primary-surface)", color: accent, fontSize: "0.8125rem", fontWeight: 700 }}>{index + 1}</span>
+            <div style={{ display: "grid", gap: 2 }}>
+              <strong style={{ fontSize: "0.875rem", color: ink }}>{topic}</strong>
+              <span style={{ fontSize: "0.8125rem", color: muted }}>{text}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </TextThenWide>
+  );
+}
+
 const actionSlides: Record<number, () => React.ReactElement> = {
   1: TreeSlide,
   2: LabelSlide,
@@ -550,27 +774,13 @@ const actionSlides: Record<number, () => React.ReactElement> = {
   11: ChoicesMatterSlide,
   12: LevelPagesSlide,
   13: VidereutdanningRestructureSlide,
-};
-
-/** Hvilket trinn strukturbildet står på for hver slide, og hvilket det tones fra. Rekkefølgen følger slidene i seksjonen; slide 1 tones fra studieformene til nivåene. */
-const actionBuild: Record<number, { step: number; from?: number }> = {
-  11: { from: 1, step: 2 },
-  1: { from: 2, step: 3 },
-  12: { from: 3, step: 4 },
-  2: { from: 4, step: 5 },
-  3: { from: 5, step: 6 },
-  4: { from: 6, step: 7 },
-  13: { from: 7, step: 8 },
-  5: { from: 8, step: 9 },
-  6: { from: 9, step: 10 },
+  14: TermsSlide,
+  15: PartsSlide,
+  16: OnlinePagesSlide,
+  17: OnlineGapsSlide,
 };
 
 export function IaAction({ only }: { only: number }) {
   const Slide = actionSlides[only];
-  const build = actionBuild[only] ?? { step: BUILD_STEPS };
-  return (
-    <BuildContext.Provider value={build}>
-      <Slide />
-    </BuildContext.Provider>
-  );
+  return <Slide />;
 }

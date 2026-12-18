@@ -5,11 +5,11 @@ import { sectionCounts } from "./today";
 import { ArrowRight, Breadcrumb, Caption, Code, ImageWithText, Panel, Tag, TextThenWide, accent, ink, line, muted } from "./ui";
 
 export const changeStyle: Record<Change, { background: string; text: string; bar: string }> = {
-  "Samme sted": { background: "var(--bi-neutral-10)", text: "var(--bi-neutral-70)", bar: "#9fb0c2" },
+  "Samme sted": { background: "var(--bi-primary-0)", text: "var(--bi-primary-70)", bar: "var(--bi-primary-20)" },
   Rettes: { background: "var(--bi-primary-5)", text: "var(--bi-primary-80)", bar: "#9ec0f1" },
   Flyttes: { background: "var(--bi-primary-10)", text: "var(--bi-primary-80)", bar: "#6196f4" },
-  "Slås sammen": { background: "#e4e9ef", text: "#334a60", bar: "#6b7a8a" },
-  "Blir filter": { background: "var(--bi-primary-20)", text: "var(--bi-primary-90)", bar: "#475e75" },
+  "Slås sammen": { background: "var(--bi-primary-0)", text: "var(--bi-primary-90)", bar: "var(--bi-primary-60)" },
+  "Blir filter": { background: "var(--bi-primary-20)", text: "var(--bi-primary-90)", bar: "var(--bi-primary-80)" },
   "Ny side": { background: "#0b4db4", text: "#ffffff", bar: "#0b4db4" },
 };
 
@@ -19,7 +19,7 @@ export const primaryChange = (changes: Change[]): Change => changes.find((change
 function TreeLine({ depth = 0, label, note, tag, color, strong }: { depth?: number; label: string; note?: string; tag?: string; color?: string; strong?: boolean }) {
   return (
     <div style={{ display: "flex", alignItems: "baseline", flexWrap: "wrap", gap: 6, paddingLeft: depth * 16, fontSize: "0.8125rem", lineHeight: 1.5 }}>
-      {depth > 0 && <span style={{ color: "#9fb0c2" }}>└</span>}
+      {depth > 0 && <span style={{ color: "var(--bi-primary-20)" }}>└</span>}
       <span style={{ fontWeight: strong ? 700 : 400 }}>{label}</span>
       {note && <span style={{ color: muted, fontSize: "0.75rem" }}>{note}</span>}
       {tag && <Tag color={color}>{tag}</Tag>}
@@ -31,14 +31,13 @@ function TreeDiagramSlide() {
   return (
     <ImageWithText
       src={structureImage}
-      ratio={2000 / 1126}
+      ratio={2000 / 986}
       pageWidth={1100}
       stacked
       alt="Strukturforslaget: Studier og kurs deler seg i Heltid, Deltid og Nettstudier, med temasider og samlesider ved siden av"
       text={[
         "Hele strukturen på ett blikk. Første valg er studieform: heltid, deltid eller nettstudier. Under hver ligger nivåene, og under nivåene ligger programmene.",
         "Temasider og samlesider ligger ved siden av treet og lenker direkte til programsidene: videreutdanning, campuser, studere på engelsk og fagområdene med underkategorier. Temasidene for markedsføring og økonomi går inn i fagområdesidene.",
-        "Artikkelsidene «Studere heltid, deltid og nettstudier på BI» forklarer hva hver studieform betyr.",
       ]}
     />
   );
@@ -59,7 +58,7 @@ function StructureSlide() {
           <Caption>I dag: 424 sider under /studier-og-kurs/</Caption>
           <TreeLine label="Studier og kurs" strong />
           {before.map(({ path, count, flag }) => (
-            <TreeLine key={path} depth={1} label={path} note={`${count}`} tag={flag ? "mangler hjem" : undefined} color="#6b7a8a" />
+            <TreeLine key={path} depth={1} label={path} note={`${count}`} tag={flag ? "mangler hjem" : undefined} color="var(--bi-primary-60)" />
           ))}
         </Panel>
         <Panel style={{ display: "grid", gap: 2, border: `1.5px solid ${accent}`, alignContent: "start" }}>
@@ -70,15 +69,13 @@ function StructureSlide() {
           <TreeLine depth={2} label="Bachelor" note="/bachelorstudier/" />
           <TreeLine depth={2} label="Master" note="/masterstudier/, uten deltidsgradene" />
           <TreeLine depth={2} label="Ph.D." note="/phd/" />
-          <TreeLine depth={2} label="Studere heltid på BI" tag={added.tag} color={added.color} />
           <TreeLine depth={1} label="Deltid" note="/deltid/" tag={added.tag} color={added.color} strong />
           <TreeLine depth={2} label="Kurs på bachelornivå" note="94 kurs" />
           <TreeLine depth={2} label="Kurs på masternivå" note="66 kurs" />
           <TreeLine depth={2} label="Grader på deltid" note="+ Bygg din egen grad" />
           <TreeLine depth={2} label="Kurs for bedrifter" note="26 + 21 bransjeprogram + 4" />
-          <TreeLine depth={2} label="Studere deltid på BI" note="9" />
           <TreeLine depth={1} label="Nettstudier" note="/nettstudier/ · egne produktsider" strong />
-          <TreeLine depth={1} label="Fagområder" note="9 nye + 4 flyttet · på tvers" tag="stiplet vei inn" color="#6b7a8a" strong />
+          <TreeLine depth={1} label="Fagområder" note="9 nye + 4 flyttet · på tvers" tag="stiplet vei inn" color="var(--bi-primary-60)" strong />
           <TreeLine depth={1} label="Søknad og opptak, Stipender og andre støttesider" note="40" />
         </Panel>
       </div>
@@ -100,11 +97,11 @@ function ProgramPagesSlide() {
   return (
     <TextThenWide
       text={[
-        `Av ${total} sider og grupper av sider i de tre studieformene blir ${staying} liggende der de er, de fleste med rettet H1, tittel og brødsmule. ${moving} får ny plass i treet, slås sammen eller blir filter, og ${created} er nye (oversikter, informasjonssider og produktsider). Tabellen under viser hver enkelt.`,
+        `Av ${total} sider og grupper av sider i de tre studieformene blir ${staying} liggende der de er, de fleste med rettet H1, tittel og brødsmule. ${moving} får ny plass i treet, slås sammen eller blir filter, og ${created} er nye (oversikter og produktsider). Tabellen under viser hver enkelt.`,
         "Heltid er nesten uendret. Det store arbeidet ligger i Deltid, der kurs og grader får plass i treet, og i Nettstudier, der hver grad får en egen produktside. De fleste adressene beholdes, mens brødsmulen viser den nye plassen.",
       ]}
     >
-      <div style={{ display: "grid", gap: 10, padding: 14, background: "var(--bi-basic-white)", border: line, borderRadius: 8 }}>
+      <div style={{ display: "grid", gap: 10, padding: 14, background: "var(--bi-basic-white)", border: line, borderRadius: "var(--bi-radius-large)" }}>
         {stats.map(({ group, total: count, counts }) => (
           <div key={group} style={{ display: "grid", gridTemplateColumns: "100px minmax(0, 1fr) 40px", alignItems: "center", gap: 10 }}>
             <strong style={{ fontSize: "0.875rem" }}>{group}</strong>
@@ -131,7 +128,7 @@ function ProgramPagesSlide() {
 
 function FinanceExampleSlide() {
   const groups = [
-    { level: "Heltid", items: ["Bachelor i finans", "Bachelor in Business Administration (BBA)", "Siviløkonom (bachelor + master)", "Master in Finance", "Master in Quantitative Finance", "Master i bærekraft og finans", "Major in Finance (Master in Business)", "Ph.D. i finans, regnskap og samfunnsøkonomi"] },
+    { level: "Heltid", items: ["Bachelor i finans", "Bachelor in Business Administration (BBA)", "Siviløkonom (bachelor + master)", "Master in Finance", "Master in Quantitative Finance", "Master i bærekraft og finans", "Master in Business – Major in Finance", "Ph.D. i finans, regnskap og samfunnsøkonomi"] },
     { level: "Deltid", items: ["Finans og økonomi (fagside)", "Kurs på bachelornivå: Finansiell analyse og verdsettelse, Finansiell styring m.fl.", "Kurs på masternivå: Finansiell strategi"] },
     { level: "Nettstudier", items: ["Nettstudier – Økonomi og administrasjon", "Årsstudium i bedriftsøkonomi"] },
     { level: "Artikler og bedrift", items: ["Hvorfor studere økonomi ved BI?", "Kurs for bedrifter: Finans", "Bransjeprogram for finansnæringen"] },
@@ -157,7 +154,7 @@ function FinanceExampleSlide() {
             <div key={level} style={{ display: "grid", gap: 3, alignContent: "start" }}>
               <div style={{ fontSize: "0.75rem", fontWeight: 700, color: accent, borderBottom: `2px solid ${accent}`, paddingBottom: 2 }}>{level}</div>
               {items.map((item) => (
-                <div key={item} style={{ padding: "2px 6px", border: line, borderRadius: 4, background: "var(--bi-neutral-10)", fontSize: "0.8125rem" }}>
+                <div key={item} style={{ padding: "2px 6px", border: line, borderRadius: 4, background: "var(--bi-primary-0)", fontSize: "0.8125rem" }}>
                   {item}
                 </div>
               ))}
@@ -219,7 +216,7 @@ function ListSketchSlide() {
                   {area}
                 </div>
                 {items.map((item) => (
-                  <div key={item} style={{ padding: "2px 6px", border: line, borderRadius: 4, fontSize: "0.6875rem", background: "var(--bi-neutral-10)" }}>
+                  <div key={item} style={{ padding: "2px 6px", border: line, borderRadius: 4, fontSize: "0.6875rem", background: "var(--bi-primary-0)" }}>
                     {item}
                   </div>
                 ))}
@@ -242,7 +239,7 @@ function ListSketchSlide() {
               <div key={header} style={{ display: "grid", gap: 3, alignContent: "start" }}>
                 <div style={{ fontSize: "0.6875rem", fontWeight: 700, color: accent }}>{header}</div>
                 {items.map((item) => (
-                  <div key={item} style={{ padding: "2px 6px", border: line, borderRadius: 4, fontSize: "0.6875rem", background: "var(--bi-neutral-10)" }}>
+                  <div key={item} style={{ padding: "2px 6px", border: line, borderRadius: 4, fontSize: "0.6875rem", background: "var(--bi-primary-0)" }}>
                     {item}
                   </div>
                 ))}
@@ -275,8 +272,8 @@ function ProgramSketchSlide() {
               <Tag color={accent}>{areaNames.finans}</Tag>
               <Tag color="#6196f4">Finans og investering</Tag>
             </div>
-            <div style={{ height: 56, borderRadius: 6, background: "var(--bi-neutral-10)", display: "flex", alignItems: "center", paddingLeft: 10, fontSize: "0.8125rem", color: muted }}>Ingress</div>
-            <div style={{ display: "grid", gap: 4, padding: 10, borderRadius: 6, border: `1.5px solid ${accent}`, background: "var(--bi-primary-5)" }}>
+            <div style={{ height: 56, borderRadius: "var(--bi-radius-medium)", background: "var(--bi-primary-0)", display: "flex", alignItems: "center", paddingLeft: 10, fontSize: "0.8125rem", color: muted }}>Ingress</div>
+            <div style={{ display: "grid", gap: 4, padding: 10, borderRadius: "var(--bi-radius-medium)", border: `1.5px solid ${accent}`, background: "var(--bi-primary-5)" }}>
               <strong style={{ fontSize: "0.8125rem" }}>Studieveien i finans</strong>
               <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, fontSize: "0.8125rem" }}>
                 <span>Bachelor i finans</span>
@@ -286,12 +283,12 @@ function ProgramSketchSlide() {
                 <span>Ph.D. i finans</span>
               </div>
             </div>
-            <div style={{ display: "grid", gap: 4, padding: 10, borderRadius: 6, border: line }}>
+            <div style={{ display: "grid", gap: 4, padding: 10, borderRadius: "var(--bi-radius-medium)", border: line }}>
               <strong style={{ fontSize: "0.8125rem" }}>Major eller eget program?</strong>
               <span style={{ fontSize: "0.8125rem", color: muted }}>Major in Finance i Master in Business og Master in Finance har ulik bredde. Sammenlign dem her.</span>
             </div>
           </div>
-          <div style={{ display: "grid", gap: 6, alignContent: "start", padding: 10, borderRadius: 6, background: "var(--bi-neutral-10)" }}>
+          <div style={{ display: "grid", gap: 6, alignContent: "start", padding: 10, borderRadius: "var(--bi-radius-medium)", background: "var(--bi-primary-0)" }}>
             <strong style={{ fontSize: "0.8125rem" }}>På denne siden</strong>
             {sections.map((section) => (
               <span key={section} style={{ fontSize: "0.8125rem", color: accent }}>
@@ -303,8 +300,8 @@ function ProgramSketchSlide() {
         <div style={{ display: "grid", gap: 6 }}>
           <strong style={{ fontSize: "0.875rem" }}>Andre studier i Finans og investering</strong>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
-            {["Master in Quantitative Finance", "Master i bærekraft og finans", "Major in Finance (Master in Business)"].map((item) => (
-              <div key={item} style={{ padding: "8px 10px", borderRadius: 6, border: line, fontSize: "0.8125rem" }}>
+            {["Master in Quantitative Finance", "Master i bærekraft og finans", "Master in Business – Major in Finance"].map((item) => (
+              <div key={item} style={{ padding: "8px 10px", borderRadius: "var(--bi-radius-medium)", border: line, fontSize: "0.8125rem" }}>
                 {item}
               </div>
             ))}
@@ -318,10 +315,10 @@ function ProgramSketchSlide() {
 function AreaSketchSlide() {
   const subs: { name: string; items: { title: string; level: string }[] }[] = [
     { name: "Finans og investering", items: [{ title: "Master in Finance", level: "Heltid · Master" }, { title: "Bachelor i finans", level: "Heltid · Bachelor" }, { title: "Finansiell analyse og verdsettelse", level: "Deltid · Kurs" }] },
-    { name: "Regnskap og revisjon", items: [{ title: "Master i regnskap og revisjon", level: "Heltid · Master" }, { title: "Bli statsautorisert regnskapsfører (ARF)", level: "Deltid · Grad" }, { title: "Finansregnskap og regnskapsanalyse", level: "Deltid · Kurs" }] },
+    { name: "Regnskap og revisjon", items: [{ title: "Master i regnskap og revisjon", level: "Heltid · Master" }, { title: "Bli statsautorisert regnskapsfører (ARF)", level: "Nettstudier · Spesialisering" }, { title: "Finansregnskap og regnskapsanalyse", level: "Deltid · Kurs" }] },
     { name: "Bærekraftig finans", items: [{ title: "Master i bærekraft og finans", level: "Heltid · Master" }, { title: "Bærekraftig finans", level: "Deltid · Kurs" }] },
   ];
-  const levelColor = (level: string) => (level.startsWith("Heltid") ? accent : level.startsWith("Deltid") ? "#475e75" : "#6196f4");
+  const levelColor = (level: string) => (level.startsWith("Heltid") ? accent : level.startsWith("Deltid") ? "var(--bi-primary-80)" : "#6196f4");
   return (
     <TextThenWide
       text={[
@@ -358,16 +355,16 @@ function AreaSketchSlide() {
             ))}
           </div>
           <div style={{ display: "grid", gap: 10, alignContent: "start" }}>
-            <div style={{ display: "grid", gap: 4, padding: 10, borderRadius: 6, background: "var(--bi-neutral-10)" }}>
+            <div style={{ display: "grid", gap: 4, padding: 10, borderRadius: "var(--bi-radius-medium)", background: "var(--bi-primary-0)" }}>
               <strong style={{ fontSize: "0.8125rem" }}>Artikler</strong>
               <span style={{ fontSize: "0.8125rem", color: accent }}>Hvorfor studere økonomi ved BI?</span>
               <span style={{ fontSize: "0.8125rem", color: accent }}>Seks gode grunner til å ta videreutdanning i økonomi</span>
             </div>
-            <div style={{ display: "grid", gap: 4, padding: 10, borderRadius: 6, background: "var(--bi-neutral-10)" }}>
+            <div style={{ display: "grid", gap: 4, padding: 10, borderRadius: "var(--bi-radius-medium)", background: "var(--bi-primary-0)" }}>
               <strong style={{ fontSize: "0.8125rem" }}>For bedrifter</strong>
               <span style={{ fontSize: "0.8125rem", color: accent }}>Kurs for bedrifter: Finans</span>
             </div>
-            <div style={{ display: "grid", gap: 4, padding: 10, borderRadius: 6, background: "var(--bi-neutral-10)" }}>
+            <div style={{ display: "grid", gap: 4, padding: 10, borderRadius: "var(--bi-radius-medium)", background: "var(--bi-primary-0)" }}>
               <strong style={{ fontSize: "0.8125rem" }}>Eksperter og nettverk</strong>
               <span style={{ fontSize: "0.8125rem", color: accent }}>Institutt for finans</span>
             </div>
@@ -394,7 +391,7 @@ function NamingSlide() {
         "Sju regler gjør at samme tilbud heter og ser likt ut overalt, og at en ny side kan navngis uten å diskutere det på nytt. Reglene bygger på det som allerede er best på bi.no: Bachelor in Management har nivå og ett navn overalt.",
       ]}
     >
-      <div style={{ display: "grid", gap: 0, border: line, borderRadius: 8, overflow: "hidden", background: "var(--bi-basic-white)" }}>
+      <div style={{ display: "grid", gap: 0, border: line, borderRadius: "var(--bi-radius-large)", overflow: "hidden", background: "var(--bi-basic-white)" }}>
         {rules.map(({ element, rule, example }, index) => (
           <div key={element} style={{ display: "grid", gridTemplateColumns: "minmax(0, 0.6fr) minmax(0, 2fr) minmax(0, 1.8fr)", gap: 12, padding: "8px 12px", alignItems: "start", borderTop: index ? line : undefined, fontSize: "0.875rem" }}>
             <strong>{element}</strong>
@@ -409,7 +406,7 @@ function NamingSlide() {
 
 function DecisionSlide() {
   const steps = [
-    { q: "Er det noe man kan søke på?", a: "Nei: støtteinnhold (Søknad og opptak, Stipender, «Studere heltid / deltid / nettstudier på BI»). Ja: gå videre." },
+    { q: "Er det noe man kan søke på?", a: "Nei: støtteinnhold (Søknad og opptak, Stipender, informasjon om studieformene). Ja: gå videre." },
     { q: "Hvilken studieform?", a: "Heltid, deltid eller nettstudier (100 % digitalt). Én, aldri to. Finnes tilbudet i to former, får det en side per form, slik Markedsføringsledelse har." },
     { q: "Hvilket nivå?", a: "Heltid: årsstudium, bachelor, master, Ph.D. Deltid: kurs på bachelornivå, kurs på masternivå, grader, kurs for bedrifter. Nettstudier: årsstudium, kurs på bachelornivå, bachelor." },
     { q: "Er det en spesialisering av et program?", a: "Ja: legg den under programmet, maks ett nivå ned (Major, spesialisering). Nei: rett under nivået." },
@@ -450,13 +447,13 @@ function RoadmapSlide() {
       title: "Fase 2: Studieform og oversikter",
       urls: "Nye sider, få flyttinger",
       color: "#0b4db4",
-      items: ["Heltid, Deltid og Nettstudier som første valg", "Nivåsider med filtre, og bryterne fjernes", "Mastergradene på deltid flyttes til Grader", "Produktsider for nettstudier", "Ni fagområdesider og ny meny"],
+      items: ["Heltid, Deltid og Nettstudier som første valg", "Nivåsider med filtre, og bryterne fjernes", "Gradene på deltid flyttes til /deltid/grader/ (7)", "Produktsider for nettstudier", "Ni fagområdesider og ny meny"],
     },
     {
       title: "Fase 3: Rydd adressene",
-      urls: "301 for omtrent 35 adresser",
-      color: "#475e75",
-      items: ["Kampanjesidene inn i fagområdene (8)", "Tall bak adressen og store bokstaver (22)", "Én ARF-side, og /videreutdanning/nettstudier/ til /nettstudier/", "Valgfritt: /kurs/ til /videreutdanning/ (164)", "Følge opp redirectkjeder og sitemap"],
+      urls: "301 for omtrent 215 adresser",
+      color: "var(--bi-primary-80)",
+      items: ["Kampanjesidene inn i fagområdene (8)", "Tall bak adressen og store bokstaver (22)", "Én ARF-side, og /videreutdanning/nettstudier/ til /nettstudier/", "Kursene under /kurs/ til /deltid/ og /nettstudier/ (170)", "Følge opp redirectkjeder og sitemap"],
     },
   ];
   return (
@@ -500,7 +497,6 @@ const urlOverview: { group: string; rows: UrlRow[] }[] = [
       { name: "Bachelor", url: "/studier-og-kurs/bachelorstudier/", level: 1, status: "Beholdes", before: "Samme adresse, 36 sider" },
       { name: "Master", url: "/studier-og-kurs/masterstudier/", level: 1, status: "Beholdes", before: "Samme adresse, 31 sider. Deltidsgradene flyttes til Deltid" },
       { name: "Ph.D.", url: "/studier-og-kurs/phd/", level: 1, status: "Beholdes", before: "Samme adresse, 10 sider" },
-      { name: "Studere heltid på BI", url: "/studier-og-kurs/heltid/studere-heltid-pa-bi/", level: 2, status: "Ny side", before: "Finnes ikke" },
     ],
   },
   {
@@ -511,7 +507,6 @@ const urlOverview: { group: string; rows: UrlRow[] }[] = [
       { name: "Kurs på bachelornivå", url: "/studier-og-kurs/deltid/kurs-pa-bachelorniva/", level: 2, status: "Flyttes", before: "/videreutdanning/bachelorniva/ (301). 94 kurs i fire mapper under /kurs/ får brødsmule hit" },
       { name: "Kurs på masternivå", url: "/studier-og-kurs/deltid/kurs-pa-masterniva/", level: 2, status: "Flyttes", before: "/videreutdanning/masterniva/ (301). 66 kurs i fire mapper under /kurs/ får brødsmule hit" },
       { name: "Kurs for bedrifter", url: "/studier-og-kurs/deltid/kurs-for-bedrifter/", level: 2, status: "Flyttes", before: "/kurs-for-bedrifter-og-virksomheter/, 26 sider ved siden av treet" },
-      { name: "Studere deltid på BI", url: "/studier-og-kurs/deltid/studere-deltid-pa-bi/", level: 2, status: "Slås sammen", before: "Ni informasjonssider under /videreutdanning/" },
       { name: "Fag, bransje og sted", url: "Filtre i listene", status: "Blir filter", before: "Nivå 2-sider under /videreutdanning/, ordnet etter fem prinsipper" },
     ],
   },
@@ -523,7 +518,6 @@ const urlOverview: { group: string; rows: UrlRow[] }[] = [
       { name: "Årsstudium på nett", url: "/nettstudier/nettbaserte-arsenheter-og-fordypninger/", level: 2, status: "Beholdes", before: "Samme adresse, som fortsatt sier «arsenheter»" },
       { name: "Kurs på bachelornivå på nett", url: "/nettstudier/enkeltkurs-pa-nett/", level: 2, status: "Beholdes", before: "Samme adresse. Kursene får egne produktsider for nett" },
       { name: "Bachelor på nett", url: "/nettstudier/hele-bachelorgrader-pa-nett/", level: 2, status: "Beholdes", before: "Samme adresse" },
-      { name: "Nettstudier på BI", url: "/nettstudier/{informasjonssider}/", level: 2, status: "Slås sammen", before: "Tre informasjonssider under /nettstudier/" },
     ],
   },
   {
@@ -563,14 +557,14 @@ function UrlOverviewSlide() {
   const statuses: UrlStatus[] = ["Beholdes", "Ny side", "Flyttes", "Slås sammen", "Blir filter"];
   const cell = { padding: "5px 10px", borderTop: line, textAlign: "left", verticalAlign: "top", fontSize: "0.75rem" } as const;
   const table = (groups: typeof urlOverview) => (
-    <div style={{ border: line, borderRadius: 8, overflow: "hidden", background: "var(--bi-color-neutral-surface-subtle)" }}>
-      <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed", color: "var(--bi-color-neutral-text)" }}>
+    <div style={{ border: line, borderRadius: "var(--bi-radius-large)", overflow: "hidden", background: "var(--bi-color-primary-surface-subtle)" }}>
+      <table style={{ width: "100%", borderCollapse: "collapse", tableLayout: "fixed", color: "var(--bi-color-primary-text)" }}>
         <colgroup>
           <col style={{ width: "46%" }} />
           <col style={{ width: "18%" }} />
           <col style={{ width: "36%" }} />
         </colgroup>
-        <thead style={{ background: "var(--bi-color-neutral-surface)" }}>
+        <thead style={{ background: "var(--bi-color-primary-background)" }}>
           <tr>
             {["Side og adresse", "Endring", "I dag"].map((head) => (
               <th key={head} scope="col" style={{ ...cell, borderTop: "none", fontWeight: 700 }}>
@@ -600,7 +594,7 @@ function UrlOverviewSlide() {
                     </div>
                   </th>
                   <td style={cell}>
-                    <span style={{ display: "inline-block", padding: "1px 7px", borderRadius: 999, background: style.background, color: style.text, fontWeight: 700, fontSize: "0.6875rem", whiteSpace: "nowrap" }}>{status}</span>
+                    <span style={{ display: "inline-block", padding: "1px 7px", borderRadius: "var(--bi-radius-medium)", background: style.background, color: style.text, fontWeight: 700, fontSize: "0.6875rem", whiteSpace: "nowrap" }}>{status}</span>
                   </td>
                   <td style={{ ...cell, color: muted }}>{before}</td>
                 </tr>
@@ -614,7 +608,7 @@ function UrlOverviewSlide() {
   return (
     <TextThenWide
       text={[
-        "Oversikten viser hver oversiktsside i forslaget, hvor den ligger i adressen, og hva som finnes i dag. De fleste adressene beholdes: nivåsidene under Heltid, samlesiden Videreutdanning, oversiktene under Nettstudier, og alle program- og kurssider. Det som er nytt, er Heltid, Deltid, Årsstudium, artikkelsidene og samlesidene for campus, engelsk og fagområder. Oversiktene som i dag ligger under /videreutdanning/, flyttes til /deltid/ med 301, fordi bare noen av dem er videreutdanning.",
+        "Oversikten viser hver oversiktsside i forslaget, hvor den ligger i adressen, og hva som finnes i dag. De fleste adressene beholdes: nivåsidene under Heltid, samlesiden Videreutdanning, oversiktene under Nettstudier, og alle program- og kurssider. Det som er nytt, er Heltid, Deltid, Årsstudium og samlesidene for campus, engelsk og fagområder. Oversiktene som i dag ligger under /videreutdanning/, flyttes til /deltid/ med 301, fordi bare noen av dem er videreutdanning.",
         "Tallet foran adressen viser posisjonen under /studier-og-kurs/, slik som i strukturbildet: 1 er rett under, 2 er ett nivå lenger ned.",
       ]}
     >
@@ -624,7 +618,7 @@ function UrlOverviewSlide() {
             const style = changeStyle[urlStatusStyle[status]];
             return (
               <span key={status} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                <span style={{ padding: "1px 7px", borderRadius: 999, background: style.background, color: style.text, fontWeight: 700, fontSize: "0.6875rem" }}>{status}</span>
+                <span style={{ padding: "1px 7px", borderRadius: "var(--bi-radius-medium)", background: style.background, color: style.text, fontWeight: 700, fontSize: "0.6875rem" }}>{status}</span>
                 <strong>{all.filter((row) => row.status === status).length}</strong>
               </span>
             );
@@ -634,7 +628,7 @@ function UrlOverviewSlide() {
           {table(urlOverview.slice(0, 2))}
           {table(urlOverview.slice(2))}
         </div>
-        <div style={{ fontSize: "0.75rem", color: muted }}>Adressene til Campuser og Studere på engelsk er ikke bestemt. Programsidene og kursene er ikke listet enkeltvis, siden de beholder adressene sine.</div>
+        <div data-ppt-hide style={{ fontSize: "0.75rem", color: muted }}>Adressene til Campuser og Studere på engelsk er ikke bestemt. Programsidene og kursene er ikke listet enkeltvis. De står i tabellen under Forslag.</div>
       </div>
     </TextThenWide>
   );
